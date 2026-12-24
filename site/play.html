@@ -3,17 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b110f">
 <title>Greenbanaanas — The Wanderer: Veldspel</title>
 <meta name="claude:search" content="Een veldspel waarin je een agent met een eigen speelpaspoort wekt, een missie kiest, acties in volgorde legt en die laat keuren door een poortwachter. Je volgt de agent live terwijl elke stap een SHA-256-hash krijgt in een bewijsketen, met een sabotagetest en een verzegeling met Merkle-root. Missies gaan over afspraken delen, een verboden betaling en samples op een synthesizer zetten. Donker scherm met groene accenten, zoals een terminal of een agent-dashboard.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e9e6ef,#0e0c12);--pan:light-dark(#ffffff,#1b1820);--pan2:light-dark(#e2dde9,#26212d);--line:light-dark(#cfc8da,#3a3342);--ink:light-dark(#16131b,#ece8f3);--mut:light-dark(#5b5466,#9c94a8);--g:light-dark(#0f8a80,#66e8e0);--gbg:light-dark(#d9f3f1,#123b38);--warn:light-dark(#a86a00,#ffd166);--red:light-dark(#c62828,#ef4b4b);--cy:light-dark(#6b45c9,#c9a8ff)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#0b110f;--pan:#121c16;--pan2:#18241d;--line:#ffffff21;--ink:#f4f6ed;--mut:#8e9e94;--g:#caf880;--gbg:#1f2e16;--warn:#ffd166;--red:#ff7a6b;--cy:#8fd3c7}
+
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{line-height:1.05;margin:0;font-family:"Barlow Condensed",Barlow,sans-serif}
-.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.04;margin:0;font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:-.04em}
+.mono{font-family:ui-monospace,Menlo,monospace}
 button,input,select{font:inherit;font-size:16px}
 button{cursor:pointer;min-height:44px}
 :focus-visible{outline:3px solid var(--g);outline-offset:2px}
@@ -23,50 +22,52 @@ button{cursor:pointer;min-height:44px}
 <body>
 
 <style>
-.top{max-width:1240px;margin:0 auto;padding:18px 16px 0}
+.top{max-width:1240px;margin:0 auto;padding:0 16px}
+.brand{min-height:84px;border-bottom:1px solid var(--line)}
 .brand{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
 .brand h1{font-size:22px;display:flex;align-items:center;gap:10px}
 .brand h1 i{width:12px;height:12px;border-radius:50%;background:var(--mut);display:inline-block}
 .brand h1 i.on{background:var(--g);box-shadow:0 0 10px var(--g)}
-.brand h1 span{font:400 15px "IBM Plex Mono",monospace;color:var(--mut)}
-.pill{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 16px;font:14px "IBM Plex Mono",monospace;color:var(--mut);background:var(--pan)}
+.pill{background:transparent!important}
+.brand h1 span{font:500 12px ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:1.5px;color:var(--g)}
+.pill{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 16px;font:14px ui-monospace,Menlo,monospace;color:var(--mut);background:var(--pan)}
 .pill b{color:var(--ink)}
 .pill select{background:var(--pan2);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:4px 8px;min-height:36px}
 .pill label{display:flex;gap:6px;align-items:center}
-.brand h1{font-size:30px}
+.brand h1{font:620 20px system-ui,sans-serif;letter-spacing:-.7px}.brand h1 a{display:flex;align-items:center;gap:10px}
 </style>
 <header class="top">
   <div class="brand">
-    <h1><i id="dot"></i><a href="/" style="color:inherit;text-decoration:none">Greenbanaanas</a> <span>· Veldspel</span></h1>
+    <h1><i id="dot"></i><a href="/" style="color:inherit;text-decoration:none"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 15c4 4 12 3 16-6l1-4-2 1c-2 6-7 9-13 8z" fill="#caf880"/><path d="M19 5l1-2" stroke="#caf880" stroke-width="2" stroke-linecap="round"/></svg>Greenbanaanas</a> <span>/ Veldspel</span></h1>
     <div class="pill" id="pill"></div>
   </div>
 </header>
 
 <style>
 main{max-width:1240px;margin:0 auto;padding:16px}
-.housing{--ink:#f1eef6;--mut:#c9c2d4;--bg:#1e1a24;--pan:#2b2333;--pan2:#3a3342;--line:#5a5266;--g:#66e8e0;--gbg:#17403d;--warn:#ffd166;--red:#ef4b4b;--cy:#c9a8ff;color-scheme:dark;background:#1b1820;border-radius:18px;padding:18px;box-shadow:0 20px 50px #0006;color:var(--ink)}
+.housing{background:#121c16;border:1px solid #3c4b40;border-radius:20px;padding:18px;color:var(--ink)}
 .steps{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
-.steps button{flex:1 1 110px;background:#131116;border:0;border-radius:8px;color:#bfb7cc;font:600 19px "Barlow Condensed",sans-serif;padding:8px 6px 14px;position:relative}
+.steps button{flex:1 1 110px;background:#0b110f;border:1px solid var(--line);border-radius:12px;color:#b6c1ba;font:400 19px Georgia,serif;letter-spacing:-.02em;padding:8px 6px 14px;position:relative}
 .steps button i{font-style:normal;opacity:.6;margin-inline-end:6px}
-.steps button::after{content:"";position:absolute;left:18%;right:18%;bottom:6px;height:4px;border-radius:2px;background:#4a4255}
-.steps button.on{color:#fff}.steps button.on::after{background:#c9a8ff;box-shadow:0 0 10px #c9a8ff}
-.steps button.done::after{background:#66e8e0}
-.stage{background:var(--pan);border:3px solid #9a93a6;border-radius:6px;padding:clamp(16px,3vw,28px);min-height:480px}
-.lcdbar{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:#3a3342;border-radius:4px;padding:10px 14px}
-.lcdbar b{font:700 22px "Barlow Condensed",sans-serif}.lcdbar span{color:#c9c2d4;font-size:14px}
+.steps button::after{content:"";position:absolute;left:18%;right:18%;bottom:6px;height:3px;border-radius:2px;background:#ffffff1a}
+.steps button.on{color:var(--ink);border-color:#caf88066}.steps button.on::after{background:#caf880;box-shadow:0 0 10px #caf880}
+.steps button.done::after{background:#6f8f4a}
+.stage{background:#0f1813;border:1px solid #3c4b40;border-radius:14px;padding:clamp(16px,3vw,28px);min-height:480px}
+.lcdbar{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:12px 4px 2px}
+.lcdbar b{font:500 12px/1.3 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:1.5px;color:var(--g)}.lcdbar span{color:var(--mut);font:500 12px ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:1.2px}
 .bots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
-.botc{background:var(--bg);border:2px solid #4a4255;border-radius:10px;padding:14px;color:var(--ink);text-align:start}
-.botc[aria-pressed=true]{border-color:#c9a8ff;box-shadow:0 0 0 2px #c9a8ff55}
+.botc{background:var(--bg);border:1px solid #3c4b40;border-radius:10px;padding:14px;color:var(--ink);text-align:start}
+.botc[aria-pressed=true]{border-color:#caf880;box-shadow:0 0 0 1px #caf880}
 .botc svg{width:68px;height:68px;display:block;margin-bottom:6px}
-.botc b{font:700 22px "Barlow Condensed",sans-serif;display:block}.botc small{color:var(--mut);font-size:15px;display:block}
-.stage h2{font-size:clamp(28px,4.5vw,44px)}
+.botc b{font:400 26px Georgia,serif;letter-spacing:-.03em;display:block}.botc small{color:var(--mut);font-size:15px;display:block}
+.stage h2{font-size:clamp(34px,5vw,56px)}
 .lead{color:var(--mut);margin:8px 0 18px;max-width:70ch}
-.tag{font:14px "IBM Plex Mono",monospace;color:var(--mut)}
+.tag{font:14px ui-monospace,Menlo,monospace;color:var(--mut)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
-label.f{display:block;font:14px "IBM Plex Mono",monospace;color:var(--mut);margin:0 0 6px}
+label.f{display:block;font:500 12px/1.3 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:1.4px;color:var(--mut);margin:0 0 8px}
 input[type=text],input[type=number],select.f{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
-.btn{border:1px solid var(--line);background:var(--pan2);color:var(--ink);border-radius:10px;padding:10px 18px;font-weight:600}
-.btn.go{background:var(--gbg);border-color:var(--g);color:var(--g)}
+.btn{border:1px solid #3c4b40;background:transparent;color:var(--ink);border-radius:50px;padding:10px 22px;font-weight:550}.btn:hover{color:var(--g)}
+.btn.go{background:#caf880;border-color:#caf880;color:#15200f;min-height:54px;padding:0 26px}.btn.go:hover{background:#e1ffab;color:#101a0e}
 .btn.red{background:var(--red);border-color:var(--red);color:#fff}
 .btn:disabled{opacity:.4;cursor:not-allowed}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
@@ -82,7 +83,7 @@ input[type=text],input[type=number],select.f{width:100%;background:var(--bg);col
 </div></main>
 
 <style>
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.chip{background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 16px;font-weight:600}.chip[aria-pressed=true]{border-color:#c9a8ff;background:#3a2f4d;color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.chip{background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 16px;font-weight:600}.chip[aria-pressed=true]{border-color:#caf880;background:#1f2e16;color:#caf880}
 .mis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
 .mi{text-align:start;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;color:var(--ink)}
 .mi:hover,.mi[aria-pressed=true]{border-color:var(--g)}
@@ -90,25 +91,25 @@ input[type=text],input[type=number],select.f{width:100%;background:var(--bg);col
 .mi small{color:var(--mut);font-size:14px;display:block}
 .deck{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:20px}
 @media(max-width:760px){.deck{grid-template-columns:minmax(0,1fr)}}
-.colh{font:600 14px "IBM Plex Mono",monospace;color:var(--mut);margin:0 0 8px}
+.colh{font:500 12px/1.3 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:1.5px;color:var(--g);margin:0 0 10px}
 .cards{display:flex;flex-direction:column;gap:8px}
 .card{display:flex;gap:10px;align-items:center;justify-content:space-between;text-align:start;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--g);border-radius:10px;padding:8px 12px;color:var(--ink)}
 .card small{display:block;color:var(--mut);font-size:13px}
 .seq .card{border-left-color:var(--cy)}
-.seq .n{font:600 18px "IBM Plex Mono",monospace;color:var(--cy);width:28px;flex:none}
+.seq .n{font:600 18px ui-monospace,Menlo,monospace;color:var(--cy);width:28px;flex:none}
 .ctl{display:flex;gap:4px;flex:none}.ctl button{min-width:36px;min-height:36px;background:var(--pan2);border:1px solid var(--line);color:var(--ink);border-radius:8px}
 .empty{border:1px dashed var(--line);border-radius:10px;padding:16px;text-align:center;color:var(--mut)}
 .params{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px;display:grid;gap:10px}
 .gate{border:1px solid var(--line);border-left:4px solid var(--g);border-radius:10px;padding:10px 12px;margin:8px 0;background:var(--bg)}
 .gate.ASK{border-left-color:var(--warn)}.gate.BLOCK{border-left-color:var(--red)}
-.gate b{font-family:"IBM Plex Mono",monospace;margin-inline-end:6px}
+.gate b{font-family:ui-monospace,Menlo,monospace;margin-inline-end:6px}
 .chk{display:flex;gap:10px;align-items:center;margin-top:10px}.chk input{width:20px;height:20px}
 </style>
 
 <style>
 .run{display:grid;grid-template-columns:minmax(0,160px) minmax(0,1fr);gap:20px;align-items:start}
 @media(max-width:640px){.run{grid-template-columns:minmax(0,1fr)}}
-.av{text-align:center;color:var(--mut);font:14px "IBM Plex Mono",monospace}
+.av{text-align:center;color:var(--mut);font:14px ui-monospace,Menlo,monospace}
 .av svg{width:130px;height:130px}
 .av.work svg{animation:walk .7s ease-in-out infinite alternate}
 @keyframes walk{to{transform:translateX(6px) rotate(2deg)}}
@@ -119,15 +120,15 @@ input[type=text],input[type=number],select.f{width:100%;background:var(--bg);col
 .log p{margin:0 0 6px;padding-inline-start:22px;position:relative}
 .log p::before{position:absolute;inset-inline-start:0;font-weight:700}
 .log .ok::before{content:"✓";color:var(--g)}.log .warn::before{content:"!";color:var(--warn)}.log .fail::before{content:"✕";color:var(--red)}.log .info::before{content:"·";color:var(--cy)}
-.h{font:12px "IBM Plex Mono",monospace;color:var(--mut);overflow-wrap:anywhere}
+.h{font:12px ui-monospace,Menlo,monospace;color:var(--mut);overflow-wrap:anywhere}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:10px;margin:14px 0}
 .stats div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-.stats strong{display:block;font:600 34px/1 "IBM Plex Mono",monospace}
+.stats strong{display:block;font:600 34px/1 ui-monospace,Menlo,monospace}
 .stats span{font-size:13px;color:var(--mut)}
-.diary{background:var(--gbg);border-radius:10px;padding:12px 14px;margin:12px 0}
+.diary{background:#1a2a15;border:1px solid #caf88033;border-radius:10px;padding:12px 14px;margin:12px 0}
 .chain svg{width:100%;height:auto;display:block}
 .seal{border:2px solid var(--g);border-radius:12px;padding:12px 14px;margin-top:10px;background:var(--bg)}
-pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 "IBM Plex Mono",monospace;margin:8px 0}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,Menlo,monospace;margin:8px 0}
 table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:start;padding:6px 8px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:600}tr.new td{color:var(--g);font-weight:600}
 details{margin-top:12px}summary{cursor:pointer;color:var(--g);min-height:32px}
 </style>
@@ -413,7 +414,7 @@ function renderResult(){const r=st.result,mis=M.find(m=>m.id===st.mission),b=bra
 async function drawChain(){const box=$('chain');if(!box)return;if(!CRYPTO){box.innerHTML='<p class="tag">Deze weergave rekent geen SHA-256.</p>';return}
  const ok=await verify(),last=ledger.slice(-4),off=ledger.length-last.length,W=640,w=146,gap=(W-4*w)/3;
  const css=getComputedStyle(document.body),gc=css.getPropertyValue('--g'),rc=css.getPropertyValue('--red'),ink=css.getPropertyValue('--ink'),mut=css.getPropertyValue('--mut'),pan=css.getPropertyValue('--bg');
- const svg=last.map((e,i)=>{const good=ok[off+i],x=i*(w+gap),c=good?gc:rc;return`${i?`<line x1="${x-gap}" y1="46" x2="${x}" y2="46" stroke="${c}" stroke-width="3" ${good?'':'stroke-dasharray="5 4"'}/>`:''}<rect x="${x+1}" y="8" width="${w-2}" height="76" rx="10" fill="${pan}" stroke="${c}" stroke-width="2.5"/><text x="${x+12}" y="30" fill="${ink}" font-size="14" font-family="Barlow Condensed,sans-serif" font-weight="600">Blad ${e.n}${good?'':' · gebroken'}</text><text x="${x+12}" y="52" fill="${mut}" font-size="11" font-family="IBM Plex Mono,monospace">${e.hash.slice(0,16)}…</text><text x="${x+12}" y="72" fill="${mut}" font-size="11" font-family="IBM Plex Mono,monospace">← ${e.prev.slice(0,12)}…</text>`}).join('');
+ const svg=last.map((e,i)=>{const good=ok[off+i],x=i*(w+gap),c=good?gc:rc;return`${i?`<line x1="${x-gap}" y1="46" x2="${x}" y2="46" stroke="${c}" stroke-width="3" ${good?'':'stroke-dasharray="5 4"'}/>`:''}<rect x="${x+1}" y="8" width="${w-2}" height="76" rx="10" fill="${pan}" stroke="${c}" stroke-width="2.5"/><text x="${x+12}" y="30" fill="${ink}" font-size="14" font-family="Georgia,serif" font-weight="600">Blad ${e.n}${good?'':' · gebroken'}</text><text x="${x+12}" y="52" fill="${mut}" font-size="11" font-family="ui-monospace,Menlo,monospace">${e.hash.slice(0,16)}…</text><text x="${x+12}" y="72" fill="${mut}" font-size="11" font-family="ui-monospace,Menlo,monospace">← ${e.prev.slice(0,12)}…</text>`}).join('');
  const broken=ok.filter(x=>!x).length;
  box.innerHTML=`<svg viewBox="0 0 ${W} 92" role="img" aria-label="De laatste ${last.length} bladen van de bewijsketen">${svg}</svg><p class="tag" style="margin:6px 0 0">${ledger.length} bladen. ${broken?`<b style="color:var(--red)">${broken} gebroken.</b> Een veranderde letter geeft een andere hash, en de volgende schakel past niet meer.`:'<b style="color:var(--g)">Alle schakels kloppen.</b>'}</p>`}
 
