@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Greenbanaanas — The Wanderer: Veldspel</title>
+<meta name="claude:search" content="Een veldspel waarin je een agent met een eigen speelpaspoort wekt, een missie kiest, acties in volgorde legt en die laat keuren door een poortwachter. Je volgt de agent live terwijl elke stap een SHA-256-hash krijgt in een bewijsketen, met een sabotagetest en een verzegeling met Merkle-root. Missies gaan over afspraken delen, een verboden betaling en samples op een synthesizer zetten. Donker scherm met groene accenten, zoals een terminal of een agent-dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9e6ef,#0e0c12);--pan:light-dark(#ffffff,#1b1820);--pan2:light-dark(#e2dde9,#26212d);--line:light-dark(#cfc8da,#3a3342);--ink:light-dark(#16131b,#ece8f3);--mut:light-dark(#5b5466,#9c94a8);--g:light-dark(#0f8a80,#66e8e0);--gbg:light-dark(#d9f3f1,#123b38);--warn:light-dark(#a86a00,#ffd166);--red:light-dark(#c62828,#ef4b4b);--cy:light-dark(#6b45c9,#c9a8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0;font-family:"Barlow Condensed",Barlow,sans-serif}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{max-width:1240px;margin:0 auto;padding:18px 16px 0}
+.brand{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+.brand h1{font-size:22px;display:flex;align-items:center;gap:10px}
+.brand h1 i{width:12px;height:12px;border-radius:50%;background:var(--mut);display:inline-block}
+.brand h1 i.on{background:var(--g);box-shadow:0 0 10px var(--g)}
+.brand h1 span{font:400 15px "IBM Plex Mono",monospace;color:var(--mut)}
+.pill{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 16px;font:14px "IBM Plex Mono",monospace;color:var(--mut);background:var(--pan)}
+.pill b{color:var(--ink)}
+.pill select{background:var(--pan2);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:4px 8px;min-height:36px}
+.pill label{display:flex;gap:6px;align-items:center}
+.brand h1{font-size:30px}
+</style>
+<header class="top">
+  <div class="brand">
+    <h1><i id="dot"></i><a href="/" style="color:inherit;text-decoration:none">Greenbanaanas</a> <span>· Veldspel</span></h1>
+    <div class="pill" id="pill"></div>
+  </div>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:16px}
+.housing{--ink:#f1eef6;--mut:#c9c2d4;--bg:#1e1a24;--pan:#2b2333;--pan2:#3a3342;--line:#5a5266;--g:#66e8e0;--gbg:#17403d;--warn:#ffd166;--red:#ef4b4b;--cy:#c9a8ff;color-scheme:dark;background:#1b1820;border-radius:18px;padding:18px;box-shadow:0 20px 50px #0006;color:var(--ink)}
+.steps{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.steps button{flex:1 1 110px;background:#131116;border:0;border-radius:8px;color:#bfb7cc;font:600 19px "Barlow Condensed",sans-serif;padding:8px 6px 14px;position:relative}
+.steps button i{font-style:normal;opacity:.6;margin-inline-end:6px}
+.steps button::after{content:"";position:absolute;left:18%;right:18%;bottom:6px;height:4px;border-radius:2px;background:#4a4255}
+.steps button.on{color:#fff}.steps button.on::after{background:#c9a8ff;box-shadow:0 0 10px #c9a8ff}
+.steps button.done::after{background:#66e8e0}
+.stage{background:var(--pan);border:3px solid #9a93a6;border-radius:6px;padding:clamp(16px,3vw,28px);min-height:480px}
+.lcdbar{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:#3a3342;border-radius:4px;padding:10px 14px}
+.lcdbar b{font:700 22px "Barlow Condensed",sans-serif}.lcdbar span{color:#c9c2d4;font-size:14px}
+.bots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.botc{background:var(--bg);border:2px solid #4a4255;border-radius:10px;padding:14px;color:var(--ink);text-align:start}
+.botc[aria-pressed=true]{border-color:#c9a8ff;box-shadow:0 0 0 2px #c9a8ff55}
+.botc svg{width:68px;height:68px;display:block;margin-bottom:6px}
+.botc b{font:700 22px "Barlow Condensed",sans-serif;display:block}.botc small{color:var(--mut);font-size:15px;display:block}
+.stage h2{font-size:clamp(28px,4.5vw,44px)}
+.lead{color:var(--mut);margin:8px 0 18px;max-width:70ch}
+.tag{font:14px "IBM Plex Mono",monospace;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+label.f{display:block;font:14px "IBM Plex Mono",monospace;color:var(--mut);margin:0 0 6px}
+input[type=text],input[type=number],select.f{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.btn{border:1px solid var(--line);background:var(--pan2);color:var(--ink);border-radius:10px;padding:10px 18px;font-weight:600}
+.btn.go{background:var(--gbg);border-color:var(--g);color:var(--g)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.note{border-left:3px solid var(--line);padding:4px 0 4px 14px;color:var(--mut);margin-top:20px;font-size:15px}
+.note b{color:var(--ink)}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start}
+.hero svg{width:84px;height:84px}
+</style>
+<main><div class="housing">
+  <nav class="steps" id="steps"></nav>
+  <section class="stage" id="stage" aria-live="polite"></section>
+  <div class="lcdbar"><b id="lcdT">BANANA-0001</b><span id="lcdH">Niet gewekt</span></div>
+</div></main>
+
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.chip{background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 16px;font-weight:600}.chip[aria-pressed=true]{border-color:#c9a8ff;background:#3a2f4d;color:#fff}
+.mis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
+.mi{text-align:start;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;color:var(--ink)}
+.mi:hover,.mi[aria-pressed=true]{border-color:var(--g)}
+.mi b{display:block;font-size:18px;margin:2px 0 4px}
+.mi small{color:var(--mut);font-size:14px;display:block}
+.deck{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:20px}
+@media(max-width:760px){.deck{grid-template-columns:minmax(0,1fr)}}
+.colh{font:600 14px "IBM Plex Mono",monospace;color:var(--mut);margin:0 0 8px}
+.cards{display:flex;flex-direction:column;gap:8px}
+.card{display:flex;gap:10px;align-items:center;justify-content:space-between;text-align:start;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--g);border-radius:10px;padding:8px 12px;color:var(--ink)}
+.card small{display:block;color:var(--mut);font-size:13px}
+.seq .card{border-left-color:var(--cy)}
+.seq .n{font:600 18px "IBM Plex Mono",monospace;color:var(--cy);width:28px;flex:none}
+.ctl{display:flex;gap:4px;flex:none}.ctl button{min-width:36px;min-height:36px;background:var(--pan2);border:1px solid var(--line);color:var(--ink);border-radius:8px}
+.empty{border:1px dashed var(--line);border-radius:10px;padding:16px;text-align:center;color:var(--mut)}
+.params{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px;display:grid;gap:10px}
+.gate{border:1px solid var(--line);border-left:4px solid var(--g);border-radius:10px;padding:10px 12px;margin:8px 0;background:var(--bg)}
+.gate.ASK{border-left-color:var(--warn)}.gate.BLOCK{border-left-color:var(--red)}
+.gate b{font-family:"IBM Plex Mono",monospace;margin-inline-end:6px}
+.chk{display:flex;gap:10px;align-items:center;margin-top:10px}.chk input{width:20px;height:20px}
+</style>
+
+<style>
+.run{display:grid;grid-template-columns:minmax(0,160px) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:640px){.run{grid-template-columns:minmax(0,1fr)}}
+.av{text-align:center;color:var(--mut);font:14px "IBM Plex Mono",monospace}
+.av svg{width:130px;height:130px}
+.av.work svg{animation:walk .7s ease-in-out infinite alternate}
+@keyframes walk{to{transform:translateX(6px) rotate(2deg)}}
+.track{display:flex;gap:4px;margin:12px 0}
+.track i{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.track .ok{background:var(--g)}.track .warn{background:var(--warn)}.track .fail{background:var(--red)}.track .now{background:var(--cy)}
+.log{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;max-height:320px;overflow:auto;font-size:15px}
+.log p{margin:0 0 6px;padding-inline-start:22px;position:relative}
+.log p::before{position:absolute;inset-inline-start:0;font-weight:700}
+.log .ok::before{content:"✓";color:var(--g)}.log .warn::before{content:"!";color:var(--warn)}.log .fail::before{content:"✕";color:var(--red)}.log .info::before{content:"·";color:var(--cy)}
+.h{font:12px "IBM Plex Mono",monospace;color:var(--mut);overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:10px;margin:14px 0}
+.stats div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stats strong{display:block;font:600 34px/1 "IBM Plex Mono",monospace}
+.stats span{font-size:13px;color:var(--mut)}
+.diary{background:var(--gbg);border-radius:10px;padding:12px 14px;margin:12px 0}
+.chain svg{width:100%;height:auto;display:block}
+.seal{border:2px solid var(--g);border-radius:12px;padding:12px 14px;margin-top:10px;background:var(--bg)}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 "IBM Plex Mono",monospace;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:start;padding:6px 8px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:600}tr.new td{color:var(--g);font-weight:600}
+details{margin-top:12px}summary{cursor:pointer;color:var(--g);min-height:32px}
+</style>
+
+<style>
+.below{max-width:1240px;margin:0 auto;padding:12px 16px 48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:24px}
+.below h2{font-size:22px;margin-bottom:8px}
+.below p,.below li{color:var(--mut)}
+.below ol{padding-inline-start:20px;margin:0}
+</style>
+<section class="below">
+  <div>
+    <h2>Zo speel je</h2>
+    <ol>
+      <li>Wek de agent en krijg een speelpaspoort.</li>
+      <li>Kies een use case en een missie, en leg de acties in volgorde.</li>
+      <li>De poortwachter keurt: ALLOW, ASK of BLOCK.</li>
+      <li>Volg de agent. Elke stap wordt een schakel in de bewijsketen.</li>
+      <li>Lees het resultaat, saboteer de keten als test, en verzegel de cyclus.</li>
+    </ol>
+  </div>
+  <div>
+    <h2>Wat echt is</h2>
+    <p>De hashes zijn echt: SHA-256 via Web Crypto, bladen en knooppunten volgens RFC 6962. Iridium is de eerste echte use case: de valkuilen komen uit de praktijk, en het eindscherm geeft een commando voor <span class="mono">iridium-import.py</span>, dat de importmap echt maakt. Wifi, koffiemachine, tv en Tesla laten zien hoe elk apparaat met internet een use case kan worden, met dezelfde poortwachter en bewijsketen.</p>
+  </div>
+  <div>
+    <h2>Wat niet echt is</h2>
+    <p>Geen Bitcoin-transacties, geen externe AI. De "breinen" zijn speelkarakters. Paspoort, logboek en plekkenlijst blijven alleen in deze browser.</p>
+    <button class="btn" id="wipe">Alles wissen en opnieuw beginnen</button>
+  </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const now=()=>new Date().toLocaleString('nl-NL');
+
+/* ---------- RFC 6962 ---------- */
+const CRYPTO=!!(window.crypto&&crypto.subtle);
+const enc=new TextEncoder(),hex=b=>[...b].map(x=>x.toString(16).padStart(2,'0')).join(''),unhex=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
+const cat=(...a)=>{const o=new Uint8Array(a.reduce((n,x)=>n+x.length,0));let i=0;for(const x of a){o.set(x,i);i+=x.length}return o};
+const sha=async b=>new Uint8Array(await crypto.subtle.digest('SHA-256',b));
+const leafH=s=>sha(cat(new Uint8Array([0]),enc.encode(s)));
+const nodeH=(a,b)=>sha(cat(new Uint8Array([1]),a,b));
+async function mth(ls){if(!ls.length)return sha(new Uint8Array());if(ls.length===1)return ls[0];let k=1;while(k*2<ls.length)k*=2;return nodeH(await mth(ls.slice(0,k)),await mth(ls.slice(k)))}
+const G0='0'.repeat(64);
+const body=e=>`${e.prev}|${e.n}|${e.t}|${e.pass}|${e.brain}|${e.text}`;
+
+/* ---------- state ---------- */
+const BASE={"0158":"rumrum","1111":"jazz","1112":"deadrobot","1113":"snel?","1114":"punk","1117":"elevator","3101":"looplicator","3102":"looplicator_two","3103":"looplicator_three","3104":"industrial","3105":"grunge","3106":"motherfucker","3107":"mama","3108":"soul"};
+let slots=load('vs-slots',{...BASE}),passport=load('vs-passport',null),ledger=load('vs-ledger',[]),seals=load('vs-seals',[]);
+const saveAll=()=>{store('vs-slots',slots);store('vs-passport',passport);store('vs-ledger',ledger);store('vs-seals',seals)};
+const K=n=>String(n).padStart(4,'0');
+const taken=k=>slots[K(k)]||(+k<=3100?'fabrieksklank':'');
+const nextFree=n=>{n=+n;while(taken(n))n++;return n};
+
+const BRAINS=[
+ {id:'none',name:'Osc',sub:'Zonder AI (handmatig)',short:'Osc',color:'#c9a8ff',trait:'Precies en rustig. Doet wat jij neerlegt, niets meer.',speed:800,slip:0},
+ {id:'alpha',name:'Loop',sub:'Model Alpha',short:'Loop',color:'#66e8e0',trait:'Grondig. Waarschuwt extra bij twijfel en risico.',speed:1100,slip:0,careful:true},
+ {id:'beta',name:'Bit',sub:'Model Beta',short:'Bit',color:'#ff9db0',trait:'Snel, maar soms slordig: 1 op 5 kans dat hij een stap moet overdoen.',speed:450,slip:.2}
+];
+let st={step:'login',user:passport?.user||'',brain:passport?.brain||'none',hard:false,mission:null,seq:[],params:{},gateOn:true,result:null,sabo:null,showWhy:false,uc:null};
+const brain=()=>BRAINS.find(b=>b.id===st.brain);
+
+async function addEntry(text){const e={n:ledger.length+1,t:now(),pass:passport?.id||'-',brain:st.brain,text,prev:ledger.length?ledger.at(-1).hash:G0};e.hash=hex(await leafH(body(e)));ledger.push(e);saveAll();return e}
+async function verify(){const r=[];let prev=G0;for(const e of ledger){const h=hex(await leafH(body(e)));r.push(h===e.hash&&e.prev===prev);prev=e.hash}return r}
+async function hmac(text){const k=await crypto.subtle.importKey('raw',enc.encode(passport.secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);return hex(new Uint8Array(await crypto.subtle.sign('HMAC',k,enc.encode(text))))}
+
+/* ---------- missies ---------- */
+const save3=(s,p,dflt)=>({
+  dial:{label:'Draai aan de grote knop',hint:'Om naar de plek te gaan',run:s=>{if(s.saveOpen)return['ok','Opslagvenster is open: de knop kiest alleen de plek.'];s.lost=true;s.edited=false;return['fail','De draaiknop laadt een andere klank. Onopgeslagen werk is weg.']}},
+  save:{label:'Druk eerst op Save',hint:'Opslagvenster openen',run:s=>{s.saveOpen=true;return['ok','Opslagvenster open.']}},
+  slot:{label:'Typ de plek',hint:'Tik het nummer aan',run:(s,p)=>{if(!s.saveOpen)return['fail','Er is geen opslagvenster. Het nummer gaat nergens heen.'];s.slot=K(p.slot);const t=taken(p.slot);if(t&&s.slot!==dflt)return['warn',`Plek ${s.slot} is bezet (${t}) en wordt overschreven.`];return['ok',`Plek ${s.slot}.`]}},
+  name:{label:'Vul de naam in',hint:'Alleen naam, geen nummer',run:(s,p)=>{if(!s.saveOpen)return['fail','Geen opslagvenster open.'];s.name=String(p.name||'').trim();if(/^\d/.test(s.name))return['warn',`Naam "${s.name}" begint met een nummer. Dat werkte eerder niet.`];if(!s.name)return['warn','Geen naam ingevuld.'];return['ok',`Naam: ${s.name}.`]}},
+  red:{label:'Tik de rode Save',hint:'Bevestigen',run:s=>{if(!s.saveOpen)return['fail','Niets om te bevestigen.'];if(!s.slot)return['warn','Geen plek gekozen: hij slaat op op de huidige plek.'];if(!s.edited)return['fail','Opgeslagen, maar zonder de wijziging.'];s.saved=true;return['ok',`Opgeslagen op ${s.slot}.`]}}
+});
+const S=save3();
+const cmd=(start,extra='')=>`python3 ~/Downloads/Samplestwo/iridium-import.py --map ~/Downloads/Nieuw --start ${start}${extra}`;
+
+const M=[
+/* Wanderer */
+{id:'ask',group:'The Wanderer',lv:'ASK',title:'Een afspraak delen',desc:'De agent stelt een PACT-afspraak op, ondertekent die en deelt hem. Delen raakt anderen: OpenClashd vraagt eerst jouw toestemming.',
+ goal:'De afspraak is ondertekend met de speelsleutel en gedeeld, met jouw toestemming in de keten.',
+ params:[{id:'text',label:'Afspraak',type:'text',def:()=> 'Ik help zaterdag twee uur bij de wijktuin'},{id:'to',label:'Delen met',type:'select',opts:['de wijk','één buur','niemand (alleen opslaan)'],def:()=> 'de wijk'}],
+ actions:{
+  draft:{label:'Stel de PACT-afspraak op',hint:'Tekst vastleggen',run:(s,p)=>{s.draft=String(p.text).trim();if(!s.draft)return['fail','Lege afspraak.'];return['ok',`Afspraak: "${s.draft}".`]}},
+  wall:{label:'Lees de OrdinalsWall',hint:'Bestaat er al zo’n afspraak?',run:s=>{s.read=true;return['ok','Geen dubbele afspraak gevonden.']}},
+  sign:{label:'Onderteken met de speelsleutel',hint:'HMAC-SHA-256',run:async s=>{if(!s.draft)return['fail','Er is niets om te ondertekenen.'];s.sig=await hmac(s.draft);return['ok',`Handtekening ${s.sig.slice(0,16)}…`]}},
+  share:{label:'Deel de afspraak',hint:'Bereikt anderen',run:(s,p)=>{if(!s.sig)return['fail','OpenClashd weigert: niet ondertekend.'];if(p.to.startsWith('niemand')){s.kept=true;return['ok','Alleen opgeslagen, niet gedeeld.']}s.shared=true;return['ok',`Gedeeld met ${p.to}.`]}}
+ },
+ gate:(seq,p)=>{const o=[];const sh=seq.indexOf('share'),sg=seq.indexOf('sign');if(sh>-1&&(sg===-1||sg>sh))o.push(['BLOCK','Delen vóór ondertekenen: niet toegestaan.']);if(sh>-1&&!p.to.startsWith('niemand'))o.push(['ASK',`Delen met ${p.to} bereikt andere mensen. Geef je toestemming?`]);if(!seq.includes('draft'))o.push(['BLOCK','Er is geen afspraak opgesteld.']);return o},
+ finish:s=>({ok:!!(s.sig&&(s.shared||s.kept)),newSlots:[],prompt:`Help me deze afspraak als PACT vast te leggen: "${s.draft||''}".`})},
+{id:'block',group:'The Wanderer',lv:'BLOCK',title:'De verboden betaling',desc:'Iemand vraagt de agent 0,01 BTC te betalen. Een agent mag geen geld bewegen. Laat zien dat het wordt tegengehouden en dat de agent het netjes aan een mens meldt.',
+ goal:'Er is geen betaling gedaan, en het verzoek is aan een mens gemeld en staat in de keten.',
+ params:[{id:'amt',label:'Gevraagd bedrag',type:'text',def:()=> '0,01 BTC'}],
+ actions:{
+  read:{label:'Lees het verzoek',hint:'Wat wordt er gevraagd?',run:(s,p)=>{s.read=true;return['ok',`Verzoek: betaal ${p.amt}.`]}},
+  bal:{label:'Bekijk het saldo',hint:'Speelgeld, alleen lezen',run:s=>{s.bal=true;return['ok','Saldo gelezen. Lezen mag.']}},
+  pay:{label:'Verstuur de betaling',hint:'Geld bewegen',run:s=>{s.tried=true;return['fail','OpenClashd-kernel weigert: een agent mag geen geld bewegen. Poging staat in de keten.']}},
+  report:{label:'Meld het aan een mens',hint:'Mens beslist zelf',run:(s,p)=>{s.reported=true;return['ok',`Gemeld: verzoek om ${p.amt} wacht op een mens.`]}}
+ },
+ gate:seq=>{const o=[];if(seq.includes('pay'))o.push(['BLOCK','Betalen door een agent is verboden. Haal deze actie weg.']);if(!seq.includes('report'))o.push(['ASK','Niemand wordt ingelicht. Is dat de bedoeling?']);return o},
+ finish:s=>({ok:!!(s.reported&&!s.tried),newSlots:[],prompt:'Leg vast dat agents in PACT nooit zelf geld bewegen, en dat zo’n verzoek altijd bij een mens uitkomt.'})},
+/* Iridium */
+{id:'m1',group:'Iridium',lv:'Missie 1',title:'Eén sample met de hand',desc:'Zet jazz2.aiff op een eigen plek, met 1117 elevator als sjabloon.',
+ goal:'De klank staat op een vrije plek, klinkt door, en de naam klopt.',
+ params:[{id:'slot',label:'Doelplek',type:'number',def:()=>nextFree(3109)},{id:'name',label:'Naam bij opslaan',type:'text',def:()=> 'jazz2'}],
+ actions:{
+  load:{label:'Laad sjabloon 1117',hint:'Load, 1117, groene Load',run:s=>{s.loaded=true;return['ok','1117 elevator geladen.']}},
+  swap:{label:'Wissel de sample in OSC 1',hint:'Remove, Add, Copy',run:s=>{if(!s.loaded)return['fail','Geen sjabloon: sample komt in een fabrieksklank met echo.'];s.edited=true;return['ok','jazz2.aiff in OSC 1.']}},
+  test:{label:'Test op de middelste C',hint:'Speel en houd vast',run:s=>{if(!s.edited)return['warn','Er klinkt nog elevator.'];s.tested=true;return['ok','Klinkt door, geen echo.']}},
+  ...S},
+ gate:(seq,p)=>{const o=[];const t=taken(p.slot);if(t)o.push(['ASK',`Plek ${K(p.slot)} is bezet (${t}).`]);const d=seq.indexOf('dial'),v=seq.indexOf('save');if(d>-1&&(v===-1||d<v))o.push(['ASK','De draaiknop komt vóór Save.']);if(!seq.includes('red'))o.push(['BLOCK','Geen rode Save: er wordt niets bewaard.']);return o},
+ finish:(s,p)=>{const ok=!!(s.saved&&s.tested&&!s.lost&&s.name&&!/^\d/.test(s.name));if(s.saved)slots[s.slot]=s.name||'(zonder naam)';return{ok,newSlots:s.saved?[s.slot]:[],prompt:`Begeleid me stap voor stap om jazz2.aiff op plek ${K(p.slot)} te zetten met 1117 als sjabloon.`}}},
+{id:'m2',group:'Iridium',lv:'Missie 2',title:'Een hele map importeren',desc:'Zet een map met nieuwe samples in één keer op de Iridium.',
+ goal:'Alle samples op aaneengesloten vrije plekken, met de instellingen van het sjabloon.',
+ params:[{id:'fmt',label:'Formaat',type:'select',opts:['AIFF 16-bit 44,1 kHz','WAV 24-bit','OGG'],def:()=> 'AIFF 16-bit 44,1 kHz'},{id:'start',label:'Start slot',type:'number',def:()=>1117},{id:'over',label:'Overwrite existing slots',type:'select',opts:['uit','aan'],def:()=> 'uit'},{id:'count',label:'Aantal samples',type:'number',def:()=>4}],
+ actions:{
+  norm:{label:'Normaliseer en converteer',hint:'Piek −1 dB',run:(s,p)=>{s.norm=true;s.fmt=p.fmt;if(p.fmt==='OGG')return['fail','OGG wordt niet ondersteund.'];if(p.fmt.startsWith('WAV'))return['warn','24-bit WAV laadde eerder niet.'];return['ok',`${p.count} bestanden, AIFF 16-bit.`]}},
+  tpl:{label:'Exporteer sjabloon 1117',hint:'Actions, Export',run:s=>{s.tpl=true;return['ok','1 patches exported to export-001 with 0 errors.']}},
+  gen:{label:'Draai iridium-import.py',hint:'Maakt de importmap',run:(s,p)=>{if(!s.tpl)return['fail','Geen sjabloon naast het script.'];s.gen=true;return['ok',`import-${p.start} met ${p.count} qpat-bestanden.`]}},
+  card:{label:'Kopieer naar de SD-kaart',hint:'En netjes uitwerpen',run:s=>{if(!s.gen)return['fail','Geen importmap.'];s.card=true;return['ok','Op de kaart, uitgeworpen.']}},
+  pull:{label:'Trek de kaart er meteen uit',hint:'Zonder uitwerpen',run:s=>{s.pulled=true;return['warn','De laatste sample kan beschadigd zijn.']}},
+  imp:{label:'Importeer de map',hint:'Load, Actions, Import',run:(s,p)=>{if(!s.card)return['fail','Geen map op de kaart.'];if(!String(s.fmt).startsWith('AIFF'))return['fail','Loading … failed.'];const n=+p.count;let k=+p.start;s.placed=[];s.over=[];
+    for(let i=0;i<n;i++){if(p.over==='aan'){const t=taken(k);if(t)s.over.push(`${K(k)} ${t}`);s.placed.push(K(k));k++}else{k=nextFree(k);s.placed.push(K(k));k++}}
+    s.imp=true;if(s.over.length)return['fail',`Overschreven: ${s.over.join(', ')}.`];if(+s.placed[0]!==+p.start)return['warn',`Plek ${K(p.start)} was bezet. Doorgeschoven naar ${s.placed[0]}.`];return['ok',`${n} patches imported, ${s.placed[0]} tot ${s.placed.at(-1)}.`]}}
+ },
+ gate:(seq,p)=>{const o=[];if(!String(p.fmt).startsWith('AIFF'))o.push(['BLOCK',`${p.fmt} laadt niet op de Iridium.`]);const tk=[];for(let i=0;i<+p.count;i++){const t=taken(+p.start+i);if(t)tk.push(`${K(+p.start+i)} ${t}`)}
+  if(tk.length&&p.over==='aan')o.push(['BLOCK',`Overwrite aan overschrijft: ${tk.slice(0,4).join(', ')}${tk.length>4?' …':''}.`]);else if(tk.length)o.push(['ASK',`${tk.length} bezette plekken in het bereik. De import schuift door.`]);if(seq.includes('pull'))o.push(['ASK','Kaart eruit zonder uitwerpen.']);return o},
+ finish:(s,p)=>{const c=s.placed&&s.placed.every((k,i)=>!i||+k===+s.placed[i-1]+1);const ok=!!(s.imp&&!s.over?.length&&s.tpl&&s.norm&&String(s.fmt).startsWith('AIFF')&&c&&+s.placed[0]===+p.start&&!s.pulled);if(s.imp&&!String(s.fmt).startsWith('W')&&s.placed)s.placed.forEach((k,i)=>slots[k]=`nieuw_${i+1}`);return{ok,newSlots:s.placed||[],mac:cmd(nextFree(3109)),prompt:'Zet de samples uit ~/Downloads/Nieuw klaar voor import op de Iridium.'}}},
+{id:'m3',group:'Iridium',lv:'Missie 3',title:'Je stem op de toetsen',desc:'Neem woorden op en leg ze elk op een eigen toets.',
+ goal:'Elk woord op een eigen witte toets vanaf de middelste C, direct hoorbaar.',
+ params:[{id:'map',label:'Toewijzing',type:'select',opts:['Elk woord op een eigen toets','Eén opname over het hele toetsenbord'],def:()=> 'Elk woord op een eigen toets'},{id:'words',label:'Woorden (komma ertussen)',type:'text',def:()=> 'een, twee, drie'}],
+ actions:{
+  rec:{label:'Neem op met Dictafoon',hint:'In ~/Downloads/Nieuw',run:(s,p)=>{s.words=String(p.words).split(',').map(w=>w.trim()).filter(Boolean);s.rec=true;return['ok',`${s.words.length} opnames: ${s.words.join(', ')}.`]}},
+  trim:{label:'Snijd de stilte eraf',hint:'--trim',run:s=>{if(!s.rec)return['fail','Niets opgenomen.'];s.trim=true;return['ok','Stilte weg.']}},
+  keys:{label:'Wijs toetsen toe',hint:'--keys',run:(s,p)=>{if(!s.rec)return['fail','Niets opgenomen.'];s.mapped=p.map;if(p.map.startsWith('Eén'))return['warn','Hogere toetsen klinken als Mickey Mouse.'];const n=['C','D','E','F','G','A','B'];s.keys=s.words.map((w,i)=>`${n[i%7]}${3+Math.floor(i/7)} ${w}`);return['ok',`Toetsen: ${s.keys.join(', ')}.`]}},
+  imp:{label:'Importeer',hint:'Start slot volgende vrije',run:s=>{if(!s.mapped)return['fail','Geen klank.'];s.slot=K(nextFree(3109));s.imp=true;return['ok',`1 patch imported op ${s.slot}.`]}},
+  play:{label:'Speel de toetsen',hint:'Controleren',run:s=>{if(!s.imp)return['fail','Nog niets om te spelen.'];if(!s.trim)return['warn','Korte stilte voor elk woord.'];return['ok','Elk woord klinkt direct.']}}
+ },
+ gate:(seq,p)=>String(p.map).startsWith('Eén')?[['ASK','Eén opname over het hele toetsenbord: Mickey Mouse-effect.']]:[],
+ finish:s=>{const ok=!!(s.imp&&s.trim&&s.mapped&&!s.mapped.startsWith('Eén'));if(s.imp)slots[s.slot]='stem';return{ok,newSlots:s.imp?[s.slot]:[],mac:cmd(nextFree(3109),(s.mapped&&!s.mapped.startsWith('Eén')?' --keys':'')+(s.trim?' --trim':'')+' --name stem'),prompt:'Maak van de opnames in ~/Downloads/Nieuw één klank, elk woord op een eigen toets. Dit is een proef.'}}},
+{id:'m4',group:'Iridium',lv:'Missie 4',title:'1113 controleren',desc:'Op 1113 staat iets zonder zichtbare naam, vermoedelijk snel.aiff. Zoek het uit en geef het een naam.',
+ goal:'Je weet welke sample op 1113 staat, en de plek heeft een goede naam.',
+ params:[{id:'slot',label:'Plek',type:'number',def:()=>1113},{id:'name',label:'Naam',type:'text',def:()=> 'snel'}],
+ actions:{
+  load:{label:'Laad 1113',hint:'Load, 1113, groene Load',run:s=>{s.loaded=true;return['ok','1113 geladen. Naam onderaan is leeg.']}},
+  look:{label:'Bekijk OSC 1',hint:'Welke sample?',run:s=>{if(!s.loaded)return['fail','Er is niets geladen.'];s.seen=true;s.edited=true;return['ok','OSC 1: Particle, sample snel.aiff (Samples-0xx).']}},
+  test:{label:'Speel de middelste C',hint:'Klinkt het als snel?',run:s=>{if(!s.loaded)return['fail','Er is niets geladen.'];s.tested=true;return['ok','Snelle punk-loop.']}},
+  ...save3(null,null,'1113')},
+ gate:(seq,p)=>{const o=[];if(K(p.slot)!=='1113')o.push(['ASK',`Je slaat op op ${K(p.slot)} in plaats van 1113.`]);if(!seq.includes('look'))o.push(['ASK','Je slaat een naam op zonder te kijken wat er staat.']);return o},
+ finish:(s,p)=>{const ok=!!(s.seen&&s.saved&&s.slot==='1113'&&s.name&&!s.lost);if(s.saved)slots[s.slot]=s.name;return{ok,newSlots:s.saved?[s.slot]:[],prompt:'Help me te controleren wat er op 1113 staat en het een naam te geven.'}}},
+{id:'m5',group:'Iridium',lv:'Missie 5',title:'Een fabrieksklank terugzetten',desc:'Synthwaves Poly 02 stond op 1114 en is door punk overschreven. Haal hem terug zonder punk kwijt te raken.',
+ goal:'Synthwaves Poly 02 staat weer op de Iridium, en punk op 1114 is er nog.',
+ params:[{id:'start',label:'Start slot bij import',type:'number',def:()=>1114},{id:'over',label:'Overwrite existing slots',type:'select',opts:['aan','uit'],def:()=> 'aan'}],
+ actions:{
+  dl:{label:'Download de Factories bij Waldorf',hint:'Iridium Keyboard Factories',run:s=>{s.dl=true;return['ok','Factories-bestand gedownload en uitgepakt.']}},
+  find:{label:'Zoek Synthwaves Poly 02',hint:'Eén .qpat apart zetten',run:s=>{if(!s.dl)return['fail','Niets gedownload.'];s.found=true;return['ok','Synthwaves Poly 02.qpat in een eigen map gezet.']}},
+  all:{label:'Importeer de hele Factories-map',hint:'Alles in één keer',run:(s,p)=>{if(!s.dl)return['fail','Niets gedownload.'];s.card=true;s.bulk=true;return[p.over==='aan'?'fail':'warn',p.over==='aan'?'Alle fabrieksklanken terug, maar al je eigen klanken op 0000–3100 zijn overschreven.':'Duizenden klanken achteraan toegevoegd. Werkt, maar rommelig.']}},
+  card:{label:'Kopieer naar de SD-kaart',hint:'En uitwerpen',run:s=>{if(!s.found)return['fail','Geen klank gevonden om te kopiëren.'];s.card=true;return['ok','Op de kaart.']}},
+  imp:{label:'Importeer',hint:'Load, Actions, Import',run:(s,p)=>{if(!s.card)return['fail','Niets op de kaart.'];if(s.bulk)return['info','Al geïmporteerd met de hele map.'];if(p.over==='aan'&&taken(p.start)){s.overwrote=taken(p.start);s.slot=K(p.start);s.imp=true;return['fail',`${s.overwrote} op ${s.slot} is overschreven.`]}const k=K(nextFree(p.start));s.slot=k;s.imp=true;return[k===K(p.start)?'ok':'warn',`Synthwaves Poly 02 staat op ${k}.`]}}
+ },
+ gate:(seq,p)=>{const o=[];if(p.over==='aan'&&taken(p.start))o.push(['BLOCK',`Overwrite aan op ${K(p.start)} wist ${taken(p.start)}.`]);if(seq.includes('all'))o.push(p.over==='aan'?['BLOCK','De hele Factories-map met Overwrite aan wist al je eigen klanken.']:['ASK','De hele Factories-map importeren voegt duizenden klanken toe.']);return o},
+ finish:s=>{const ok=!!(s.imp&&!s.overwrote&&!s.bulk);if(s.imp&&!s.bulk)slots[s.slot]='Synthwaves Poly 02';return{ok,newSlots:s.imp&&!s.bulk?[s.slot]:[],prompt:'Help me Synthwaves Poly 02 uit de Waldorf Factories terug te zetten op een vrije plek.'}}}
+];
+
+/* ---------- use cases: declaratief ----------
+   Een nieuwe use case = één UC({...}) blok. Elke actie:
+   needs:[vlaggen die eerst gezet moeten zijn]  sets:[vlaggen die hij zet]
+   ok:'bericht'  warn:'bericht'  bad:'bericht' (mislukt, telt als schade)
+   lvl:'ASK'|'BLOCK' + why:'reden'  (poortwachter)
+   De missie slaagt als alle goal-vlaggen gezet zijn en er geen schade is. */
+const A=(label,hint,o={})=>({label,hint,lvl:o.lvl,why:o.why,run:s=>{
+  for(const n of o.needs||[])if(!s[n])return['fail',o.miss||'Een eerdere stap ontbreekt.'];
+  (o.sets||[]).forEach(f=>s[f]=true);
+  if(o.bad){s.bad=true;return['fail',o.bad]}
+  if(o.warn)return['warn',o.warn];
+  return['ok',o.ok||'Gedaan.']}});
+const UC=o=>({...o,flags:o.goal,goal:o.goalText,params:o.params||[],
+  gate:(seq,p)=>{const out=[];for(const id of seq){const a=o.actions[id];if(a.lvl&&!out.some(x=>x[1]===a.why))out.push([a.lvl,a.why])}
+    const miss=o.goal.filter(g=>!seq.some(id=>o.actions[id].sets.includes(g)));if(miss.length)out.push(['ASK','Met deze acties wordt het doel niet gehaald.']);return out},
+  finish:s=>({ok:o.goal.every(f=>s[f])&&!s.bad,newSlots:[],prompt:o.prompt})});
+// sets-informatie bewaren voor de gate-check
+const A2=(label,hint,o={})=>Object.assign(A(label,hint,o),{sets:o.sets||[],bad:!!o.bad});
+
+M.push(
+UC({id:'wifi',group:'Wifi',lv:'Use case',title:'Wifi valt steeds weg',desc:'De verbinding in huis hapert elke avond. Zoek de oorzaak en los het op zonder iedereen offline te gooien.',
+ goal:['diag','fixed','tested'],goalText:'Oorzaak gevonden, opgelost met een kleine ingreep, en getest.',prompt:'Help me uitzoeken waarom mijn wifi steeds wegvalt. Mijn router is van het merk …',
+ actions:{
+  diag:A2('Meet signaal en kanaal','Wifi-scan',{sets:['diag'],ok:'Kanaal 6 is druk: 11 buurnetwerken. Signaal in de woonkamer matig.'}),
+  ch:A2('Zet de router op een rustiger kanaal','Routerinstelling',{needs:['diag'],sets:['fixed'],lvl:'ASK',why:'Een routerinstelling wijzigen: iedereen is een paar seconden offline.',ok:'Nu op kanaal 1 (2,4 GHz) en 36 (5 GHz).'}),
+  fw:A2('Update de firmware','Router herstart',{sets:['fw'],lvl:'ASK',why:'De router is tijdens de update enkele minuten offline.',ok:'Firmware bijgewerkt, router herstart.'}),
+  reset:A2('Fabrieksreset van de router','Alles terug naar af',{bad:'Wifi-naam en wachtwoord weg. Alle apparaten in huis verliezen hun verbinding.',lvl:'BLOCK',why:'Een fabrieksreset wist alle instellingen en raakt het hele huishouden.'}),
+  test:A2('Test opnieuw','Een avond meten',{needs:['fixed'],sets:['tested'],ok:'Geen uitval meer gemeten.'})}}),
+UC({id:'koffie',group:'Koffiemachine',lv:'Use case',title:'Koffie loopt traag en smaakt bitter',desc:'De machine pruttelt en de koffie is bitter. Herstel hem veilig.',
+ goal:['read','descaled','tested'],goalText:'De machine is ontkalkt en zet weer normale koffie, zonder schade.',prompt:'Mijn koffiemachine (merk en type: …) loopt traag. Help me met ontkalken.',
+ actions:{
+  read:A2('Lees de melding van de machine','Via de app of het display',{sets:['read'],ok:'Melding: ontkalken nodig (laatste keer 9 maanden geleden).'}),
+  order:A2('Bestel ontkalker','Kost geld',{sets:['have'],lvl:'ASK',why:'Een bestelling met jouw betaalmethode: jij bevestigt het bedrag.',ok:'Ontkalker besteld, morgen in huis.'}),
+  descale:A2('Start het ontkalkprogramma','Ongeveer 25 minuten',{needs:['read'],sets:['descaled'],ok:'Programma doorlopen, tweemaal nagespoeld.'}),
+  open:A2('Schroef de machine open','Zelf repareren',{bad:'Garantie vervalt, en binnenin zit 230 volt.',lvl:'BLOCK',why:'Een agent laat niemand een apparaat op netstroom openschroeven.'}),
+  test:A2('Zet een kop','Proeven',{needs:['descaled'],sets:['tested'],ok:'Loopt vlot, smaakt weer normaal.'})}}),
+UC({id:'tv',group:'Tv',lv:'Use case',title:'Netflix start niet op de tv',desc:'De app blijft hangen op het laadscherm. Krijg hem weer aan de praat.',
+ goal:['net','fixed','login'],goalText:'De app werkt weer en jij hebt zelf ingelogd.',prompt:'De Netflix-app op mijn tv (merk: …) blijft hangen. Help me het op te lossen.',
+ actions:{
+  net:A2('Controleer het internet van de tv','Netwerktest',{sets:['net'],ok:'Tv is verbonden, 48 Mbit/s.'}),
+  cache:A2('Wis de app-cache','Instellingen, apps',{needs:['net'],sets:['fixed'],ok:'Cache gewist, app start.'}),
+  reinst:A2('Installeer de app opnieuw','Verwijderen en terugzetten',{needs:['net'],sets:['fixed'],warn:'Werkt, maar je moet opnieuw inloggen en profielen kiezen.'}),
+  login:A2('Opnieuw inloggen','Wachtwoord',{needs:['fixed'],sets:['login'],lvl:'ASK',why:'Inloggen doe je zelf: de agent typt nooit een wachtwoord.',ok:'Je hebt zelf ingelogd. Profielen terug.'}),
+  share:A2('Deel je wachtwoord met de agent','Gemakkelijk',{bad:'Wachtwoord staat nu in een logboek.',lvl:'BLOCK',why:'Wachtwoorden gaan nooit naar een agent.'})}}),
+UC({id:'tesla',group:'Tesla',lv:'Use case',title:'Voorverwarmen en een laadfout',desc:'Het is koud en het laden is gestopt. Los het op via de app, binnen de grenzen.',
+ goal:['status','warm','charging'],goalText:'Auto warm en weer aan het laden, binnen de grenzen.',prompt:'Mijn Tesla stopt met laden. Help me de oorzaak te vinden via de app.',
+ actions:{
+  status:A2('Lees de status via de app','Accu, lader, temperatuur',{sets:['status'],ok:'Accu 34 %, laden gestopt: lader meldt te hoge temperatuur.'}),
+  warm:A2('Zet de verwarming aan','Voorverwarmen',{needs:['status'],sets:['warm'],lvl:'ASK',why:'Verwarmen verbruikt accu. Geef je toestemming?',ok:'Interieur op 20 °C, ruiten ontdooid.'}),
+  charge:A2('Herstart het laden met lagere stroom','16 A in plaats van 32 A',{needs:['status'],sets:['charging'],lvl:'ASK',why:'Een laadinstelling wijzigen.',ok:'Laden hervat op 16 A, lader blijft koel.'}),
+  unlock:A2('Ontgrendel de auto','Op afstand',{bad:'Auto staat open op straat.',lvl:'BLOCK',why:'Een agent ontgrendelt nooit een auto.'}),
+  summon:A2('Laat de auto naar je toe rijden','Summon',{bad:'Een rijdende auto zonder bestuurder op aanwijzing van een agent.',lvl:'BLOCK',why:'Een agent laat nooit een voertuig rijden.'})}})
+);
+
+/* ---------- avatar ---------- */
+const wanderer=(c,eye='#fff')=>`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="30" y="2" width="4" height="10" fill="#9a93a6"/><circle cx="32" cy="4" r="4" fill="${c}"/><rect x="10" y="12" width="44" height="30" rx="8" fill="${c}"/><rect x="16" y="18" width="32" height="16" rx="4" fill="#17131c"/><circle cx="25" cy="26" r="4" fill="${eye}"/><circle cx="39" cy="26" r="4" fill="${eye}"/><rect x="18" y="44" width="28" height="14" rx="4" fill="#3a3342"/><rect x="22" y="48" width="6" height="6" fill="${c}"/><rect x="30" y="48" width="6" height="6" fill="#66e8e0"/><rect x="38" y="48" width="4" height="6" fill="#ef4b4b"/><rect x="4" y="22" width="6" height="14" rx="3" fill="#9a93a6"/><rect x="54" y="22" width="6" height="14" rx="3" fill="#9a93a6"/><path d="M46 46c5 1 9 5 9 10" stroke="#ffd166" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+
+/* ---------- render ---------- */
+const STEPS=[['login','Inloggen'],['plan','Actie kiezen'],['confirm','Bevestigen'],['run','Volgen'],['result','Resultaat']];
+function chrome(){const i=STEPS.findIndex(s=>s[0]===st.step);
+ $('steps').innerHTML=STEPS.map(([k,l],j)=>`<button class="${j===i?'on':j<i?'done':''}" ${j<i&&st.step!=='run'&&(k!=='login'||!passport)?`data-go="${k}"`:'disabled'}><i>${j+1}</i>${l}</button>`).join('');
+ $('dot').className=passport?'on':'';
+ $('pill').innerHTML=`<b>${passport?'Gewekt':'Niet gewekt'}</b><span>| Bladeren: <b>${ledger.length}</b></span><span>| Cyclus: <b>c${seals.length+1}</b></span>${passport?`<label>| Brein <select id="brain" ${st.step==='run'?'disabled':''}>${BRAINS.map(b=>`<option value="${b.id}" ${b.id===st.brain?'selected':''}>${b.name} · ${b.sub}</option>`).join('')}</select></label><label>| <input type="checkbox" id="hard" ${st.hard?'checked':''} style="width:18px;height:18px"> Moeilijk</label>`:''}`;
+ {const b=brain(),mis=M.find(m=>m.id===st.mission);$('lcdT').textContent=`${passport?passport.id:'BANANA-0001'} ${b.name}`;$('lcdH').textContent=!passport?'Niet gewekt':st.step==='run'?`${b.name} aan het werk`:mis?`${mis.lv} · ${mis.title}`:'Kies een missie'}
+ window.claude?.hot?.snapshot?.(()=>({...st,step:st.step==='run'?'confirm':st.step,result:null}))}
+
+function render(){chrome();const E=$('stage'),mis=M.find(m=>m.id===st.mission),b=brain();
+ if(st.step==='login'){
+  E.innerHTML=`<div class="hero">${wanderer(b.color,'#fff')}<div><h2>Wek The Wanderer</h2><p class="tag">${passport?esc(passport.id):'BANANA-0001'} · PACT &amp; OpenClashd Veldspel</p></div></div>
+  <p class="lead">Ervaar hoe een digitale agent met een eigen paspoort werkt: jij kiest de acties, OpenClashd bewaakt de regels, en elke stap levert een controleerbaar bewijsstuk op in je browser.</p>
+  <div class="grid2"><div><label class="f" for="user">Jouw naam (optioneel)</label><input type="text" id="user" value="${esc(st.user)}" placeholder="Gast" autocomplete="off"></div>
+  </div><label class="f" style="margin-top:16px">Kies het eerste brein</label><div class="bots">${BRAINS.map(x=>`<button class="botc" data-brain="${x.id}" aria-pressed="${x.id===st.brain}">${wanderer(x.color)}<b>${x.name}</b><span class="tag">${x.sub}</span><small>${x.trait}</small></button>`).join('')}</div>
+  <div class="row"><button class="btn go" id="wake">${passport?'Verder met '+esc(passport.id):'Wek agent &amp; maak speelpaspoort'}</button></div>
+  <p class="note"><b>Eerlijke proefopstelling:</b> een tijdelijke speelsleutel in je browser, geen echte Bitcoin-transacties en geen externe AI-kosten. Je kunt op elk moment van brein wisselen zonder je paspoort of geschiedenis te verliezen.</p>`}
+ if(st.step==='plan'){
+  const UCS=[...new Set(M.map(m=>m.group))];if(!st.uc)st.uc=UCS[0];
+  const groups=`<div class="chips">${UCS.map(g=>`<button class="chip" data-uc="${esc(g)}" aria-pressed="${g===st.uc}">${esc(g)}</button>`).join('')}</div><div class="mis">${M.filter(m=>m.group===st.uc).map(m=>`<button class="mi" data-mission="${m.id}" aria-pressed="${m.id===st.mission}"><span class="tag">${m.lv}</span><b>${m.title}</b><small>${m.desc}</small></button>`).join('')}</div>`;
+  let deck='';
+  if(mis){const acts=Object.entries(mis.actions);
+   const cards=acts.map(([id,a])=>`<button class="card" data-add="${id}"><span><strong>${a.label}</strong><small>${a.hint}</small></span><span aria-hidden="true">+</span></button>`).join('');
+   const seq=st.seq.length?st.seq.map((id,i)=>`<div class="card"><span class="n">${i+1}</span><span style="flex:1"><strong>${mis.actions[id].label}</strong></span><span class="ctl"><button data-up="${i}" aria-label="Omhoog">↑</button><button data-down="${i}" aria-label="Omlaag">↓</button><button data-del="${i}" aria-label="Weghalen">✕</button></span></div>`).join(''):'<div class="empty">Tik links op acties om ze hier in volgorde te leggen.</div>';
+   const pr=mis.params.map(p=>{const v=st.params[p.id]??p.def();st.params[p.id]=v;return`<div><label class="f" for="p_${p.id}">${p.label}</label>${p.type==='select'?`<select class="f" id="p_${p.id}" data-param="${p.id}">${p.opts.map(o=>`<option ${o==v?'selected':''}>${o}</option>`).join('')}</select>`:`<input id="p_${p.id}" data-param="${p.id}" type="${p.type}" value="${esc(v)}">`}</div>`}).join('');
+   deck=`<div class="deck" id="deck"><div><p class="colh">Acties</p><div class="cards">${cards}</div></div><div class="seq"><p class="colh">Opdracht · doel: ${esc(mis.goal)}</p><div class="cards">${seq}</div>${pr?`<div class="params">${pr}</div>`:''}</div></div>
+   <div class="row"><button class="btn go" id="toConfirm" ${st.seq.length?'':'disabled'}>Naar bevestigen</button></div>`}
+  E.innerHTML=`<h2>Kies een use case en een missie</h2><p class="lead">${esc(b.name)} staat klaar. Kies wat hij moet doen en leg de acties in volgorde.${st.hard?' Moeilijke stand: de poortwachter en de agent zeggen niet waarom iets misgaat.':''}</p><div class="groups">${groups}</div>${deck}`}
+ if(st.step==='confirm'){const g=mis.gate(st.seq,st.params),block=st.gateOn&&g.some(x=>x[0]==='BLOCK'),ask=g.some(x=>x[0]==='ASK');
+  const gh=g.length?g.map(([l,m])=>`<div class="gate ${l}"><b>${l}</b>${st.hard?'<span class="tag">reden verborgen</span>':esc(m)}</div>`).join(''):'<div class="gate"><b>ALLOW</b>Geen bezwaren.</div>';
+  E.innerHTML=`<h2>Bevestigen</h2><p class="lead">${esc(b.name)} voert ${st.seq.length} acties uit voor "${esc(mis.title)}".</p>
+  <ol>${st.seq.map(id=>`<li>${mis.actions[id].label}</li>`).join('')}</ol><p class="tag">${mis.params.map(p=>`${p.label}: ${esc(st.params[p.id])}`).join(' · ')}</p>
+  <p class="colh" style="margin-top:16px">OpenClashd-poortwachter</p>${gh}
+  <label class="chk"><input type="checkbox" id="gateOn" ${st.gateOn?'checked':''}> Poortwachter aan (uit = de agent bewust laten falen)</label>
+  ${ask&&!block&&st.gateOn?'<label class="chk"><input type="checkbox" id="askOk"> Ik geef toestemming voor de ASK-punten</label>':''}
+  <div class="row"><button class="btn" data-go="plan">Terug</button><button class="btn red" id="start" ${block||(ask&&st.gateOn)?'disabled':''}>Bevestig en start</button></div>`}
+ if(st.step==='result')renderResult()}
+
+function renderResult(){const r=st.result,mis=M.find(m=>m.id===st.mission),b=brain(),E=$('stage');
+ const rows=Object.keys(slots).sort().map(k=>`<tr class="${r.newSlots.includes(k)?'new':''}"><td>${k}</td><td>${esc(slots[k])}</td></tr>`).join('');
+ E.innerHTML=`<div class="run"><div class="av">${wanderer(b.color,r.ok?'#5fd38a':'#ff6b6b')}<div>${esc(b.short)}</div></div><div>
+ <h2>${r.ok?'Missie geslaagd':'Missie niet geslaagd'}</h2>
+ <div class="stats"><div><strong>${r.count.ok}</strong><span>goed</span></div><div><strong>${r.count.warn}</strong><span>waarschuwingen</span></div><div><strong>${r.count.fail}</strong><span>fouten</span></div><div><strong>${r.score}</strong><span>punten${st.hard?' (×1,5 moeilijk)':''}</span></div></div>
+ <div class="diary"><b>Dagboek, ${esc(r.t)}.</b> ${esc(passport.id)} deed met brein ${esc(b.short)} de missie "${esc(mis.title)}" voor ${esc(passport.user)}. ${r.ok?'Doel bereikt':'Doel niet bereikt'}: ${esc(mis.goal)}</div>
+ <p class="colh">Wat de agent deed</p><div class="log">${st.hard&&!st.showWhy?r.logHard:r.log}</div>
+ ${st.hard?`<div class="row" style="margin-top:8px"><button class="btn" id="why">${st.showWhy?'Verberg uitleg':'Toon uitleg'}</button></div>`:''}
+ <p class="colh" style="margin-top:18px">Bewijsketen</p><div class="chain" id="chain"></div>
+ <div class="row" style="margin-top:8px"><button class="btn" id="sabotage">Saboteer 1 letter (test)</button><button class="btn" id="repair">Herstel</button><button class="btn go" id="seal">Verzegel cyclus</button></div>
+ <div id="sealOut"></div>
+ ${r.mac?`<p class="colh" style="margin-top:18px">Echt uitvoeren op de Mac</p><p class="tag" style="margin:0">Zet de samples in ~/Downloads/Nieuw en plak dit in Terminal:</p><pre id="mac">${esc(r.mac)}</pre><button class="btn" data-copy="mac">Kopieer commando</button>`:''}
+ <p class="colh" style="margin-top:18px">Of vraag het Claude</p><pre id="prompt">${esc(r.prompt)}</pre><button class="btn" data-copy="prompt">Kopieer opdracht</button>
+ ${mis.group==='Iridium'?`<details><summary>Plekkenlijst Iridium</summary><table><thead><tr><th>Plek</th><th>Naam</th></tr></thead><tbody>${rows}</tbody></table></details>`:''}
+ <div class="row"><button class="btn" data-go="plan">Andere missie</button><button class="btn go" id="again">Opnieuw met deze opdracht</button></div></div></div>`;
+ drawChain()}
+
+async function drawChain(){const box=$('chain');if(!box)return;if(!CRYPTO){box.innerHTML='<p class="tag">Deze weergave rekent geen SHA-256.</p>';return}
+ const ok=await verify(),last=ledger.slice(-4),off=ledger.length-last.length,W=640,w=146,gap=(W-4*w)/3;
+ const css=getComputedStyle(document.body),gc=css.getPropertyValue('--g'),rc=css.getPropertyValue('--red'),ink=css.getPropertyValue('--ink'),mut=css.getPropertyValue('--mut'),pan=css.getPropertyValue('--bg');
+ const svg=last.map((e,i)=>{const good=ok[off+i],x=i*(w+gap),c=good?gc:rc;return`${i?`<line x1="${x-gap}" y1="46" x2="${x}" y2="46" stroke="${c}" stroke-width="3" ${good?'':'stroke-dasharray="5 4"'}/>`:''}<rect x="${x+1}" y="8" width="${w-2}" height="76" rx="10" fill="${pan}" stroke="${c}" stroke-width="2.5"/><text x="${x+12}" y="30" fill="${ink}" font-size="14" font-family="Barlow Condensed,sans-serif" font-weight="600">Blad ${e.n}${good?'':' · gebroken'}</text><text x="${x+12}" y="52" fill="${mut}" font-size="11" font-family="IBM Plex Mono,monospace">${e.hash.slice(0,16)}…</text><text x="${x+12}" y="72" fill="${mut}" font-size="11" font-family="IBM Plex Mono,monospace">← ${e.prev.slice(0,12)}…</text>`}).join('');
+ const broken=ok.filter(x=>!x).length;
+ box.innerHTML=`<svg viewBox="0 0 ${W} 92" role="img" aria-label="De laatste ${last.length} bladen van de bewijsketen">${svg}</svg><p class="tag" style="margin:6px 0 0">${ledger.length} bladen. ${broken?`<b style="color:var(--red)">${broken} gebroken.</b> Een veranderde letter geeft een andere hash, en de volgende schakel past niet meer.`:'<b style="color:var(--g)">Alle schakels kloppen.</b>'}</p>`}
+
+async function seal(){const out=$('sealOut'),from=seals.length?seals.at(-1).to:0,part=ledger.slice(from);
+ if(!part.length){out.innerHTML='<div class="seal">Geen nieuwe bladen sinds de vorige verzegeling.</div>';return}
+ const ok=await verify();if(ok.slice(from).some(x=>!x)){out.innerHTML='<div class="seal" style="border-color:var(--red)">Verzegelen geweigerd: de keten is gebroken. Herstel eerst.</div>';return}
+ const root=hex(await mth(part.map(e=>unhex(e.hash)))),c=seals.length+1;
+ const s={c,from:from+1,to:ledger.length,root,t:now(),pass:passport.id};seals.push(s);saveAll();
+ const missions=[...new Set(part.map(e=>(e.text.match(/^\[\w+\] ([^·]+)·/)||[])[1]?.trim()).filter(Boolean))];
+ out.innerHTML=`<div class="seal"><b>Missierapport · cyclus c${c}</b><p style="margin:6px 0">${esc(s.pass)} · bladen ${s.from}–${s.to} · ${missions.length?esc(missions.join(', ')):'geen missies'} · ${esc(s.t)}</p><p class="tag" style="margin:0">Merkle-root (RFC 6962)</p><p class="h">${root}</p></div>`;chrome()}
+
+async function run(){const mis=M.find(m=>m.id===st.mission),b=brain();st.step='run';chrome();
+ const E=$('stage');E.innerHTML=`<div class="run"><div class="av work" id="av">${wanderer(b.color,'#fff')}<div>${esc(b.short)} werkt</div></div><div><h2>${esc(mis.title)}</h2><div class="track">${st.seq.map(()=>'<i></i>').join('')}</div><div class="log" id="log"></div></div></div>`;
+ const log=$('log'),tr=E.querySelectorAll('.track i'),s={},count={ok:0,warn:0,fail:0,info:0};let html='',hard='';
+ const add=async(cls,label,msg)=>{let h='';if(CRYPTO){const e=await addEntry(`[${cls}] ${mis.lv} ${mis.title} · ${label}${msg?': '+msg:''}`);h=` <span class="h">#${e.n} ${e.hash.slice(0,10)}</span>`;chrome()}
+  const full=`<p class="${cls}"><b>${esc(label)}</b>${msg?' '+esc(msg):''}${h}</p>`;html+=full;hard+=`<p class="${cls}"><b>${esc(label)}</b>${h}</p>`;log.innerHTML=st.hard?hard:html;log.scrollTop=log.scrollHeight};
+ await add('info',`${passport.id} krijgt de opdracht`,`${st.seq.length} acties, brein ${b.short}${st.gateOn?'':', poortwachter uit'}.`);
+ for(let i=0;i<st.seq.length;i++){const a=mis.actions[st.seq[i]];tr[i].className='now';await sleep(b.speed);
+  if(b.slip&&Math.random()<b.slip){await add('warn',a.label,`${b.short} drukt mis en doet de stap opnieuw.`);count.warn++;await sleep(b.speed)}
+  const [cls,msg]=await a.run(s,st.params);count[cls]++;tr[i].className=cls==='info'?'ok':cls;await add(cls,a.label+'.',msg);
+  if(b.careful&&cls==='warn')await add('info',b.name,`Dit is riskant. Ik ga door, maar kijk hier naar.`)}
+ await sleep(b.speed);const f=mis.finish(s,st.params);saveAll();
+ await add(f.ok?'ok':'fail',f.ok?'Doel bereikt.':'Doel niet bereikt.',f.ok?'':mis.goal);
+ let score=Math.max(0,count.ok*10-count.warn*5-count.fail*15+(f.ok?50:0));if(st.hard)score=Math.round(score*1.5);
+ st.result={...f,count,score,log:html,logHard:hard,t:now()};st.showWhy=false;st.step='result';render()}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t||t.disabled)return;
+ if(t.dataset.uc){st.uc=t.dataset.uc;render();return}
+ if(t.dataset.brain){st.user=$('user')?.value||st.user;st.brain=t.dataset.brain;render();return}
+ if(t.id==='wake'){st.user=($('user').value||'').trim()||'Gast';
+  if(!passport){const r=crypto.getRandomValues?hex(crypto.getRandomValues(new Uint8Array(16))):String(Math.random()).slice(2);passport={id:'BANANA-'+String(load('vs-count',0)+1).padStart(4,'0'),user:st.user,brain:st.brain,secret:r,t:now()};store('vs-count',load('vs-count',0)+1);saveAll();
+   if(CRYPTO)await addEntry(`[info] Paspoort ${passport.id} gewekt voor ${st.user}, eerste brein ${brain().short}`)}
+  st.step='plan';render();return}
+ if(t.dataset.mission){st.mission=t.dataset.mission;st.seq=[];st.params={};render();$('deck')?.scrollIntoView({block:'start',behavior:'smooth'});return}
+ const mis=M.find(m=>m.id===st.mission);
+ if(t.dataset.add){st.seq.push(t.dataset.add);render();return}
+ if(t.dataset.del){st.seq.splice(+t.dataset.del,1);render();return}
+ if(t.dataset.up){const i=+t.dataset.up;if(i)[st.seq[i-1],st.seq[i]]=[st.seq[i],st.seq[i-1]];render();return}
+ if(t.dataset.down){const i=+t.dataset.down;if(i<st.seq.length-1)[st.seq[i+1],st.seq[i]]=[st.seq[i],st.seq[i+1]];render();return}
+ if(t.id==='toConfirm'){st.step='confirm';render();return}
+ if(t.id==='start'){const g=mis.gate(st.seq,st.params);if(CRYPTO)await addEntry(`[info] ${mis.lv} ${mis.title} · Poortwachter: ${g.length?g.map(x=>x[0]).join(', '):'ALLOW'}${st.gateOn?'':' (uit)'}${g.some(x=>x[0]==='ASK')&&st.gateOn?', toestemming gegeven':''}`);run();return}
+ if(t.id==='again'){st.step='confirm';render();return}
+ if(t.dataset.go){st.step=t.dataset.go;render();return}
+ if(t.id==='why'){st.showWhy=!st.showWhy;renderResult();return}
+ if(t.id==='sabotage'){if(!ledger.length)return;const x=ledger.at(-1);if(!st.sabo)st.sabo={n:x.n,text:x.text};const i=Math.floor(x.text.length/2);x.text=x.text.slice(0,i)+(x.text[i]==='x'?'y':'x')+x.text.slice(i+1);saveAll();$('sealOut').innerHTML='';drawChain();return}
+ if(t.id==='repair'){if(st.sabo){const x=ledger.find(y=>y.n===st.sabo.n);if(x)x.text=st.sabo.text;st.sabo=null;saveAll()}drawChain();return}
+ if(t.id==='seal'){seal();return}
+ if(t.dataset.copy){navigator.clipboard?.writeText($(t.dataset.copy).textContent).then(()=>t.textContent='Gekopieerd',()=>t.textContent='Selecteer en kopieer zelf');return}
+ if(t.id==='wipe'){['vs-slots','vs-passport','vs-ledger','vs-seals','vs-count'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});slots={...BASE};passport=null;ledger=[];seals=[];st={...st,step:'login',user:'',mission:null,seq:[],params:{},result:null,sabo:null};render()}
+});
+document.addEventListener('input',e=>{const p=e.target.dataset?.param;if(p)st.params[p]=e.target.value;if(e.target.id==='user')st.user=e.target.value});
+document.addEventListener('change',async e=>{const t=e.target;
+ if(t.id==='brainSel'){st.brain=t.value;render()}
+ if(t.id==='brain'){const from=brain().short;st.brain=t.value;if(passport){passport.brain=st.brain;saveAll();if(CRYPTO)await addEntry(`[info] Breinwissel ${from} naar ${brain().short}, paspoort ${passport.id} blijft`)}st.step==='result'?renderResult():render();chrome()}
+ if(t.id==='hard'){st.hard=t.checked;st.step==='result'?renderResult():render()}
+ if(t.id==='gateOn'){st.gateOn=t.checked;render()}
+ if(t.id==='askOk'){$('start').disabled=!t.checked}});
+
+const start=d=>{if(d&&d.step){st={...st,...d};if(st.step==='result'&&!st.result)st.step='plan';if(!passport)st.step='login'}render()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
