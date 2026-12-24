@@ -32,13 +32,13 @@ footer{height:clamp(85px,12svh,120px);border-top:1px solid var(--line);color:#be
 .networks{gap:30px;font-size:14px}
 .networks span{gap:8px}
 .networks svg{width:19px;height:19px}
-dialog{background:#121c16;color:var(--fg);width:min(90%,490px);border:1px solid #3c4b40;border-radius:20px;padding:38px}
+dialog{background:#121c16;color:var(--fg);width:min(92%,660px);max-height:90svh;overscroll-behavior:contain;border:1px solid #3c4b40;border-radius:20px;padding:0 36px 32px}
 dialog::backdrop{background:#040905c9;backdrop-filter:blur(8px)}
-dialog p:not(.eyebrow){color:#c3ccc4}
-dialog p:last-child{margin-bottom:0}
-dialog form{position:absolute;right:14px;top:8px}
-dialog button{font-size:26px;padding:5px 12px}
-h2{font-size:44px;margin:22px 0}
+dialog p:not(.eyebrow){color:#c3ccc4;margin:0;text-wrap:pretty}
+dialog form{position:sticky;top:0;background:#121c16;display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+dialog button{font-size:26px;justify-content:center;padding:0;width:44px;height:44px;margin-right:-10px}
+h2{font-size:clamp(32px,5vw,44px);margin:24px 0 12px;text-wrap:balance}
+dialog h3{font-size:17px;font-weight:600;line-height:1.35;color:var(--lime);margin:22px 0 5px}
 @media(min-width:881px) and (max-height:850px){main{min-height:clamp(514px,45vw,670px)}.landscape{width:min(65%,86svh);right:0}}
 @media(max-width:880px){
   body{width:min(88%,620px)}
@@ -61,4 +61,5 @@ h2{font-size:44px;margin:22px 0}
   .networks svg{width:17px;height:17px}
 }
 @media(max-width:510px){.code{display:none}.networks{width:100%;justify-content:space-between}.eyebrow{font-size:11px}}
-@media(max-width:375px){nav{gap:12px}a{font-size:13px}a.primary{padding:0 13px;gap:8px}.brand{font-size:15px}header button{font-size:12px}dialog{padding:32px 22px}}
+@media(max-width:510px){dialog{padding:0 20px 24px;font-size:15px}}
+@media(max-width:375px){nav{gap:12px}a{font-size:13px}a.primary{padding:0 13px;gap:8px}.brand{font-size:15px}header button{font-size:12px}}
