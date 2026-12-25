@@ -2,6 +2,31 @@
 
 ## Wat af is
 
+### Engelse Bitmap-pagina: Bitmap as land registry (`opdrachten/bitmap-en.md`) — Afgerond, getest en gepusht naar `main`
+
+- **URL**: https://greenbanaanas.com/bitmap.html
+- **Commit (inhoud & links)**: `6b2b50f342e3d02e4ecbdb9e82a844a43aa1405f` (`6b2b50f`)
+- **Nieuwe pagina (`site/bitmap.html`)**:
+  - Volledige Engelse pagina (`lang="en"`) op basis van `ontwerp/bitmap-land-registry.md` in zakelijk Engels, in dezelfde huisstijl als `site/kadaster.html` en met dezelfde interactieve parcelkaart van district `736113.bitmap` (Hood 365, uitsnede 800–899, eigen parcels `800, 821, 844, 858, 867, 868, 871, 876, 888`).
+  - Bevat elke kop en elke tabel uit `ontwerp/bitmap-land-registry.md`, inclusief *The idea in one sentence*, *Bitmap in short*, *Bitmap in the four concepts* (met de grondwettabel van `bitmap` en de transitietabel), *Notation*, *Verification* (Bitronaut, 5 stappen), *A clash of words* (voorstel, niet doorgevoerd in `grondwet.json`), *First registry: district 736113* (kaart + tabel, vestiging gemarkeerd als `PROPOSAL`), *What this approach makes possible*, *What it does not do*, *Why this is new* (inclusief *What it is not yet: proven*), *Phases* (tabel A t/m D, alle vier met status `Design`, niets `Achieved`) en *Open questions*.
+  - Live World-hashes worden in de browser berekend uit `/worlds/*.json` (met statische fallback `4b9135f4f7bc`, `50587b897467`, `f2e9f4101e3f`).
+- **Taallinks en documentatie**:
+  - `site/kadaster.html`: zichtbare link `English` naar `/bitmap.html` toegevoegd in navigatie (ook op mobiel zichtbaar) en onderaan de pagina, plus `<link rel="alternate" hreflang="en" href="/bitmap.html">`.
+  - `site/bitmap.html`: zichtbare link `Nederlands` naar `/kadaster.html` in navigatie, onder de titel en onderaan de pagina, plus `<link rel="alternate" hreflang="nl" href="/kadaster.html">`.
+  - `README.md`: link naar `/bitmap.html` toegevoegd in het links-overzicht en `ontwerp/bitmap-land-registry.md` + `site/bitmap.html` vermeld bij `ontwerp/`. De von Neumann-sectie is volledig intact gebleven.
+- **Voorzichtige keuzes**:
+  - `site/worlds/*.json`, `site/worlds/grondwet.json` en `cloud/` zijn niet aangeraakt.
+  - Het ongevraagde untracked bestand `opdrachten/codex-en.md` dat al in de werkmap stond, is bewust niet meegenomen in de commit.
+  - `opdrachten/kadaster.md` stond al gecommit in `d0c892b` en was ongewijzigd.
+- **Testuitslag (headless Chrome op `1280px` en `390px` tegen lokale server op `site/` en hashcontrole via `core/crypto.js`)**:
+  - `site/bitmap.html` (`1280×900` en `390×844`): `lang="en"`, **0** console-, runtime- of netwerkfouten, geen horizontale overflow (`1280/1280` en `390/390`), alle 27 lokale links en ankers werkend (`HTTP 200` / bestaand element), zichtbare link `Nederlands` naar `/kadaster.html`, alle 4 tabellen en alle koppen uit `ontwerp/bitmap-land-registry.md` aanwezig, alle 4 fasen op `Design` (nergens `Achieved`).
+  - Parcel-klik getest op `800`, `821`, `844` (`PROPOSAL · not yet established` + JSON-link + live hash), `858` & `888` (`Own parcel · free`) en `801` (`Other parcel in slice`).
+  - `site/kadaster.html` (`1280×900` en `390×844`): `lang="nl"`, **0** fouten, geen horizontale overflow (`1280/1280` en `390/390`), zichtbare link `English` naar `/bitmap.html`, alle 27 lokale links en ankers werkend.
+  - Hashes gecontroleerd en ongewijzigd: `iridium` **`4b9135f4f7bc`**, `wifi` **`50587b897467`**, `tesla` **`f2e9f4101e3f`**, `grondwet` **`6d97f853c9e9`**.
+- **Nieuwe en gewijzigde bestanden (Engelse Bitmap-pagina)**:
+  - Nieuw: `site/bitmap.html`, `ontwerp/bitmap-land-registry.md`, `opdrachten/bitmap-en.md`
+  - Gewijzigd: `site/kadaster.html`, `README.md`, `HANDOFF.md`
+
 ### Kadasterpagina: Bitmap als kadaster (`opdrachten/kadaster.md`) — Afgerond, getest en gepusht naar `main`
 
 - **URL**: https://greenbanaanas.com/kadaster.html
