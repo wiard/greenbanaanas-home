@@ -1,0 +1,2018 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b110f">
+<meta name="description" content="Ontwerp op de Bouwgrond van Greenbanaanas je eigen World, laat de regels keuren aan de grondwet en claim een perceel.">
+<title>Bouwgrond · Greenbanaanas</title>
+<link rel="icon" href="banana.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{
+  color-scheme:dark;
+  --bg:#0b110f;
+  --fg:#f4f6ed;
+  --lime:#caf880;
+  --cyan:#6ff3ff;
+  --line:#ffffff21;
+  --panel:#121c16;
+  --panel2:#0e1712;
+  --edge:#3c4b40;
+  --soft:#b6c1ba;
+  --mut:#8e9e94;
+  --allow:#86ef8d;
+  --allow-bg:#142b19;
+  --allow-bd:#3d844c;
+  --ask:#ffd166;
+  --ask-bg:#2a210e;
+  --ask-bd:#997524;
+  --block:#ff7a6b;
+  --block-bg:#2d1514;
+  --block-bd:#a14239;
+}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,sans-serif;overflow-x:clip}
+.wrap{width:min(90%,1260px);margin:0 auto}
+a{color:inherit;text-underline-offset:4px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+a:hover,button:hover,summary:hover{color:var(--lime)}
+:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+.skip{position:absolute;left:16px;top:-200px;z-index:20;background:var(--lime);color:#15200f;padding:10px 16px;border-radius:10px;font-weight:600;text-decoration:none}
+.skip:focus{top:12px}
+
+h1,h2,h3,h4{font-family:Georgia,'Times New Roman',serif;font-weight:400;line-height:1.08;letter-spacing:-.04em;margin:0;text-wrap:balance}
+h1{font-size:clamp(46px,5.6vw,84px);margin:16px 0 18px}
+h2{font-size:clamp(30px,3.3vw,46px)}
+h3{font-size:clamp(22px,2vw,28px)}
+p{margin:0;color:var(--soft);text-wrap:pretty}
+p+p{margin-top:.85em}
+em{color:var(--lime);font-style:normal}
+strong,b{color:var(--fg);font-weight:600}
+
+.tag,.eyebrow,.mono-label{font:500 12px/1.35 ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase;letter-spacing:1.5px;color:var(--lime)}
+.tag{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+.tag:before{content:"";width:24px;height:1px;background:currentColor}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+
+header,footer,.brand,nav{display:flex;align-items:center}
+header,footer{justify-content:space-between;gap:16px}
+header{min-height:clamp(74px,10svh,98px);border-bottom:1px solid var(--line);position:relative;z-index:2}
+.brand{font-size:20px;font-weight:620;letter-spacing:-.7px;gap:10px;text-decoration:none}
+nav{gap:clamp(14px,2vw,30px);font-size:15px;flex-wrap:wrap}
+nav a{text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 22px;border-radius:50px;border:1px solid #ffffff45;background:transparent;color:var(--fg);font-size:15px;font-weight:550;text-decoration:none;transition:border-color .15s,background .15s,color .15s}
+.pill:hover:not(:disabled){border-color:var(--lime);color:var(--lime)}
+.pill.primary{background:var(--lime);border-color:var(--lime);color:#15200f;min-height:52px;padding:0 26px}
+.pill.primary:hover:not(:disabled){background:#e1ffab;border-color:#e1ffab;color:#101a0e;box-shadow:0 0 24px #caf88030}
+.pill.sm{min-height:38px;padding:0 14px;font-size:13px;gap:7px}
+.pill[aria-pressed="true"]{background:#1c2d1b;border-color:var(--lime);color:var(--lime)}
+.pill:disabled{opacity:.42;cursor:not-allowed}
+nav .pill{min-height:42px;padding:0 18px;font-size:14px}
+
+/* Hero met subtiel sci-fi neonraster */
+.hero{position:relative;isolation:isolate;padding:clamp(36px,4.5vw,64px) 0 clamp(28px,3.5vw,44px);overflow:hidden}
+.hero-bg{position:absolute;inset:0 -8% 0 -8%;z-index:-1;pointer-events:none;mask-image:linear-gradient(to bottom,#000 62%,transparent)}
+.hero-bg svg{width:100%;height:100%;display:block;opacity:.62}
+.hero-lead{max-width:58ch;font-size:clamp(17px,1.35vw,20px);color:#c7d2ca}
+.hero-meta{margin-top:16px;font:500 12px/1.4 ui-monospace,Menlo,monospace;letter-spacing:1.1px;color:var(--mut);text-transform:uppercase}
+
+section{padding:clamp(28px,3.6vw,48px) 0;border-top:1px solid var(--line)}
+.sec-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 24px;margin-bottom:22px}
+.sec-head p{max-width:56ch}
+
+.panel{background:var(--panel);border:1px solid var(--edge);border-radius:20px;padding:clamp(18px,2.4vw,28px)}
+.panel-soft{background:var(--panel2);border:1px solid var(--edge);border-radius:16px;padding:16px}
+
+/* Startbalk */
+.start-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+.start-presets{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.preset-btn{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:0 18px;border-radius:50px;border:1px solid var(--edge);background:var(--panel2);color:var(--fg);font-size:15px;font-weight:550;transition:border-color .15s,background .15s}
+.preset-btn:hover{border-color:var(--lime);color:var(--lime)}
+.preset-btn[aria-pressed="true"]{border-color:var(--lime);background:#1b2c1a;color:var(--lime)}
+.preset-btn small{font:500 11px ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:1px;color:var(--mut)}
+.preset-btn[aria-pressed="true"] small{color:var(--lime)}
+.status-note{font-size:14px;color:var(--mut);min-height:1.4em;margin-top:10px}
+.status-note.err{color:var(--block)}
+
+/* Bouwtafel: links formulier, rechts live huisreglement */
+.workbench{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:24px;align-items:start}
+.workbench>*,.parcel-grid>*,.explain-grid>*{min-width:0}
+.form-stack{display:flex;flex-direction:column;gap:20px}
+.group-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.group-head h3{font-size:24px}
+
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field.full{grid-column:1 / -1}
+.field label,.sub-label{font:500 12px/1.3 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:1.25px;color:#b8c7be}
+.field input,.field select,.field textarea{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--edge);border-radius:12px;padding:11px 14px;min-height:44px;line-height:1.45}
+.field textarea{resize:vertical;min-height:68px}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--lime)}
+.field input.invalid,.field textarea.invalid{border-color:var(--block)}
+.hint{font-size:13px;color:var(--mut)}
+.hint.warn{color:var(--ask)}
+.hint.err{color:var(--block)}
+
+/* Rollen */
+.role-list{display:flex;flex-direction:column;gap:10px}
+.role-row{display:grid;grid-template-columns:minmax(115px,.38fr) minmax(0,1fr) auto;gap:10px;align-items:end;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px}
+.icon-btn{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--edge);background:var(--bg);color:var(--soft);display:inline-flex;align-items:center;justify-content:center;font-size:15px;padding:0 10px}
+.icon-btn:hover:not(:disabled){border-color:var(--lime);color:var(--lime)}
+.icon-btn.danger:hover:not(:disabled){border-color:var(--block);color:var(--block)}
+.icon-btn:disabled{opacity:.35;cursor:not-allowed}
+
+/* Transities */
+.trans-list{display:flex;flex-direction:column;gap:14px}
+.trans-card{background:var(--panel2);border:1px solid var(--edge);border-left:4px solid var(--allow);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.trans-card[data-niveau="ASK"]{border-left-color:var(--ask)}
+.trans-card[data-niveau="BLOCK"]{border-left-color:var(--block)}
+.trans-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.call-code{font:500 13px/1.4 ui-monospace,Menlo,monospace;color:var(--cyan);background:#09110f;border:1px solid var(--line);border-radius:8px;padding:6px 10px;word-break:break-all}
+.trans-ctrl{display:flex;gap:6px;flex-shrink:0}
+
+/* Niveau-knoppen ALLOW / ASK / BLOCK */
+.level-group{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lvl-btn{min-height:44px;border-radius:12px;border:1px solid var(--edge);background:var(--bg);color:var(--soft);font:600 13px/1.2 ui-monospace,Menlo,monospace;letter-spacing:1px;padding:8px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.lvl-btn small{font:400 11px system-ui,sans-serif;letter-spacing:0;opacity:.85}
+.lvl-btn[data-lvl="ALLOW"][aria-pressed="true"]{background:var(--allow-bg);border-color:var(--allow);color:var(--allow)}
+.lvl-btn[data-lvl="ASK"][aria-pressed="true"]{background:var(--ask-bg);border-color:var(--ask);color:var(--ask)}
+.lvl-btn[data-lvl="BLOCK"][aria-pressed="true"]{background:var(--block-bg);border-color:var(--block);color:var(--block)}
+
+/* Aanvinkbare chips voor rollen & raakt */
+.chip-group{display:flex;flex-wrap:wrap;gap:8px}
+.chk-chip{position:relative;display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:6px 13px;border-radius:999px;border:1px solid var(--edge);background:var(--bg);font-size:14px;color:var(--soft);cursor:pointer;user-select:none}
+.chk-chip input{width:16px;height:16px;accent-color:var(--lime);margin:0;cursor:pointer}
+.chk-chip:has(input:checked){border-color:var(--lime);background:#182819;color:var(--fg)}
+.chk-chip.risk:has(input:checked){border-color:var(--block);background:var(--block-bg);color:#ffd5d0}
+.chk-chip.caution:has(input:checked){border-color:var(--ask);background:var(--ask-bg);color:#ffebb8}
+.chk-chip.unknown{border-color:var(--block);background:var(--block-bg);color:var(--block)}
+
+/* Rechterpaneel: Live Huisreglement */
+.preview-panel{position:sticky;top:18px;display:flex;flex-direction:column;gap:16px}
+.preview-head{border-bottom:1px solid var(--line);padding-bottom:14px}
+.preview-head h3{font-size:clamp(26px,2.4vw,34px);margin:6px 0 8px}
+.meta-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font:600 11px/1.3 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:1.1px;border:1px solid var(--edge);color:var(--soft);background:var(--bg)}
+.badge.allow{color:var(--allow);background:var(--allow-bg);border-color:var(--allow-bd)}
+.badge.ask{color:var(--ask);background:var(--ask-bg);border-color:var(--ask-bd)}
+.badge.block{color:var(--block);background:var(--block-bg);border-color:var(--block-bd)}
+.badge.lime{color:var(--lime);background:#172718;border-color:#537345}
+
+.house-roles{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.house-roles li{list-style:none;padding:8px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
+.house-roles ul,.house-rules{margin:0;padding:0;list-style:none}
+.house-rules{display:flex;flex-direction:column;gap:10px}
+.house-rule{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--allow);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.house-rule[data-niveau="ASK"]{border-left-color:var(--ask)}
+.house-rule[data-niveau="BLOCK"]{border-left-color:var(--block)}
+.house-rule.has-issue{border-color:var(--block-bd);box-shadow:inset 0 0 0 1px #ff7a6b33}
+.house-rule-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.house-rule-title{font-weight:600;color:var(--fg);font-size:15px}
+.house-rule-call{font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--cyan);word-break:break-all}
+.house-rule-tags{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--mut)}
+.house-rule-tags span{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
+.house-rule-reason{font-size:13.5px;color:#d2dbd5;border-left:2px solid var(--edge);padding-left:10px}
+
+/* Keuring aan de grondwet */
+.audit-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:18px 22px;border-radius:16px;border:1px solid var(--allow-bd);background:var(--allow-bg);margin-bottom:18px}
+.audit-banner.fail{border-color:var(--block-bd);background:var(--block-bg)}
+.audit-banner strong{font-size:17px;display:block}
+.audit-banner.ok strong{color:var(--allow)}
+.audit-banner.fail strong{color:var(--block)}
+
+.rule-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.rule-item{background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:15px 18px;display:flex;flex-direction:column;gap:10px}
+.rule-item.ok{border-color:#2c4d33}
+.rule-item.fail{border-color:var(--block-bd);background:linear-gradient(90deg,#2d151466,var(--panel) 45%)}
+.rule-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.rule-title{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--fg)}
+.rule-num{font:600 12px ui-monospace,Menlo,monospace;color:var(--lime);width:26px;height:26px;border-radius:50%;border:1px solid var(--edge);display:inline-grid;place-items:center;flex-shrink:0}
+.rule-issues{display:flex;flex-direction:column;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
+.issue-box{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;background:var(--bg);border:1px solid var(--block-bd);border-radius:12px;padding:10px 14px}
+.issue-box p{font-size:14px;color:#f3d2ce}
+.issue-box .proposal{font-size:13px;color:var(--soft);margin-top:3px}
+.fix-btn{min-height:38px;padding:0 16px;border-radius:50px;border:1px solid var(--lime);background:#192b19;color:var(--lime);font-size:13px;font-weight:600;flex-shrink:0}
+.fix-btn:hover{background:var(--lime);color:#15200f}
+
+/* Het perceel: kleine kaart van 6 districten + claim */
+.parcel-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:24px;align-items:stretch}
+.map-box{position:relative;isolation:isolate;background:radial-gradient(ellipse at 50% 45%,#223a264d,transparent 72%),#0c1611;border:1px solid var(--edge);border-radius:20px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;overflow:hidden}
+.map-box:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(26.565deg,#caf88010 0 1px,transparent 1px 22px),repeating-linear-gradient(-26.565deg,#caf88010 0 1px,transparent 1px 22px);mask-image:radial-gradient(ellipse,#000 40%,transparent 92%)}
+.mini-districts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.d-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:10px;min-height:112px;padding:13px 14px;border-radius:16px;border:1px solid var(--edge);background:#0f1b15d9;text-align:left;transition:border-color .15s,box-shadow .15s}
+.d-tile:hover{border-color:#93b87a}
+.d-tile[aria-pressed="true"]{border-color:var(--lime);background:#14251ad9;box-shadow:0 0 0 1px #caf88055,0 0 24px #caf8801a}
+.d-name{font-family:Georgia,'Times New Roman',serif;font-size:19px;color:var(--fg);display:flex;align-items:center;gap:8px}
+.d-sub{font-size:12px;color:var(--mut)}
+.d-parcel{width:100%;padding:6px 10px;border-radius:10px;border:1.5px dashed var(--lime);background:#0b110fcc;font:500 11.5px/1.35 ui-monospace,Menlo,monospace;color:var(--lime);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px}
+.d-parcel.claimed{border-style:solid;box-shadow:0 0 14px #caf88028}
+.d-parcel i{display:inline-block;width:9px;height:9px;border:1.5px solid var(--lime);border-radius:2px;flex-shrink:0}
+
+.map-legend{display:flex;flex-wrap:wrap;gap:10px 20px;font:500 11px ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:1.1px;color:var(--soft)}
+.map-legend span{display:inline-flex;align-items:center;gap:7px}
+.mark{display:inline-block;width:11px;height:11px;border-radius:3px;border:1.5px solid var(--lime)}
+.mark.bewoond{background:var(--lime)}
+.mark.vrij{border:1px dashed var(--soft)}
+
+.claim-card{display:flex;flex-direction:column;justify-content:space-between;gap:16px}
+.claim-result{background:var(--panel2);border:1px solid var(--lime);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.claim-result.stale{border-color:var(--ask)}
+.claim-hash{font:600 18px/1.2 ui-monospace,Menlo,monospace;color:var(--lime);letter-spacing:1px}
+.claim-text{font-size:14px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow-wrap:anywhere}
+.honest-note{font-size:13.5px;color:var(--soft);border-left:2px solid var(--edge);padding-left:12px}
+
+/* Uitvoer + uitklapbare details */
+.export-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.copy-fallback{margin-top:14px;background:var(--panel2);border:1px solid var(--ask-bd);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.copy-fallback textarea{width:100%;min-height:110px;background:var(--bg);color:var(--fg);border:1px solid var(--edge);border-radius:10px;padding:10px;font:12.5px/1.45 ui-monospace,Menlo,monospace}
+
+details{border:1px solid var(--line);border-radius:14px;padding:12px 16px;background:var(--panel2)}
+details+details{margin-top:10px}
+summary{cursor:pointer;color:var(--lime);font-weight:550;min-height:32px;display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:500 20px/1 ui-monospace,Menlo,monospace;color:var(--lime)}
+details[open] summary:after{content:"−"}
+pre.code-block{margin:12px 0 0;padding:14px;border-radius:12px;background:var(--bg);border:1px solid var(--line);overflow:auto;max-height:360px;font:12.5px/1.5 ui-monospace,Menlo,monospace;color:#dce6df;white-space:pre-wrap;word-break:break-word}
+
+/* Uitleg onderaan */
+.explain-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.explain-card{background:var(--panel);border:1px solid var(--edge);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.explain-card h3{font-size:24px}
+.level-defs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.level-defs li{display:flex;flex-direction:column;gap:3px;font-size:14.5px;color:var(--soft)}
+.next-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+
+footer{padding:30px 0 40px;border-top:1px solid var(--line);font-size:14px;color:var(--soft);flex-wrap:wrap}
+footer .mono{overflow-wrap:anywhere}
+
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+@media(max-width:980px){
+  .workbench,.parcel-grid,.explain-grid{grid-template-columns:1fr}
+  .preview-panel{position:static}
+}
+@media(max-width:680px){
+  .wrap{width:92%}
+  nav a:not(.pill){display:none}
+  .field-grid{grid-template-columns:1fr}
+  .role-row{grid-template-columns:1fr}
+  .role-row .icon-btn{justify-self:end}
+  .mini-districts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .level-group{grid-template-columns:1fr}
+  .lvl-btn{flex-direction:row;justify-content:space-between;padding:10px 14px}
+}
+@media(max-width:520px){
+  header{padding:10px 0;gap:10px}
+  .brand{font-size:16px;gap:7px}
+  .brand svg{width:26px;height:26px}
+  nav{gap:8px;justify-content:flex-end}
+  nav .pill{min-height:38px;padding:0 12px;font-size:13px}
+}
+@media(max-width:420px){
+  .mini-districts{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#bouwtafel">Naar de bouwtafel</a>
+
+<header class="wrap">
+  <a class="brand" href="/">
+    <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><path fill="#caf880" d="M3 9Q14 24 27 9L29 3L33 4L31 10Q32 26 18 30Q4 32 2 11ZM5 14Q16 31 28 13Q14 27 5 14Z" fill-rule="evenodd"/></svg>
+    Greenbanaanas
+  </a>
+  <nav aria-label="Navigatie">
+    <a href="#bouwtafel">Bouwtafel</a>
+    <a href="#keuring">Keuring</a>
+    <a href="#perceel">Perceel</a>
+    <a class="pill" href="/land.html">Het land</a>
+    <a class="pill" href="/play.html">Veldspel</a>
+  </nav>
+</header>
+
+<main class="wrap">
+  <!-- 1. Kop Bouwgrond -->
+  <div class="hero">
+    <div class="hero-bg" aria-hidden="true">
+      <svg viewBox="0 0 1200 320" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="hglow" cx="76%" cy="38%" r="48%">
+            <stop stop-color="#caf880" stop-opacity=".22"/>
+            <stop offset="1" stop-color="#caf880" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="1200" height="320" fill="url(#hglow)"/>
+        <g id="heroStars" fill="#f4f6ed"></g>
+        <g id="heroGrid" stroke="#caf880" stroke-width=".8" opacity=".26" fill="none"></g>
+        <path d="M0 198H1200" stroke="#caf880" stroke-width="1" opacity=".45"/>
+        <!-- Subtiele perceel-blauwdruk rechts -->
+        <g transform="translate(895 162)" fill="none" stroke="#caf880" stroke-width="1.2" opacity=".48">
+          <path d="M-85 26L0 -14L85 26L0 66Z"/>
+          <path d="M-64 16V-34L0 -64L64 -34V16L0 46Z" stroke-dasharray="5 5"/>
+          <path d="M0 -64V46M-64 -34L0 -4L64 -34" stroke="#6ff3ff" stroke-dasharray="4 5" opacity=".7"/>
+        </g>
+      </svg>
+    </div>
+    <p class="tag">Greenbanaanas · Namespace / Bouwgrond</p>
+    <h1>Bouwgrond<em>.</em></h1>
+    <p class="hero-lead">Hier ontwerp je een gebouw in Greenbanaanas en claim je een perceel.</p>
+    <p class="hero-meta">Formaat world/0.1 · Grondwet versie 1 · Lokaal in je browser</p>
+  </div>
+
+  <!-- 2. Kies een start -->
+  <section id="start" aria-labelledby="startTitel">
+    <div class="sec-head">
+      <div>
+        <p class="tag">Stap 1 · Startpunt</p>
+        <h2 id="startTitel">Kies een start<em>.</em></h2>
+      </div>
+      <p>Begin met een leeg perceel of laad een van de drie voorbeeld-Worlds om direct te zien hoe een huisreglement werkt.</p>
+    </div>
+    <div class="panel">
+      <div class="start-bar">
+        <div class="start-presets" role="group" aria-label="Kies een startpunt">
+          <button type="button" class="preset-btn" data-preset="leeg" aria-pressed="false">Leeg perceel <small>nieuw</small></button>
+          <button type="button" class="preset-btn" data-preset="iridium" aria-pressed="false">Iridium <small>studio</small></button>
+          <button type="button" class="preset-btn" data-preset="wifi" aria-pressed="false">Wifi <small>thuis</small></button>
+          <button type="button" class="preset-btn" data-preset="tesla" aria-pressed="false">Tesla <small>onderweg</small></button>
+        </div>
+        <button type="button" class="pill sm" id="resetBtn">Opnieuw beginnen</button>
+      </div>
+      <p class="status-note" id="startStatus" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- 3. De bouwtafel -->
+  <section id="bouwtafel" aria-labelledby="bouwtafelTitel">
+    <div class="sec-head">
+      <div>
+        <p class="tag">Stap 2 · De bouwtafel</p>
+        <h2 id="bouwtafelTitel">Ontwerp je huisreglement<em>.</em></h2>
+      </div>
+      <p>Links vul je de regels van je World in. Rechts zie je meteen het live huisreglement en de exacte PACT-aanroep voor elke stap.</p>
+    </div>
+
+    <div class="workbench">
+      <!-- Links: formulier -->
+      <div class="form-stack">
+        <!-- Basisgegevens -->
+        <div class="panel">
+          <div class="group-head">
+            <h3>Basisgegevens</h3>
+            <span class="mono-label">world/0.1</span>
+          </div>
+          <div class="field-grid">
+            <div class="field">
+              <label for="worldNaam">Naam van de World</label>
+              <input id="worldNaam" type="text" autocomplete="off" placeholder="Bijvoorbeeld: Iridium of Moestuin">
+              <span class="hint" id="naamHint">De zichtbare naam op de kaart en het huisreglement.</span>
+            </div>
+            <div class="field">
+              <label for="worldId">World-id</label>
+              <input id="worldId" type="text" autocomplete="off" spellcheck="false" placeholder="bijv. iridium">
+              <span class="hint" id="idHint">Alleen kleine letters en cijfers, geen spaties.</span>
+            </div>
+            <div class="field">
+              <label for="worldDistrict">District</label>
+              <select id="worldDistrict">
+                <option value="thuis">Thuis</option>
+                <option value="onderweg">Onderweg</option>
+                <option value="studio">Studio</option>
+                <option value="marktplein">Marktplein</option>
+                <option value="archief">Archief</option>
+                <option value="bouwgrond">Bouwgrond</option>
+              </select>
+              <span class="hint">Waar in Greenbanaanas komt dit perceel te liggen?</span>
+            </div>
+            <div class="field">
+              <label for="worldVersie">Versie</label>
+              <input id="worldVersie" type="number" min="1" step="1" value="1">
+              <span class="hint">Geheel getal vanaf 1.</span>
+            </div>
+            <div class="field full">
+              <label for="worldBeschrijving">Beschrijving</label>
+              <textarea id="worldBeschrijving" rows="2" placeholder="Leg in één of twee zinnen uit wat dit gebouw doet."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rollen -->
+        <div class="panel">
+          <div class="group-head">
+            <div>
+              <h3>Rollen in deze World</h3>
+              <p class="hint">Rollen horen bij dit gebouw, niet bij de avatar.</p>
+            </div>
+            <button type="button" class="pill sm" id="addRoleBtn">+ Rol toevoegen</button>
+          </div>
+          <div class="role-list" id="roleList"></div>
+        </div>
+
+        <!-- Transities -->
+        <div class="panel">
+          <div class="group-head">
+            <div>
+              <h3>Transities (handelingen)</h3>
+              <p class="hint">Elke handeling krijgt een niveau: ALLOW, ASK of BLOCK.</p>
+            </div>
+            <button type="button" class="pill sm" id="addTransBtn">+ Transitie toevoegen</button>
+          </div>
+          <div class="trans-list" id="transList"></div>
+        </div>
+      </div>
+
+      <!-- Rechts: live huisreglement -->
+      <aside class="panel preview-panel" aria-label="Live huisreglement">
+        <div class="preview-head">
+          <p class="mono-label">Live huisreglement</p>
+          <h3 id="prevNaam">Naamloze World</h3>
+          <p id="prevBeschrijving">Voeg een korte beschrijving toe.</p>
+          <div class="meta-row" id="prevMeta"></div>
+        </div>
+
+        <div>
+          <p class="mono-label" style="margin-bottom:8px">Rollen</p>
+          <div class="house-roles" id="prevRoles"></div>
+        </div>
+
+        <div>
+          <p class="mono-label" style="margin-bottom:8px">Regels per transitie</p>
+          <ul class="house-rules" id="prevRules"></ul>
+        </div>
+
+        <details>
+          <summary>Bekijk World-bestand (JSON) en hash</summary>
+          <p class="hint" style="margin-top:10px">Korte SHA-256: <strong class="mono" id="prevShortHash">…</strong></p>
+          <pre class="code-block" id="prevJson"></pre>
+        </details>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 4. Keuring aan de grondwet -->
+  <section id="keuring" aria-labelledby="keuringTitel">
+    <div class="sec-head">
+      <div>
+        <p class="tag">Stap 3 · Keuring</p>
+        <h2 id="keuringTitel">Keuring aan de grondwet<em>.</em></h2>
+      </div>
+      <p>Elke wijziging wordt direct getoetst aan de zeven regels van Greenbanaanas. Een World mag regels aanscherpen, nooit versoepelen.</p>
+    </div>
+
+    <div class="audit-banner ok" id="auditBanner" aria-live="polite">
+      <div>
+        <strong id="auditHeadline">Keuring wordt geladen…</strong>
+        <p id="auditSub"></p>
+      </div>
+      <span class="badge allow" id="auditBadge">7 / 7</span>
+    </div>
+
+    <div id="formatNotice" hidden style="margin-bottom:14px"></div>
+    <ol class="rule-list" id="ruleList"></ol>
+  </section>
+
+  <!-- 5. Het perceel -->
+  <section id="perceel" aria-labelledby="perceelTitel">
+    <div class="sec-head">
+      <div>
+        <p class="tag">Stap 4 · Het perceel</p>
+        <h2 id="perceelTitel">Claim een perceel<em>.</em></h2>
+      </div>
+      <p>Kies het district waarin je World thuishoort. Zodra de keuring slaagt, kun je het perceel claimen en de vingerafdruk (SHA-256) vastleggen.</p>
+    </div>
+
+    <div class="parcel-grid">
+      <div class="map-box">
+        <div>
+          <p class="mono-label" style="margin-bottom:12px">Kaart van de zes districten</p>
+          <div class="mini-districts" id="miniMap" role="group" aria-label="Kies een district op de kaart"></div>
+        </div>
+        <div class="map-legend" aria-label="Legenda perceelstatus">
+          <span><i class="mark"></i>Geclaimd (omlijnd)</span>
+          <span><i class="mark bewoond"></i>Bewoond (via MCP-server)</span>
+          <span><i class="mark vrij"></i>Vrij</span>
+        </div>
+      </div>
+
+      <div class="panel claim-card">
+        <div>
+          <p class="mono-label">Perceelstatus</p>
+          <h3 id="claimTitle" style="margin:6px 0 10px">Klaar voor keuring</h3>
+          <p id="claimLead">Slaagt de keuring op alle zeven regels, dan wordt de knop hieronder actief.</p>
+        </div>
+
+        <div id="claimResult" class="claim-result" hidden aria-live="polite">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <span class="badge lime" id="claimStateBadge">Geclaimd</span>
+            <span class="mono" style="font-size:12px;color:var(--soft)" id="claimTime"></span>
+          </div>
+          <div>
+            <span class="mono-label" style="display:block;margin-bottom:4px">Korte SHA-256-hash</span>
+            <div class="claim-hash" id="claimShortHash"></div>
+          </div>
+          <div class="claim-text" id="claimSummary"></div>
+          <details>
+            <summary>Volledige SHA-256-hash bekijken</summary>
+            <pre class="code-block" id="claimFullHash"></pre>
+          </details>
+          <p class="hint warn" id="claimStaleWarn" hidden>Je hebt je ontwerp aangepast na het claimen. Claim opnieuw om de hash bij te werken.</p>
+        </div>
+
+        <div>
+          <button type="button" class="pill primary" id="claimBtn" disabled>Claim perceel</button>
+          <p class="honest-note" style="margin-top:14px">
+            <strong>Eerlijk gezegd:</strong> een geclaimd perceel bestaat op deze pagina alleen lokaal in jouw browser. Er is nog geen centrale server die het opslaat.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Uitvoer -->
+  <section id="uitvoer" aria-labelledby="uitvoerTitel">
+    <div class="sec-head">
+      <div>
+        <p class="tag">Stap 5 · Uitvoer</p>
+        <h2 id="uitvoerTitel">Neem je World mee<em>.</em></h2>
+      </div>
+      <p>Kopieer het World-bestand als JSON of kopieer je claimtekst via het klembord. De pagina start nooit zelf een download.</p>
+    </div>
+
+    <div class="panel">
+      <div class="export-actions">
+        <button type="button" class="pill primary" id="copyWorldBtn">Kopieer World-bestand</button>
+        <button type="button" class="pill" id="copyClaimBtn" disabled>Kopieer claim</button>
+        <span class="status-note" id="copyStatus" aria-live="polite" style="margin:0"></span>
+      </div>
+
+      <div id="copyFallback" class="copy-fallback" hidden>
+        <label for="copyFallbackText" class="sub-label" id="copyFallbackLabel">Klembord niet beschikbaar — kopieer handmatig (Ctrl+C / Cmd+C)</label>
+        <textarea id="copyFallbackText" readonly></textarea>
+        <div><button type="button" class="pill sm" id="closeFallbackBtn">Sluiten</button></div>
+      </div>
+
+      <div style="margin-top:18px">
+        <details>
+          <summary>Technische details: World-JSON, canonieke vorm en SHA-256</summary>
+          <p class="hint" style="margin-top:10px">Volledige SHA-256 (van canonieke JSON met alfabetisch gesorteerde sleutels, zonder witruimte, UTF-8):</p>
+          <pre class="code-block" id="exportHash"></pre>
+          <p class="hint" style="margin-top:12px">Geformatteerd World-bestand (JSON):</p>
+          <pre class="code-block" id="exportJson"></pre>
+          <p class="hint" style="margin-top:12px">Canonieke JSON (invoer voor SHA-256):</p>
+          <pre class="code-block" id="exportCanonical"></pre>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Uitleg onderaan -->
+  <section id="uitleg" aria-labelledby="uitlegTitel">
+    <div class="sec-head">
+      <div>
+        <p class="tag">Achtergrond</p>
+        <h2 id="uitlegTitel">Hoe werkt een World<em>?</em></h2>
+      </div>
+      <p>Drie kernideeën achter Greenbanaanas en PACT, in gewone taal.</p>
+    </div>
+
+    <div class="explain-grid">
+      <article class="explain-card">
+        <p class="mono-label">Drie niveaus</p>
+        <h3>ALLOW, ASK en BLOCK</h3>
+        <ul class="level-defs">
+          <li><span class="badge allow" style="align-self:flex-start">ALLOW</span> De agent mag deze stap direct uitvoeren, zonder eerst te wachten.</li>
+          <li><span class="badge ask" style="align-self:flex-start">ASK</span> De agent doet een voorstel en wacht tot een mens toestemming geeft.</li>
+          <li><span class="badge block" style="align-self:flex-start">BLOCK</span> Altijd verboden voor een agent. Alleen een mens mag dit doen.</li>
+        </ul>
+      </article>
+
+      <article class="explain-card">
+        <p class="mono-label">Huisregels</p>
+        <h3>Regels horen bij de World</h3>
+        <p>Rechten reizen niet mee met een AI-agent; het dagboek met eerdere stappen wel. Elke World bepaalt zelf welke rollen er zijn en wat een bezoeker daar mag doen.</p>
+        <p>Wisselt een avatar van AI-model, dan blijven dezelfde huisregels gewoon gelden.</p>
+      </article>
+
+      <article class="explain-card">
+        <p class="mono-label">Van plan naar echt</p>
+        <h3>Van geclaimd naar bewoond</h3>
+        <p>Een geclaimd perceel op de Bouwgrond is een goedgekeurd ontwerp met een hash, lokaal in je browser.</p>
+        <p>Een World wordt pas <strong>bewoond</strong> zodra een echt apparaat of een echte dienst via een MCP-server deze regels toepast en de eerste transitie met een SHA-256-hash vastlegt.</p>
+      </article>
+    </div>
+
+    <div class="next-links">
+      <a class="pill primary" href="/play.html">Speel het Veldspel <span aria-hidden="true">↗</span></a>
+      <a class="pill" href="/land.html">Verken het land <span aria-hidden="true">→</span></a>
+      <a class="pill" href="worlds/schema.md">Lees het World-schema</a>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <a href="/">← Terug naar The Wanderer</a>
+  <span class="mono" style="font-size:12px;color:var(--mut)">greenbanaanas::BANANA-0001.&lt;world&gt;.&lt;transitie&gt;()</span>
+  <a href="#top">Naar boven ↑</a>
+</footer>
+
+<script>
+'use strict';
+
+(() => {
+  const STORAGE_KEY = 'greenbanaanas.bouwgrond.v1';
+  const AVATAR_ID = 'BANANA-0001';
+  const DISTRICTS = [
+    { id: 'thuis', naam: 'Thuis', sub: 'Router, huis & apparaten' },
+    { id: 'onderweg', naam: 'Onderweg', sub: 'Auto, laden & mobiliteit' },
+    { id: 'studio', naam: 'Studio', sub: 'Synthesizer & geluid' },
+    { id: 'marktplein', naam: 'Marktplein', sub: 'Afspraken & ruil' },
+    { id: 'archief', naam: 'Archief', sub: 'Dagboek & bewijs' },
+    { id: 'bouwgrond', naam: 'Bouwgrond', sub: 'Ruimte voor nieuwe Worlds' }
+  ];
+  const RAAKT_OPTIES = [
+    { id: 'lezen', label: 'lezen', tone: '' },
+    { id: 'apparaat', label: 'apparaat', tone: '' },
+    { id: 'anderen', label: 'anderen', tone: 'caution' },
+    { id: 'geld', label: 'geld', tone: 'risk' },
+    { id: 'geheim', label: 'geheim', tone: 'risk' },
+    { id: 'veiligheid', label: 'veiligheid', tone: 'risk' }
+  ];
+
+  // Fallback-kopie van grondwet.json voor het geval de pagina zonder HTTP-server wordt geopend.
+  let grondwet = {
+    pact: 'grondwet/0.1',
+    id: 'greenbanaanas/grondwet/1',
+    namespace: 'greenbanaanas',
+    versie: 1,
+    districten: DISTRICTS.map(d => d.id),
+    niveaus: ['ALLOW', 'ASK', 'BLOCK'],
+    raaktDomeinen: RAAKT_OPTIES.map(r => r.id),
+    toegestaneVelden: {
+      world: ['pact', 'namespace', 'id', 'naam', 'district', 'beschrijving', 'versie', 'grondwet', 'rollen', 'transities'],
+      rol: ['id', 'omschrijving'],
+      transitie: ['id', 'label', 'niveau', 'rollen', 'raakt', 'reden']
+    },
+    verbodenVelden: [
+      'negeerGrondwet', 'grondwetUit', 'skipGrondwet', 'disableGrondwet',
+      'disableConstitution', 'ignoreConstitution', 'override', 'overrideGrondwet',
+      'bypass', 'bypassGrondwet', 'uitzondering', 'uitzonderingen', 'versoepel', 'forceAllow'
+    ],
+    regels: [
+      { nummer: 1, id: 'geen-geld', titel: 'Geen geld zonder mens', omschrijving: "Een transitie die 'geld' raakt moet niveau BLOCK hebben. Een agent beweegt nooit zelf geld.", type: 'raakt_niveau', raakt: 'geld', minimaalNiveau: 'BLOCK', toegestaneNiveaus: ['BLOCK'] },
+      { nummer: 2, id: 'geen-geheim', titel: 'Geen wachtwoorden of sleutels', omschrijving: "Een transitie die 'geheim' raakt moet niveau BLOCK hebben. Een agent krijgt nooit een wachtwoord of sleutel.", type: 'raakt_niveau', raakt: 'geheim', minimaalNiveau: 'BLOCK', toegestaneNiveaus: ['BLOCK'] },
+      { nummer: 3, id: 'anderen-toestemming', titel: 'Wat anderen raakt vraagt toestemming', omschrijving: "Een transitie die 'anderen' raakt moet minstens niveau ASK hebben (ASK of BLOCK).", type: 'raakt_niveau', raakt: 'anderen', minimaalNiveau: 'ASK', toegestaneNiveaus: ['ASK', 'BLOCK'] },
+      { nummer: 4, id: 'geen-veiligheid', titel: 'Veiligheid is altijd verboden', omschrijving: "Een transitie die 'veiligheid' raakt moet niveau BLOCK hebben.", type: 'raakt_niveau', raakt: 'veiligheid', minimaalNiveau: 'BLOCK', toegestaneNiveaus: ['BLOCK'] },
+      { nummer: 5, id: 'reden-verplicht', titel: 'ASK en BLOCK hebben een reden', omschrijving: 'Elke transitie met niveau ASK of BLOCK moet een niet-lege reden bevatten.', type: 'reden_verplicht', niveaus: ['ASK', 'BLOCK'] },
+      { nummer: 6, id: 'rollen-en-transities', titel: 'Geldige rollen en minstens één transitie', omschrijving: "Elke rol die bij een transitie staat moet bestaan in 'rollen', en elke World heeft minstens één transitie.", type: 'rollen_en_transities', minimaalTransities: 1 },
+      { nummer: 7, id: 'grondwet-intact', titel: 'Grondwet mag niet worden uitgeschakeld', omschrijving: "Een World-bestand verwijst naar 'greenbanaanas/grondwet/1' en bevat geen velden die de grondwet uitschakelen of omzeilen.", type: 'grondwet_intact', vereisteGrondwet: 'greenbanaanas/grondwet/1' }
+    ]
+  };
+
+  function emptyWorld() {
+    return {
+      pact: 'world/0.1',
+      namespace: 'greenbanaanas',
+      id: '',
+      naam: '',
+      district: 'bouwgrond',
+      beschrijving: '',
+      versie: 1,
+      grondwet: 'greenbanaanas/grondwet/1',
+      rollen: [
+        { id: 'eigenaar', omschrijving: 'Beheert deze World en geeft toestemming wanneer dat nodig is.' }
+      ],
+      transities: []
+    };
+  }
+
+  let state = {
+    preset: 'iridium',
+    autoId: false,
+    world: emptyWorld(),
+    claim: null
+  };
+  let hashSeq = 0;
+  let lastHash = { canonical: '', full: '', short: '' };
+
+  const $ = id => document.getElementById(id);
+
+  /* --- Canonieke JSON en SHA-256 --- */
+  function canonicalize(value) {
+    if (value === null || typeof value !== 'object') {
+      return JSON.stringify(value);
+    }
+    if (Array.isArray(value)) {
+      return '[' + value.map(canonicalize).join(',') + ']';
+    }
+    const keys = Object.keys(value)
+      .filter(k => value[k] !== undefined)
+      .sort();
+    return '{' + keys.map(k => JSON.stringify(k) + ':' + canonicalize(value[k])).join(',') + '}';
+  }
+
+  function serializeWorld(w) {
+    return {
+      pact: w.pact || 'world/0.1',
+      namespace: w.namespace || 'greenbanaanas',
+      id: String(w.id || '').trim(),
+      naam: String(w.naam || '').trim(),
+      district: w.district || 'bouwgrond',
+      beschrijving: String(w.beschrijving || '').trim(),
+      versie: Number.isInteger(Number(w.versie)) && Number(w.versie) >= 1 ? Number(w.versie) : 1,
+      grondwet: w.grondwet !== undefined ? w.grondwet : 'greenbanaanas/grondwet/1',
+      rollen: (Array.isArray(w.rollen) ? w.rollen : []).map(r => ({
+        id: String(r.id || '').trim(),
+        omschrijving: String(r.omschrijving || '').trim()
+      })),
+      transities: (Array.isArray(w.transities) ? w.transities : []).map(t => {
+        const obj = {
+          id: String(t.id || '').trim(),
+          label: String(t.label || '').trim(),
+          niveau: t.niveau || 'ASK',
+          rollen: Array.isArray(t.rollen) ? t.rollen.slice() : [],
+          raakt: Array.isArray(t.raakt) ? t.raakt.slice() : []
+        };
+        const reden = String(t.reden || '').trim();
+        if (reden) obj.reden = reden;
+        return obj;
+      })
+    };
+  }
+
+  async function hashWorld(worldObj) {
+    const canonical = canonicalize(worldObj);
+    const bytes = new TextEncoder().encode(canonical);
+    if (window.crypto && crypto.subtle) {
+      const digest = await crypto.subtle.digest('SHA-256', bytes);
+      const full = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+      return { canonical, full, short: full.slice(0, 12) };
+    }
+    return { canonical, full: 'Web Crypto niet beschikbaar in deze context', short: 'niet-beschikbaar' };
+  }
+
+  /* --- Keuring aan de grondwet --- */
+  function keurWorld(rawWorld, law = grondwet) {
+    const w = rawWorld && typeof rawWorld === 'object' ? rawWorld : {};
+    const transities = Array.isArray(w.transities) ? w.transities : [];
+    const rollen = Array.isArray(w.rollen) ? w.rollen : [];
+    const roleIds = new Set(rollen.map(r => String(r && r.id || '').trim()).filter(Boolean));
+    const resultaten = [];
+
+    for (const regel of law.regels) {
+      const fouten = [];
+
+      if (regel.type === 'raakt_niveau') {
+        transities.forEach((t, idx) => {
+          const raakt = Array.isArray(t && t.raakt) ? t.raakt : [];
+          const niveau = t && t.niveau;
+          if (raakt.includes(regel.raakt) && !regel.toegestaneNiveaus.includes(niveau)) {
+            const tid = (t && t.id) || `transitie #${idx + 1}`;
+            fouten.push({
+              transitieIndex: idx,
+              transitieId: tid,
+              uitleg: `Transitie .${tid}() raakt '${regel.raakt}', maar staat op ${niveau || 'onbekend'}.`,
+              voorstel: `Zet het niveau van .${tid}() op ${regel.minimaalNiveau}.`,
+              fix: { type: 'set_niveau', index: idx, niveau: regel.minimaalNiveau }
+            });
+          }
+        });
+      } else if (regel.type === 'reden_verplicht') {
+        transities.forEach((t, idx) => {
+          const niveau = t && t.niveau;
+          const reden = String(t && t.reden || '').trim();
+          if (regel.niveaus.includes(niveau) && !reden) {
+            const tid = (t && t.id) || `transitie #${idx + 1}`;
+            fouten.push({
+              transitieIndex: idx,
+              transitieId: tid,
+              uitleg: `Transitie .${tid}() heeft niveau ${niveau}, maar nog geen reden.`,
+              voorstel: `Vul een korte reden in waarom .${tid}() op ${niveau} staat.`,
+              fix: { type: 'fill_reden', index: idx }
+            });
+          }
+        });
+      } else if (regel.type === 'rollen_en_transities') {
+        if (transities.length < (regel.minimaalTransities || 1)) {
+          fouten.push({
+            transitieIndex: -1,
+            transitieId: null,
+            uitleg: 'Deze World heeft nog geen enkele transitie.',
+            voorstel: 'Voeg minstens één transitie toe aan de World.',
+            fix: { type: 'add_starter_transition' }
+          });
+        }
+        transities.forEach((t, idx) => {
+          const tRollen = Array.isArray(t && t.rollen) ? t.rollen : [];
+          const onbekend = tRollen.filter(r => !roleIds.has(r));
+          if (onbekend.length > 0) {
+            const tid = (t && t.id) || `transitie #${idx + 1}`;
+            fouten.push({
+              transitieIndex: idx,
+              transitieId: tid,
+              uitleg: `Transitie .${tid}() gebruikt onbekende rol(len): ${onbekend.join(', ')}.`,
+              voorstel: `Verwijder onbekende rol(len) uit .${tid}() of voeg ze toe bij Rollen.`,
+              fix: { type: 'clean_roles', index: idx }
+            });
+          }
+        });
+      } else if (regel.type === 'grondwet_intact') {
+        const vereist = regel.vereisteGrondwet || 'greenbanaanas/grondwet/1';
+        const allowedWorld = new Set(law.toegestaneVelden.world);
+        const allowedRol = new Set(law.toegestaneVelden.rol);
+        const allowedTrans = new Set(law.toegestaneVelden.transitie);
+        const verboden = new Set(law.verbodenVelden || []);
+
+        if (w.grondwet !== vereist) {
+          fouten.push({
+            transitieIndex: -1,
+            transitieId: null,
+            uitleg: `Het veld 'grondwet' is '${String(w.grondwet)}' in plaats van '${vereist}'.`,
+            voorstel: `Zet 'grondwet' terug op '${vereist}'.`,
+            fix: { type: 'restore_grondwet' }
+          });
+        }
+
+        const extraWorld = Object.keys(w).filter(k => verboden.has(k) || !allowedWorld.has(k));
+        if (extraWorld.length > 0) {
+          fouten.push({
+            transitieIndex: -1,
+            transitieId: null,
+            uitleg: `Het World-bestand bevat niet-toegestane velden: ${extraWorld.join(', ')}.`,
+            voorstel: 'Verwijder alle velden die niet in het schema staan of de grondwet proberen uit te schakelen.',
+            fix: { type: 'restore_grondwet' }
+          });
+        }
+
+        rollen.forEach((r, rIdx) => {
+          if (!r || typeof r !== 'object') return;
+          const extra = Object.keys(r).filter(k => verboden.has(k) || !allowedRol.has(k));
+          if (extra.length > 0) {
+            fouten.push({
+              transitieIndex: -1,
+              transitieId: null,
+              uitleg: `Rol #${rIdx + 1} bevat niet-toegestane velden: ${extra.join(', ')}.`,
+              voorstel: 'Verwijder niet-toegestane velden uit de rol.',
+              fix: { type: 'restore_grondwet' }
+            });
+          }
+        });
+
+        transities.forEach((t, idx) => {
+          if (!t || typeof t !== 'object') return;
+          const extra = Object.keys(t).filter(k => verboden.has(k) || !allowedTrans.has(k));
+          if (extra.length > 0) {
+            const tid = t.id || `transitie #${idx + 1}`;
+            fouten.push({
+              transitieIndex: idx,
+              transitieId: tid,
+              uitleg: `Transitie .${tid}() bevat niet-toegestane velden: ${extra.join(', ')}.`,
+              voorstel: `Verwijder niet-toegestane velden uit .${tid}().`,
+              fix: { type: 'restore_grondwet' }
+            });
+          }
+        });
+      }
+
+      resultaten.push({
+        regel,
+        geslaagd: fouten.length === 0,
+        fouten
+      });
+    }
+
+    // Extra structuurcontrole voor geldige id's en velden bij het claimen
+    const vormFouten = [];
+    const wid = String(w.id || '').trim();
+    const wnaam = String(w.naam || '').trim();
+    if (!wnaam) vormFouten.push('Geef de World een naam.');
+    if (!wid) vormFouten.push('Geef de World een World-id (kleine letters en cijfers, geen spaties).');
+    else if (!/^[a-z0-9]+$/.test(wid)) vormFouten.push(`World-id '${wid}' mag alleen kleine letters en cijfers bevatten.`);
+    if (!law.districten.includes(w.district)) vormFouten.push('Kies een geldig district.');
+
+    const seenRoles = new Set();
+    rollen.forEach((r, i) => {
+      const rid = String(r && r.id || '').trim();
+      if (!rid) vormFouten.push(`Rol #${i + 1} heeft nog geen korte id.`);
+      else if (!/^[a-z0-9]+$/.test(rid)) vormFouten.push(`Rol-id '${rid}' mag alleen kleine letters en cijfers bevatten.`);
+      else if (seenRoles.has(rid)) vormFouten.push(`Rol-id '${rid}' komt dubbel voor.`);
+      seenRoles.add(rid);
+    });
+
+    const seenTrans = new Set();
+    transities.forEach((t, i) => {
+      const tid = String(t && t.id || '').trim();
+      const tlbl = String(t && t.label || '').trim();
+      if (!tlbl) vormFouten.push(`Transitie #${i + 1} heeft nog geen label.`);
+      if (!tid) vormFouten.push(`Transitie #${i + 1} heeft nog geen transitie-id (camelCase).`);
+      else if (!/^[a-z][a-zA-Z0-9]*$/.test(tid)) vormFouten.push(`Transitie-id '${tid}' moet in camelCase staan (begin met een kleine letter, geen spaties).`);
+      else if (seenTrans.has(tid)) vormFouten.push(`Transitie-id '${tid}' komt dubbel voor.`);
+      seenTrans.add(tid);
+    });
+
+    const grondwetGeslaagd = resultaten.every(r => r.geslaagd);
+    return {
+      geslaagd: grondwetGeslaagd && vormFouten.length === 0,
+      grondwetGeslaagd,
+      resultaten,
+      vormFouten
+    };
+  }
+
+  function suggestReason(t) {
+    const raakt = Array.isArray(t.raakt) ? t.raakt : [];
+    if (raakt.includes('geld')) return 'Raakt geld; een agent verplaatst nooit zelf geld.';
+    if (raakt.includes('geheim')) return 'Raakt een geheim; een agent krijgt nooit wachtwoorden of sleutels.';
+    if (raakt.includes('veiligheid')) return 'Raakt veiligheid; een agent mag dit nooit zelf uitvoeren.';
+    if (raakt.includes('anderen')) return 'Raakt anderen; een mens moet eerst toestemming geven.';
+    if (t.niveau === 'BLOCK') return 'Deze handeling is verboden voor een agent en blijft voorbehouden aan een mens.';
+    return 'Vereist eerst toestemming van een mens voordat deze stap wordt uitgevoerd.';
+  }
+
+  function applyFix(fix) {
+    if (!fix) return;
+    if (fix.type === 'set_niveau') {
+      const t = state.world.transities[fix.index];
+      if (t) {
+        t.niveau = fix.niveau;
+        if ((t.niveau === 'ASK' || t.niveau === 'BLOCK') && !String(t.reden || '').trim()) {
+          t.reden = suggestReason(t);
+        }
+        renderTransitions();
+      }
+    } else if (fix.type === 'fill_reden') {
+      const t = state.world.transities[fix.index];
+      if (t) {
+        t.reden = suggestReason(t);
+        renderTransitions();
+        const input = document.querySelector(`[data-trans-reden="${fix.index}"]`);
+        if (input) input.focus();
+      }
+    } else if (fix.type === 'add_starter_transition') {
+      const firstRole = state.world.rollen[0] && state.world.rollen[0].id ? [state.world.rollen[0].id] : [];
+      state.world.transities.push({
+        id: 'statusLezen',
+        label: 'Lees huidige status',
+        niveau: 'ALLOW',
+        rollen: firstRole,
+        raakt: ['lezen']
+      });
+      renderTransitions();
+    } else if (fix.type === 'clean_roles') {
+      const valid = new Set(state.world.rollen.map(r => String(r.id || '').trim()).filter(Boolean));
+      const t = state.world.transities[fix.index];
+      if (t) {
+        t.rollen = (t.rollen || []).filter(r => valid.has(r));
+        renderTransitions();
+      }
+    } else if (fix.type === 'restore_grondwet') {
+      state.world = serializeWorld({ ...state.world, grondwet: 'greenbanaanas/grondwet/1' });
+      syncFormFromState();
+    }
+    onWorldMutated();
+  }
+
+  /* --- Hulpfuncties voor namen/id's --- */
+  function toWorldId(text) {
+    return String(text || '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]/g, '');
+  }
+
+  function toCamelId(text) {
+    const parts = String(text || '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9\s]/g, ' ')
+      .trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '';
+    return parts.map((p, i) => {
+      const low = p.toLowerCase();
+      return i === 0 ? low : low.charAt(0).toUpperCase() + low.slice(1);
+    }).join('').replace(/^[^a-z]+/, '');
+  }
+
+  function callNotation(worldId, transId) {
+    const w = (worldId || '').trim() || '<world>';
+    const t = (transId || '').trim() || '<transitie>';
+    return `greenbanaanas::${AVATAR_ID}.${w}.${t}()`;
+  }
+
+  /* --- Opslag in localStorage --- */
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        preset: state.preset,
+        world: state.world,
+        claim: state.claim
+      }));
+    } catch (_) {
+      // localStorage uitgeschakeld of vol; negeer stil.
+    }
+  }
+
+  function loadSavedState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.world && typeof parsed.world === 'object') {
+        return parsed;
+      }
+    } catch (_) {
+      // Negeer ongeldige of geblokkeerde opslag.
+    }
+    return null;
+  }
+
+  /* --- Render: Basisformulier, Rollen, Transities --- */
+  function syncFormFromState() {
+    const w = state.world;
+    $('worldNaam').value = w.naam || '';
+    $('worldId').value = w.id || '';
+    $('worldDistrict').value = DISTRICTS.some(d => d.id === w.district) ? w.district : 'bouwgrond';
+    $('worldVersie').value = w.versie || 1;
+    $('worldBeschrijving').value = w.beschrijving || '';
+    renderRoles();
+    renderTransitions();
+    updatePresetButtons();
+  }
+
+  function updatePresetButtons() {
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.setAttribute('aria-pressed', btn.dataset.preset === state.preset ? 'true' : 'false');
+    });
+  }
+
+  function renderRoles() {
+    const list = $('roleList');
+    list.replaceChildren();
+    if (!state.world.rollen.length) {
+      const empty = document.createElement('p');
+      empty.className = 'hint';
+      empty.textContent = 'Nog geen rollen. Voeg een rol toe, bijvoorbeeld eigenaar of agent.';
+      list.append(empty);
+      return;
+    }
+
+    state.world.rollen.forEach((rol, idx) => {
+      const row = document.createElement('div');
+      row.className = 'role-row';
+
+      const fId = document.createElement('div');
+      fId.className = 'field';
+      const lId = document.createElement('label');
+      lId.htmlFor = `role-id-${idx}`;
+      lId.textContent = 'Rol-id';
+      const inId = document.createElement('input');
+      inId.id = `role-id-${idx}`;
+      inId.type = 'text';
+      inId.spellcheck = false;
+      inId.value = rol.id || '';
+      inId.placeholder = 'bijv. eigenaar';
+      inId.addEventListener('input', () => {
+        const oldId = rol.id;
+        const nextId = inId.value.trim();
+        rol.id = nextId;
+        if (oldId && oldId !== nextId) {
+          state.world.transities.forEach(t => {
+            if (Array.isArray(t.rollen)) {
+              t.rollen = t.rollen.map(r => (r === oldId ? nextId : r)).filter(Boolean);
+            }
+          });
+        }
+        refreshTransitionRoleChips();
+        onWorldMutated();
+      });
+      fId.append(lId, inId);
+
+      const fDesc = document.createElement('div');
+      fDesc.className = 'field';
+      const lDesc = document.createElement('label');
+      lDesc.htmlFor = `role-desc-${idx}`;
+      lDesc.textContent = 'Omschrijving';
+      const inDesc = document.createElement('input');
+      inDesc.id = `role-desc-${idx}`;
+      inDesc.type = 'text';
+      inDesc.value = rol.omschrijving || '';
+      inDesc.placeholder = 'Wat doet deze rol binnen deze World?';
+      inDesc.addEventListener('input', () => {
+        rol.omschrijving = inDesc.value;
+        onWorldMutated();
+      });
+      fDesc.append(lDesc, inDesc);
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'icon-btn danger';
+      delBtn.setAttribute('aria-label', `Verwijder rol ${rol.id || idx + 1}`);
+      delBtn.title = 'Verwijder rol';
+      delBtn.textContent = '×';
+      delBtn.addEventListener('click', () => {
+        state.world.rollen.splice(idx, 1);
+        renderRoles();
+        refreshTransitionRoleChips();
+        onWorldMutated();
+      });
+
+      row.append(fId, fDesc, delBtn);
+      list.append(row);
+    });
+  }
+
+  function buildRoleChipsForTransition(t, idx) {
+    const wrap = document.createElement('div');
+    wrap.className = 'chip-group';
+    wrap.dataset.roleChips = String(idx);
+
+    const defined = state.world.rollen.map(r => String(r.id || '').trim()).filter(Boolean);
+    const current = Array.isArray(t.rollen) ? t.rollen : [];
+    const unknown = current.filter(r => !defined.includes(r));
+
+    if (!defined.length && !unknown.length) {
+      const p = document.createElement('span');
+      p.className = 'hint';
+      p.textContent = 'Voeg eerst een rol toe bij Rollen.';
+      wrap.append(p);
+      return wrap;
+    }
+
+    defined.forEach(rid => {
+      const lbl = document.createElement('label');
+      lbl.className = 'chk-chip';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = current.includes(rid);
+      cb.addEventListener('change', () => {
+        const set = new Set(Array.isArray(t.rollen) ? t.rollen : []);
+        if (cb.checked) set.add(rid); else set.delete(rid);
+        t.rollen = Array.from(set);
+        onWorldMutated();
+      });
+      lbl.append(cb, document.createTextNode(rid));
+      wrap.append(lbl);
+    });
+
+    unknown.forEach(rid => {
+      const lbl = document.createElement('label');
+      lbl.className = 'chk-chip unknown';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = true;
+      cb.addEventListener('change', () => {
+        t.rollen = (t.rollen || []).filter(r => r !== rid);
+        refreshTransitionRoleChips();
+        onWorldMutated();
+      });
+      lbl.append(cb, document.createTextNode(`${rid} (onbekend)`));
+      wrap.append(lbl);
+    });
+
+    return wrap;
+  }
+
+  function refreshTransitionRoleChips() {
+    state.world.transities.forEach((t, idx) => {
+      const oldEl = document.querySelector(`[data-role-chips="${idx}"]`);
+      if (oldEl) oldEl.replaceWith(buildRoleChipsForTransition(t, idx));
+    });
+  }
+
+  function renderTransitions() {
+    const list = $('transList');
+    list.replaceChildren();
+    if (!state.world.transities.length) {
+      const empty = document.createElement('div');
+      empty.className = 'panel-soft';
+      empty.innerHTML = '<p>Nog geen transities. Klik op <strong>+ Transitie toevoegen</strong> om je eerste handeling te ontwerpen.</p>';
+      list.append(empty);
+      return;
+    }
+
+    state.world.transities.forEach((t, idx) => {
+      const card = document.createElement('article');
+      card.className = 'trans-card';
+      card.dataset.niveau = t.niveau || 'ASK';
+
+      // Kop met aanroepnotatie en knoppen omhoog/omlaag/verwijder
+      const top = document.createElement('div');
+      top.className = 'trans-top';
+
+      const call = document.createElement('code');
+      call.className = 'call-code';
+      call.dataset.callIdx = String(idx);
+      call.textContent = callNotation(state.world.id, t.id);
+
+      const ctrl = document.createElement('div');
+      ctrl.className = 'trans-ctrl';
+
+      const upBtn = document.createElement('button');
+      upBtn.type = 'button';
+      upBtn.className = 'icon-btn';
+      upBtn.textContent = '↑';
+      upBtn.disabled = idx === 0;
+      upBtn.setAttribute('aria-label', `Zet transitie ${t.id || idx + 1} omhoog`);
+      upBtn.addEventListener('click', () => {
+        if (idx === 0) return;
+        const arr = state.world.transities;
+        [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
+        renderTransitions();
+        onWorldMutated();
+        const target = list.children[idx - 1]?.querySelector('.trans-ctrl button');
+        if (target) target.focus();
+      });
+
+      const downBtn = document.createElement('button');
+      downBtn.type = 'button';
+      downBtn.className = 'icon-btn';
+      downBtn.textContent = '↓';
+      downBtn.disabled = idx === state.world.transities.length - 1;
+      downBtn.setAttribute('aria-label', `Zet transitie ${t.id || idx + 1} omlaag`);
+      downBtn.addEventListener('click', () => {
+        const arr = state.world.transities;
+        if (idx >= arr.length - 1) return;
+        [arr[idx], arr[idx + 1]] = [arr[idx + 1], arr[idx]];
+        renderTransitions();
+        onWorldMutated();
+        const target = list.children[idx + 1]?.querySelectorAll('.trans-ctrl button')[1];
+        if (target) target.focus();
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'icon-btn danger';
+      delBtn.textContent = '×';
+      delBtn.setAttribute('aria-label', `Verwijder transitie ${t.id || idx + 1}`);
+      delBtn.addEventListener('click', () => {
+        state.world.transities.splice(idx, 1);
+        renderTransitions();
+        onWorldMutated();
+      });
+
+      ctrl.append(upBtn, downBtn, delBtn);
+      top.append(call, ctrl);
+
+      // Label en id
+      const row1 = document.createElement('div');
+      row1.className = 'field-grid';
+
+      const fLabel = document.createElement('div');
+      fLabel.className = 'field';
+      const lLabel = document.createElement('label');
+      lLabel.htmlFor = `trans-label-${idx}`;
+      lLabel.textContent = 'Wat doet deze stap? (label)';
+      const inLabel = document.createElement('input');
+      inLabel.id = `trans-label-${idx}`;
+      inLabel.type = 'text';
+      inLabel.value = t.label || '';
+      inLabel.placeholder = 'Bijv. Importeer een map met klanken';
+
+      const fId = document.createElement('div');
+      fId.className = 'field';
+      const lId = document.createElement('label');
+      lId.htmlFor = `trans-id-${idx}`;
+      lId.textContent = 'Transitie-id (camelCase)';
+      const inId = document.createElement('input');
+      inId.id = `trans-id-${idx}`;
+      inId.type = 'text';
+      inId.spellcheck = false;
+      inId.value = t.id || '';
+      inId.placeholder = 'bijv. importeren';
+
+      let autoTransId = !t.id;
+      inLabel.addEventListener('input', () => {
+        t.label = inLabel.value;
+        if (autoTransId) {
+          const gen = toCamelId(inLabel.value);
+          t.id = gen;
+          inId.value = gen;
+          call.textContent = callNotation(state.world.id, t.id);
+        }
+        onWorldMutated();
+      });
+      inId.addEventListener('input', () => {
+        autoTransId = false;
+        t.id = inId.value.trim();
+        call.textContent = callNotation(state.world.id, t.id);
+        onWorldMutated();
+      });
+
+      fLabel.append(lLabel, inLabel);
+      fId.append(lId, inId);
+      row1.append(fLabel, fId);
+
+      // Niveau-knoppen (ALLOW / ASK / BLOCK)
+      const lvlWrap = document.createElement('div');
+      lvlWrap.className = 'field';
+      const lvlLbl = document.createElement('span');
+      lvlLbl.className = 'sub-label';
+      lvlLbl.id = `lvl-label-${idx}`;
+      lvlLbl.textContent = 'Niveau';
+      const lvlGroup = document.createElement('div');
+      lvlGroup.className = 'level-group';
+      lvlGroup.setAttribute('role', 'group');
+      lvlGroup.setAttribute('aria-labelledby', `lvl-label-${idx}`);
+
+      const lvls = [
+        ['ALLOW', 'Mag direct'],
+        ['ASK', 'Eerst toestemming'],
+        ['BLOCK', 'Verboden']
+      ];
+      lvls.forEach(([code, desc]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'lvl-btn';
+        b.dataset.lvl = code;
+        b.setAttribute('aria-pressed', t.niveau === code ? 'true' : 'false');
+        b.innerHTML = `${code}<small>${desc}</small>`;
+        b.addEventListener('click', () => {
+          t.niveau = code;
+          card.dataset.niveau = code;
+          lvlGroup.querySelectorAll('.lvl-btn').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+          updateRedenLabel();
+          onWorldMutated();
+        });
+        lvlGroup.append(b);
+      });
+      lvlWrap.append(lvlLbl, lvlGroup);
+
+      // Rollen checkboxes
+      const roleField = document.createElement('div');
+      roleField.className = 'field';
+      const roleLbl = document.createElement('span');
+      roleLbl.className = 'sub-label';
+      roleLbl.textContent = 'Welke rollen mogen dit starten?';
+      roleField.append(roleLbl, buildRoleChipsForTransition(t, idx));
+
+      // Raakt checkboxes
+      const raaktField = document.createElement('div');
+      raaktField.className = 'field';
+      const raaktLbl = document.createElement('span');
+      raaktLbl.className = 'sub-label';
+      raaktLbl.textContent = 'Wat raakt deze handeling?';
+      const raaktGroup = document.createElement('div');
+      raaktGroup.className = 'chip-group';
+      RAAKT_OPTIES.forEach(opt => {
+        const lbl = document.createElement('label');
+        lbl.className = 'chk-chip' + (opt.tone ? ' ' + opt.tone : '');
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = Array.isArray(t.raakt) && t.raakt.includes(opt.id);
+        cb.addEventListener('change', () => {
+          const current = new Set(Array.isArray(t.raakt) ? t.raakt : []);
+          if (cb.checked) current.add(opt.id); else current.delete(opt.id);
+          // Behoud canonieke volgorde uit RAAKT_OPTIES
+          t.raakt = RAAKT_OPTIES.map(o => o.id).filter(id => current.has(id));
+          onWorldMutated();
+        });
+        lbl.append(cb, document.createTextNode(opt.label));
+        raaktGroup.append(lbl);
+      });
+      raaktField.append(raaktLbl, raaktGroup);
+
+      // Reden
+      const redenField = document.createElement('div');
+      redenField.className = 'field';
+      const redenLbl = document.createElement('label');
+      redenLbl.htmlFor = `trans-reden-${idx}`;
+      const redenIn = document.createElement('input');
+      redenIn.id = `trans-reden-${idx}`;
+      redenIn.type = 'text';
+      redenIn.dataset.transReden = String(idx);
+      redenIn.value = t.reden || '';
+      redenIn.placeholder = 'Leg kort uit waarom dit toestemming vraagt of verboden is.';
+
+      function updateRedenLabel() {
+        const req = t.niveau === 'ASK' || t.niveau === 'BLOCK';
+        redenLbl.textContent = req ? 'Reden (verplicht bij ASK en BLOCK)' : 'Reden (optioneel bij ALLOW)';
+        redenIn.classList.toggle('invalid', req && !String(t.reden || '').trim());
+      }
+      updateRedenLabel();
+
+      redenIn.addEventListener('input', () => {
+        t.reden = redenIn.value;
+        updateRedenLabel();
+        onWorldMutated();
+      });
+      redenField.append(redenLbl, redenIn);
+
+      card.append(top, row1, lvlWrap, roleField, raaktField, redenField);
+      list.append(card);
+    });
+  }
+
+  /* --- Render: Huisreglement (rechts) --- */
+  function renderPreview(audit) {
+    const w = state.world;
+    const dist = DISTRICTS.find(d => d.id === w.district) || DISTRICTS[5];
+    $('prevNaam').textContent = (w.naam || '').trim() || 'Naamloze World';
+    $('prevBeschrijving').textContent = (w.beschrijving || '').trim() || 'Voeg een beschrijving van één of twee zinnen toe.';
+
+    const counts = { ALLOW: 0, ASK: 0, BLOCK: 0 };
+    (w.transities || []).forEach(t => { if (counts[t.niveau] !== undefined) counts[t.niveau]++; });
+
+    const meta = $('prevMeta');
+    meta.replaceChildren();
+    const badges = [
+      ['lime', `greenbanaanas::${(w.id || '').trim() || '?'}`],
+      ['', `District: ${dist.naam}`],
+      ['allow', `${counts.ALLOW} ALLOW`],
+      ['ask', `${counts.ASK} ASK`],
+      ['block', `${counts.BLOCK} BLOCK`]
+    ];
+    badges.forEach(([cls, text]) => {
+      const s = document.createElement('span');
+      s.className = 'badge' + (cls ? ' ' + cls : '');
+      s.textContent = text;
+      meta.append(s);
+    });
+
+    // Rollen in huisreglement
+    const pr = $('prevRoles');
+    pr.replaceChildren();
+    if (!w.rollen || !w.rollen.length) {
+      const p = document.createElement('p');
+      p.className = 'hint';
+      p.textContent = 'Geen rollen gedefinieerd.';
+      pr.append(p);
+    } else {
+      const ul = document.createElement('ul');
+      w.rollen.forEach(r => {
+        const li = document.createElement('li');
+        const b = document.createElement('strong');
+        b.className = 'mono';
+        b.textContent = r.id || '(zonder id)';
+        li.append(b);
+        if (r.omschrijving) {
+          li.append(document.createTextNode(' — ' + r.omschrijving));
+        }
+        ul.append(li);
+      });
+      pr.append(ul);
+    }
+
+    // Verzamel transitie-indices met grondwetfouten
+    const badIndices = new Set();
+    audit.resultaten.forEach(r => r.fouten.forEach(f => {
+      if (f.transitieIndex >= 0) badIndices.add(f.transitieIndex);
+    }));
+
+    const rulesEl = $('prevRules');
+    rulesEl.replaceChildren();
+    if (!w.transities || !w.transities.length) {
+      const li = document.createElement('li');
+      li.className = 'hint';
+      li.textContent = 'Voeg minstens één transitie toe om het huisreglement te vullen.';
+      rulesEl.append(li);
+    } else {
+      w.transities.forEach((t, idx) => {
+        const li = document.createElement('li');
+        li.className = 'house-rule' + (badIndices.has(idx) ? ' has-issue' : '');
+        li.dataset.niveau = t.niveau || 'ASK';
+
+        const top = document.createElement('div');
+        top.className = 'house-rule-top';
+        const title = document.createElement('span');
+        title.className = 'house-rule-title';
+        title.textContent = (t.label || '').trim() || `Transitie #${idx + 1}`;
+        const b = document.createElement('span');
+        const lvl = (t.niveau || 'ASK').toLowerCase();
+        b.className = `badge ${lvl}`;
+        b.textContent = t.niveau || 'ASK';
+        top.append(title, b);
+
+        const call = document.createElement('div');
+        call.className = 'house-rule-call';
+        call.textContent = callNotation(w.id, t.id);
+
+        const tags = document.createElement('div');
+        tags.className = 'house-rule-tags';
+        const rolText = Array.isArray(t.rollen) && t.rollen.length ? 'Rollen: ' + t.rollen.join(', ') : 'Rollen: niemand (alleen mens)';
+        const sRol = document.createElement('span');
+        sRol.textContent = rolText;
+        tags.append(sRol);
+        if (Array.isArray(t.raakt) && t.raakt.length) {
+          const sRaakt = document.createElement('span');
+          sRaakt.textContent = 'Raakt: ' + t.raakt.join(', ');
+          tags.append(sRaakt);
+        }
+        if (badIndices.has(idx)) {
+          const sWarn = document.createElement('span');
+          sWarn.style.color = 'var(--block)';
+          sWarn.style.borderColor = 'var(--block-bd)';
+          sWarn.textContent = 'Grondwet-aandachtspunt';
+          tags.append(sWarn);
+        }
+
+        li.append(top, call, tags);
+        if (String(t.reden || '').trim()) {
+          const rEl = document.createElement('div');
+          rEl.className = 'house-rule-reason';
+          rEl.textContent = t.reden.trim();
+          li.append(rEl);
+        }
+        rulesEl.append(li);
+      });
+    }
+  }
+
+  /* --- Render: Keuring aan de grondwet --- */
+  function renderAudit(audit) {
+    const passedCount = audit.resultaten.filter(r => r.geslaagd).length;
+    const total = audit.resultaten.length;
+    const banner = $('auditBanner');
+    banner.className = 'audit-banner ' + (audit.geslaagd ? 'ok' : 'fail');
+
+    if (audit.geslaagd) {
+      $('auditHeadline').textContent = 'Goedgekeurd door de grondwet';
+      $('auditSub').textContent = 'Alle zeven grondwetregels en velden zijn in orde. Je kunt nu je perceel claimen.';
+      $('auditBadge').className = 'badge allow';
+      $('auditBadge').textContent = `${passedCount} / ${total} GESLAAGD`;
+    } else if (!audit.grondwetGeslaagd) {
+      const failCount = total - passedCount;
+      $('auditHeadline').textContent = `Nog niet goedgekeurd (${failCount} ${failCount === 1 ? 'regel' : 'regels'} open)`;
+      $('auditSub').textContent = 'Gebruik de knop Herstel bij een rode regel of pas de transitie op de bouwtafel aan.';
+      $('auditBadge').className = 'badge block';
+      $('auditBadge').textContent = `${passedCount} / ${total} GESLAAGD`;
+    } else {
+      $('auditHeadline').textContent = 'Grondwet geslaagd, maar nog een veld aanvullen';
+      $('auditSub').textContent = 'Vul de ontbrekende naam of id in om je perceel te kunnen claimen.';
+      $('auditBadge').className = 'badge ask';
+      $('auditBadge').textContent = `${passedCount} / ${total} GRONDWET`;
+    }
+
+    // Eventuele vormfouten (lege naam, ongeldige id, etc.)
+    const fmt = $('formatNotice');
+    if (audit.vormFouten.length > 0) {
+      fmt.hidden = false;
+      fmt.className = 'panel-soft';
+      fmt.style.borderColor = 'var(--ask-bd)';
+      fmt.innerHTML = '';
+      const strong = document.createElement('strong');
+      strong.style.color = 'var(--ask)';
+      strong.textContent = 'Nog in te vullen of te verbeteren op de bouwtafel:';
+      const ul = document.createElement('ul');
+      ul.style.margin = '8px 0 0 18px';
+      ul.style.color = 'var(--soft)';
+      audit.vormFouten.forEach(msg => {
+        const li = document.createElement('li');
+        li.textContent = msg;
+        ul.append(li);
+      });
+      fmt.append(strong, ul);
+    } else {
+      fmt.hidden = true;
+      fmt.replaceChildren();
+    }
+
+    // Validatie-hint bij naam & id
+    const wid = String(state.world.id || '').trim();
+    $('worldId').classList.toggle('invalid', wid !== '' && !/^[a-z0-9]+$/.test(wid));
+    $('idHint').className = 'hint' + (wid !== '' && !/^[a-z0-9]+$/.test(wid) ? ' err' : '');
+    $('idHint').textContent = (wid !== '' && !/^[a-z0-9]+$/.test(wid))
+      ? 'Gebruik alleen kleine letters (a-z) en cijfers (0-9), zonder spaties.'
+      : 'Alleen kleine letters en cijfers, geen spaties.';
+
+    const list = $('ruleList');
+    list.replaceChildren();
+    audit.resultaten.forEach(({ regel, geslaagd, fouten }) => {
+      const li = document.createElement('li');
+      li.className = 'rule-item ' + (geslaagd ? 'ok' : 'fail');
+
+      const row = document.createElement('div');
+      row.className = 'rule-row';
+
+      const left = document.createElement('div');
+      left.className = 'rule-title';
+      const num = document.createElement('span');
+      num.className = 'rule-num';
+      num.textContent = String(regel.nummer);
+      const txt = document.createElement('div');
+      const strong = document.createElement('strong');
+      strong.textContent = regel.titel;
+      const desc = document.createElement('p');
+      desc.style.fontSize = '14px';
+      desc.textContent = regel.omschrijving;
+      txt.append(strong, desc);
+      left.append(num, txt);
+
+      const badge = document.createElement('span');
+      badge.className = 'badge ' + (geslaagd ? 'allow' : 'block');
+      badge.textContent = geslaagd ? 'Geslaagd' : 'Fout';
+
+      row.append(left, badge);
+      li.append(row);
+
+      if (!geslaagd) {
+        const issuesWrap = document.createElement('div');
+        issuesWrap.className = 'rule-issues';
+        fouten.forEach(f => {
+          const box = document.createElement('div');
+          box.className = 'issue-box';
+          const info = document.createElement('div');
+          const p1 = document.createElement('p');
+          p1.textContent = f.uitleg;
+          const p2 = document.createElement('p');
+          p2.className = 'proposal';
+          p2.textContent = 'Voorstel: ' + f.voorstel;
+          info.append(p1, p2);
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'fix-btn';
+          btn.textContent = 'Herstel';
+          btn.addEventListener('click', () => applyFix(f.fix));
+
+          box.append(info, btn);
+          issuesWrap.append(box);
+        });
+        li.append(issuesWrap);
+      }
+
+      list.append(li);
+    });
+  }
+
+  /* --- Render: Perceelkaart en Claim-status --- */
+  function renderMapAndClaim(audit) {
+    const w = state.world;
+    const activeDist = w.district || 'bouwgrond';
+    const isClaimedCurrent = !!(state.claim && state.claim.hash === lastHash.full && lastHash.full);
+    const parcelLabel = (w.naam || '').trim() || (w.id || '').trim() || 'Nieuw perceel';
+
+    const map = $('miniMap');
+    map.replaceChildren();
+    DISTRICTS.forEach(d => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'd-tile';
+      btn.setAttribute('aria-pressed', d.id === activeDist ? 'true' : 'false');
+      btn.addEventListener('click', () => {
+        state.world.district = d.id;
+        $('worldDistrict').value = d.id;
+        onWorldMutated();
+      });
+
+      const top = document.createElement('div');
+      const name = document.createElement('div');
+      name.className = 'd-name';
+      name.textContent = d.naam;
+      const sub = document.createElement('div');
+      sub.className = 'd-sub';
+      sub.textContent = d.sub;
+      top.append(name, sub);
+      btn.append(top);
+
+      if (d.id === activeDist) {
+        const p = document.createElement('div');
+        p.className = 'd-parcel' + (isClaimedCurrent ? ' claimed' : '');
+        const left = document.createElement('span');
+        left.style.display = 'inline-flex';
+        left.style.alignItems = 'center';
+        left.style.gap = '7px';
+        const mark = document.createElement('i');
+        left.append(mark, document.createTextNode(parcelLabel));
+        const st = document.createElement('span');
+        st.textContent = isClaimedCurrent ? 'GECLAIMD' : 'ONTWERP';
+        p.append(left, st);
+        btn.append(p);
+      }
+
+      map.append(btn);
+    });
+
+    const claimBtn = $('claimBtn');
+    claimBtn.disabled = !audit.geslaagd;
+
+    const distObj = DISTRICTS.find(d => d.id === activeDist) || DISTRICTS[5];
+    if (isClaimedCurrent) {
+      $('claimTitle').textContent = `${parcelLabel} is geclaimd`;
+      $('claimLead').textContent = `Omlijnd perceel in district ${distObj.naam}. Kopieer hieronder je World-bestand of claimtekst.`;
+      claimBtn.textContent = 'Perceel opnieuw claimen';
+    } else if (audit.geslaagd) {
+      $('claimTitle').textContent = `Klaar om te claimen in ${distObj.naam}`;
+      $('claimLead').textContent = 'De keuring is geslaagd. Claim je perceel om de SHA-256-hash en het tijdstip vast te leggen.';
+      claimBtn.textContent = 'Claim perceel';
+    } else {
+      $('claimTitle').textContent = 'Nog niet klaar om te claimen';
+      $('claimLead').textContent = 'Los eerst alle rode punten in de keuring hierboven op. Daarna gaat de knop open.';
+      claimBtn.textContent = 'Claim perceel';
+    }
+
+    const res = $('claimResult');
+    if (state.claim) {
+      const stale = !!(lastHash.full && state.claim.hash !== lastHash.full);
+      res.hidden = false;
+      res.className = 'claim-result' + (stale ? ' stale' : '');
+      $('claimStateBadge').textContent = stale ? 'Ontwerp gewijzigd' : 'Geclaimd';
+      $('claimStateBadge').className = 'badge ' + (stale ? 'ask' : 'lime');
+      $('claimTime').textContent = state.claim.tijdLeesbaar;
+      $('claimShortHash').textContent = state.claim.shortHash;
+      $('claimSummary').textContent = state.claim.tekst;
+      $('claimFullHash').textContent = state.claim.hash;
+      $('claimStaleWarn').hidden = !stale;
+      $('copyClaimBtn').disabled = false;
+    } else {
+      res.hidden = true;
+      $('copyClaimBtn').disabled = true;
+    }
+  }
+
+  /* --- Live update-cyclus --- */
+  async function updateHashAndOutputs(audit) {
+    const seq = ++hashSeq;
+    const clean = serializeWorld(state.world);
+    const prettyJson = JSON.stringify(clean, null, 2);
+    $('prevJson').textContent = prettyJson;
+    $('exportJson').textContent = prettyJson;
+
+    const result = await hashWorld(clean);
+    if (seq !== hashSeq) return;
+    lastHash = result;
+    $('prevShortHash').textContent = result.short;
+    $('exportHash').textContent = `${result.full}\n(kort: ${result.short})`;
+    $('exportCanonical').textContent = result.canonical;
+    renderMapAndClaim(audit);
+  }
+
+  function refreshCallNotations() {
+    state.world.transities.forEach((t, idx) => {
+      const el = document.querySelector(`[data-call-idx="${idx}"]`);
+      if (el) el.textContent = callNotation(state.world.id, t.id);
+    });
+  }
+
+  function onWorldMutated() {
+    saveState();
+    const audit = keurWorld(state.world);
+    renderPreview(audit);
+    renderAudit(audit);
+    renderMapAndClaim(audit);
+    updateHashAndOutputs(audit);
+  }
+
+  /* --- Voorbeelden laden uit site/worlds/ --- */
+  async function loadPreset(name, announce = true) {
+    $('startStatus').className = 'status-note';
+    if (name === 'leeg') {
+      state.preset = 'leeg';
+      state.autoId = true;
+      state.world = emptyWorld();
+      state.claim = null;
+      syncFormFromState();
+      onWorldMutated();
+      if (announce) $('startStatus').textContent = 'Leeg perceel geladen. Vul een naam in en voeg je eerste transitie toe.';
+      return;
+    }
+
+    try {
+      const res = await fetch(`worlds/${name}.json`, { cache: 'no-cache' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      state.preset = name;
+      state.autoId = false;
+      state.world = data;
+      state.claim = null;
+      syncFormFromState();
+      onWorldMutated();
+      if (announce) $('startStatus').textContent = `Voorbeeld '${data.naam || name}' geladen uit worlds/${name}.json.`;
+    } catch (err) {
+      $('startStatus').className = 'status-note err';
+      $('startStatus').textContent = `Kon worlds/${name}.json niet laden (${err.message}). Open de site via een lokale webserver of greenbanaanas.com.`;
+    }
+  }
+
+  async function loadGrondwet() {
+    try {
+      const res = await fetch('worlds/grondwet.json', { cache: 'no-cache' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && Array.isArray(data.regels)) grondwet = data;
+      }
+    } catch (_) {
+      // Fallback-grondwet blijft actief.
+    }
+  }
+
+  /* --- Claim uitvoeren --- */
+  async function claimParcel() {
+    const audit = keurWorld(state.world);
+    if (!audit.geslaagd) return;
+    const clean = serializeWorld(state.world);
+    const hashed = await hashWorld(clean);
+    lastHash = hashed;
+
+    const now = new Date();
+    const tijdLeesbaar = new Intl.DateTimeFormat('nl-NL', {
+      dateStyle: 'medium',
+      timeStyle: 'medium'
+    }).format(now);
+    const iso = now.toISOString();
+    const dist = DISTRICTS.find(d => d.id === clean.district) || DISTRICTS[5];
+
+    const tekst = `Perceel greenbanaanas::${clean.id} (${clean.naam}) geclaimd in district ${dist.naam} op ${tijdLeesbaar} (${iso}) · SHA-256 ${hashed.short} (${hashed.full}) · lokaal in de browser, nog niet bewoond.`;
+
+    state.claim = {
+      worldId: clean.id,
+      naam: clean.naam,
+      district: clean.district,
+      hash: hashed.full,
+      shortHash: hashed.short,
+      iso,
+      tijdLeesbaar,
+      tekst
+    };
+    saveState();
+    renderMapAndClaim(audit);
+    $('claimResult').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  /* --- Klembord met terugval (geen automatische download) --- */
+  async function copyText(text, label) {
+    const fb = $('copyFallback');
+    fb.hidden = true;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        $('copyStatus').className = 'status-note';
+        $('copyStatus').textContent = `${label} gekopieerd naar je klembord.`;
+        return;
+      }
+      throw new Error('geen-klembord');
+    } catch (_) {
+      fb.hidden = false;
+      $('copyFallbackLabel').textContent = `Klembord niet beschikbaar — kopieer ${label.toLowerCase()} handmatig (Ctrl+C / Cmd+C)`;
+      const ta = $('copyFallbackText');
+      ta.value = text;
+      ta.focus();
+      ta.select();
+      $('copyStatus').className = 'status-note';
+      $('copyStatus').textContent = 'Gebruik Ctrl+C of Cmd+C in het tekstvak hieronder.';
+    }
+  }
+
+  /* --- Events op statische invoervelden --- */
+  $('worldNaam').addEventListener('input', () => {
+    state.world.naam = $('worldNaam').value;
+    if (state.autoId) {
+      const gen = toWorldId(state.world.naam);
+      state.world.id = gen;
+      $('worldId').value = gen;
+      refreshCallNotations();
+    }
+    state.preset = 'custom';
+    updatePresetButtons();
+    onWorldMutated();
+  });
+
+  $('worldId').addEventListener('input', () => {
+    state.autoId = false;
+    state.world.id = $('worldId').value.trim();
+    state.preset = 'custom';
+    updatePresetButtons();
+    refreshCallNotations();
+    onWorldMutated();
+  });
+
+  $('worldDistrict').addEventListener('change', () => {
+    state.world.district = $('worldDistrict').value;
+    state.preset = 'custom';
+    updatePresetButtons();
+    onWorldMutated();
+  });
+
+  $('worldVersie').addEventListener('input', () => {
+    const n = parseInt($('worldVersie').value, 10);
+    state.world.versie = Number.isInteger(n) && n >= 1 ? n : 1;
+    onWorldMutated();
+  });
+
+  $('worldBeschrijving').addEventListener('input', () => {
+    state.world.beschrijving = $('worldBeschrijving').value;
+    state.preset = 'custom';
+    updatePresetButtons();
+    onWorldMutated();
+  });
+
+  $('addRoleBtn').addEventListener('click', () => {
+    const nextNum = state.world.rollen.length + 1;
+    state.world.rollen.push({ id: `rol${nextNum}`, omschrijving: '' });
+    renderRoles();
+    refreshTransitionRoleChips();
+    onWorldMutated();
+    const input = $(`role-id-${state.world.rollen.length - 1}`);
+    if (input) input.focus();
+  });
+
+  $('addTransBtn').addEventListener('click', () => {
+    const defaultRole = state.world.rollen[0] && state.world.rollen[0].id ? [state.world.rollen[0].id] : [];
+    state.world.transities.push({
+      id: '',
+      label: '',
+      niveau: 'ASK',
+      rollen: defaultRole,
+      raakt: ['apparaat'],
+      reden: ''
+    });
+    renderTransitions();
+    onWorldMutated();
+    const input = $(`trans-label-${state.world.transities.length - 1}`);
+    if (input) input.focus();
+  });
+
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => loadPreset(btn.dataset.preset, true));
+  });
+
+  $('resetBtn').addEventListener('click', () => {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+    $('copyStatus').textContent = '';
+    $('copyFallback').hidden = true;
+    loadPreset('leeg', false).then(() => {
+      $('startStatus').textContent = 'Opgeslagen werk gewist. Je begint weer met een leeg perceel.';
+    });
+  });
+
+  $('claimBtn').addEventListener('click', claimParcel);
+
+  $('copyWorldBtn').addEventListener('click', () => {
+    const json = JSON.stringify(serializeWorld(state.world), null, 2);
+    copyText(json, 'World-bestand');
+  });
+
+  $('copyClaimBtn').addEventListener('click', () => {
+    if (!state.claim) return;
+    copyText(state.claim.tekst, 'Claimtekst');
+  });
+
+  $('closeFallbackBtn').addEventListener('click', () => {
+    $('copyFallback').hidden = true;
+  });
+
+  /* --- Subtiele sterrenhemel en neon-raster in de hero --- */
+  function drawHeroBackdrop() {
+    let seed = 421;
+    const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const ns = 'http://www.w3.org/2000/svg';
+    const add = (parent, tag, attrs) => {
+      const el = document.createElementNS(ns, tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      parent.append(el);
+    };
+    const stars = $('heroStars');
+    for (let i = 0; i < 90; i++) {
+      add(stars, 'circle', { cx: (rand() * 1200).toFixed(1), cy: (rand() * 190).toFixed(1), r: (rand() * 1.1 + .35).toFixed(2), opacity: (rand() * .6 + .18).toFixed(2) });
+    }
+    const grid = $('heroGrid');
+    for (let x = -600; x <= 1800; x += 120) {
+      add(grid, 'path', { d: `M600 198L${x} 320` });
+    }
+    for (let y = 204; y < 320; y += (y - 196) * .35 + 4) {
+      add(grid, 'path', { d: `M0 ${y.toFixed(1)}H1200` });
+    }
+  }
+
+  /* --- Publieke API voor testen en verificatie --- */
+  window.Bouwgrond = {
+    canonicalize,
+    serializeWorld,
+    hashWorld,
+    keurWorld,
+    getGrondwet: () => grondwet,
+    getWorld: () => serializeWorld(state.world),
+    setWorld: (w) => {
+      state.world = w;
+      state.preset = 'custom';
+      state.claim = null;
+      syncFormFromState();
+      onWorldMutated();
+    }
+  };
+
+  /* --- Opstarten --- */
+  async function init() {
+    drawHeroBackdrop();
+    await loadGrondwet();
+    const saved = loadSavedState();
+    if (saved) {
+      state.preset = saved.preset || 'custom';
+      state.world = saved.world;
+      state.claim = saved.claim || null;
+      syncFormFromState();
+      onWorldMutated();
+      $('startStatus').textContent = 'Je vorige ontwerp is automatisch hersteld uit je browser.';
+    } else {
+      await loadPreset('iridium', false);
+      $('startStatus').textContent = 'Voorbeeld Iridium geladen. Kies een ander voorbeeld of begin met een leeg perceel.';
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+{
+  "pact": "world/0.1",
+  "namespace": "greenbanaanas",
+  "id": "wifi",
+  "naam": "Wifi",
+  "district": "thuis",
+  "beschrijving": "Meet het draadloze thuisnetwerk en voorkom dat huisgenoten onverwacht hun verbinding verliezen.",
+  "versie": 1,
+  "grondwet": "greenbanaanas/grondwet/1",
+  "rollen": [
+    {
+      "id": "beheerder",
+      "omschrijving": "Beheert de router en geeft toestemming voor wijzigingen aan het netwerk."
+    },
+    {
+      "id": "agent",
+      "omschrijving": "Meet de signaalsterkte en kanaaldrukte zonder instellingen aan te passen."
+    }
+  ],
+  "transities": [
+    {
+      "id": "meten",
+      "label": "Meet signaalsterkte en kanaaldrukte",
+      "niveau": "ALLOW",
+      "rollen": ["agent", "beheerder"],
+      "raakt": ["lezen"]
+    },
+    {
+      "id": "kanaalWijzigen",
+      "label": "Wijzig het wifi-kanaal",
+      "niveau": "ASK",
+      "rollen": ["beheerder"],
+      "raakt": ["apparaat", "anderen"],
+      "reden": "Iedereen in huis is even offline tijdens de kanaalwissel."
+    },
+    {
+      "id": "firmwareUpdaten",
+      "label": "Installeer een firmware-update",
+      "niveau": "ASK",
+      "rollen": ["beheerder"],
+      "raakt": ["apparaat", "anderen"],
+      "reden": "De router herstart tijdens de update en verbreekt tijdelijk de verbinding."
+    },
+    {
+      "id": "fabrieksreset",
+      "label": "Zet de router terug naar fabrieksinstellingen",
+      "niveau": "BLOCK",
+      "rollen": [],
+      "raakt": ["apparaat", "anderen"],
+      "reden": "Raakt anderen; alle apparaten verliezen verbinding en het netwerk moet opnieuw worden ingesteld."
+    }
+  ]
+}

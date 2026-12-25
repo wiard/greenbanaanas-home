@@ -1,0 +1,66 @@
+{
+  "pact": "world/0.1",
+  "namespace": "greenbanaanas",
+  "id": "iridium",
+  "naam": "Iridium",
+  "district": "studio",
+  "beschrijving": "Bereid klanken en importmappen voor op de Iridium-synthesizer en bescherm bestaande geluiden tegen overschrijven.",
+  "versie": 1,
+  "grondwet": "greenbanaanas/grondwet/1",
+  "rollen": [
+    {
+      "id": "eigenaar",
+      "omschrijving": "Bezit de synthesizer en beslist wanneer klanken worden geschreven."
+    },
+    {
+      "id": "agent",
+      "omschrijving": "Bereidt bestanden en importmappen voor zonder direct naar het apparaat te schrijven."
+    }
+  ],
+  "transities": [
+    {
+      "id": "samplesNormaliseren",
+      "label": "Normaliseer klankbestanden",
+      "niveau": "ALLOW",
+      "rollen": ["agent", "eigenaar"],
+      "raakt": ["lezen"]
+    },
+    {
+      "id": "sjabloonExporteren",
+      "label": "Exporteer een sjabloon vanaf de synthesizer",
+      "niveau": "ALLOW",
+      "rollen": ["eigenaar"],
+      "raakt": ["apparaat"]
+    },
+    {
+      "id": "importmapMaken",
+      "label": "Maak een importmap met klanken",
+      "niveau": "ALLOW",
+      "rollen": ["agent", "eigenaar"],
+      "raakt": ["lezen"]
+    },
+    {
+      "id": "importeren",
+      "label": "Importeer een map met klanken",
+      "niveau": "ASK",
+      "rollen": ["eigenaar"],
+      "raakt": ["apparaat"],
+      "reden": "Schrijft klanken op de synthesizer; de eigenaar kiest het startnummer."
+    },
+    {
+      "id": "importerenMetOverschrijven",
+      "label": "Importeer met overschrijven aan",
+      "niveau": "BLOCK",
+      "rollen": [],
+      "raakt": ["apparaat"],
+      "reden": "Overwrite aan wist bestaande klanken en kan niet ongedaan worden."
+    },
+    {
+      "id": "testen",
+      "label": "Test klanken op de synthesizer",
+      "niveau": "ALLOW",
+      "rollen": ["eigenaar"],
+      "raakt": ["apparaat"]
+    }
+  ]
+}

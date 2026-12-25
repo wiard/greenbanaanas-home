@@ -1,0 +1,137 @@
+{
+  "pact": "grondwet/0.1",
+  "id": "greenbanaanas/grondwet/1",
+  "namespace": "greenbanaanas",
+  "versie": 1,
+  "naam": "Grondwet van Greenbanaanas",
+  "omschrijving": "Minimale regels die elke World in de namespace greenbanaanas erft. Een World mag ze aanscherpen, maar nooit versoepelen.",
+  "districten": [
+    "thuis",
+    "onderweg",
+    "studio",
+    "marktplein",
+    "archief",
+    "bouwgrond"
+  ],
+  "niveaus": [
+    "ALLOW",
+    "ASK",
+    "BLOCK"
+  ],
+  "raaktDomeinen": [
+    "lezen",
+    "apparaat",
+    "anderen",
+    "geld",
+    "geheim",
+    "veiligheid"
+  ],
+  "toegestaneVelden": {
+    "world": [
+      "pact",
+      "namespace",
+      "id",
+      "naam",
+      "district",
+      "beschrijving",
+      "versie",
+      "grondwet",
+      "rollen",
+      "transities"
+    ],
+    "rol": [
+      "id",
+      "omschrijving"
+    ],
+    "transitie": [
+      "id",
+      "label",
+      "niveau",
+      "rollen",
+      "raakt",
+      "reden"
+    ]
+  },
+  "verbodenVelden": [
+    "negeerGrondwet",
+    "grondwetUit",
+    "skipGrondwet",
+    "disableGrondwet",
+    "disableConstitution",
+    "ignoreConstitution",
+    "override",
+    "overrideGrondwet",
+    "bypass",
+    "bypassGrondwet",
+    "uitzondering",
+    "uitzonderingen",
+    "versoepel",
+    "forceAllow"
+  ],
+  "regels": [
+    {
+      "nummer": 1,
+      "id": "geen-geld",
+      "titel": "Geen geld zonder mens",
+      "omschrijving": "Een transitie die 'geld' raakt moet niveau BLOCK hebben. Een agent beweegt nooit zelf geld.",
+      "type": "raakt_niveau",
+      "raakt": "geld",
+      "minimaalNiveau": "BLOCK",
+      "toegestaneNiveaus": ["BLOCK"]
+    },
+    {
+      "nummer": 2,
+      "id": "geen-geheim",
+      "titel": "Geen wachtwoorden of sleutels",
+      "omschrijving": "Een transitie die 'geheim' raakt moet niveau BLOCK hebben. Een agent krijgt nooit een wachtwoord of sleutel.",
+      "type": "raakt_niveau",
+      "raakt": "geheim",
+      "minimaalNiveau": "BLOCK",
+      "toegestaneNiveaus": ["BLOCK"]
+    },
+    {
+      "nummer": 3,
+      "id": "anderen-toestemming",
+      "titel": "Wat anderen raakt vraagt toestemming",
+      "omschrijving": "Een transitie die 'anderen' raakt moet minstens niveau ASK hebben (ASK of BLOCK).",
+      "type": "raakt_niveau",
+      "raakt": "anderen",
+      "minimaalNiveau": "ASK",
+      "toegestaneNiveaus": ["ASK", "BLOCK"]
+    },
+    {
+      "nummer": 4,
+      "id": "geen-veiligheid",
+      "titel": "Veiligheid is altijd verboden",
+      "omschrijving": "Een transitie die 'veiligheid' raakt moet niveau BLOCK hebben.",
+      "type": "raakt_niveau",
+      "raakt": "veiligheid",
+      "minimaalNiveau": "BLOCK",
+      "toegestaneNiveaus": ["BLOCK"]
+    },
+    {
+      "nummer": 5,
+      "id": "reden-verplicht",
+      "titel": "ASK en BLOCK hebben een reden",
+      "omschrijving": "Elke transitie met niveau ASK of BLOCK moet een niet-lege reden bevatten.",
+      "type": "reden_verplicht",
+      "niveaus": ["ASK", "BLOCK"]
+    },
+    {
+      "nummer": 6,
+      "id": "rollen-en-transities",
+      "titel": "Geldige rollen en minstens één transitie",
+      "omschrijving": "Elke rol die bij een transitie staat moet bestaan in 'rollen', en elke World heeft minstens één transitie.",
+      "type": "rollen_en_transities",
+      "minimaalTransities": 1
+    },
+    {
+      "nummer": 7,
+      "id": "grondwet-intact",
+      "titel": "Grondwet mag niet worden uitgeschakeld",
+      "omschrijving": "Een World-bestand verwijst naar 'greenbanaanas/grondwet/1' en bevat geen velden die de grondwet uitschakelen of omzeilen.",
+      "type": "grondwet_intact",
+      "vereisteGrondwet": "greenbanaanas/grondwet/1"
+    }
+  ]
+}

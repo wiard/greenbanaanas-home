@@ -1,0 +1,61 @@
+{
+  "pact": "world/0.1",
+  "namespace": "greenbanaanas",
+  "id": "tesla",
+  "naam": "Tesla",
+  "district": "onderweg",
+  "beschrijving": "Lees de accustatus en bereid een rit voor, terwijl toegang en rijden altijd bij de bestuurder blijven.",
+  "versie": 1,
+  "grondwet": "greenbanaanas/grondwet/1",
+  "rollen": [
+    {
+      "id": "bestuurder",
+      "omschrijving": "Bestuurt de auto en keurt voorbereidende acties goed."
+    },
+    {
+      "id": "agent",
+      "omschrijving": "Leest de status uit en stelt voorbereidingen voor."
+    }
+  ],
+  "transities": [
+    {
+      "id": "statusLezen",
+      "label": "Lees accustatus en laadstatus",
+      "niveau": "ALLOW",
+      "rollen": ["agent", "bestuurder"],
+      "raakt": ["lezen"]
+    },
+    {
+      "id": "verwarmen",
+      "label": "Verwarm het interieur voor",
+      "niveau": "ASK",
+      "rollen": ["bestuurder"],
+      "raakt": ["apparaat"],
+      "reden": "Verbruikt accu en verlaagt het beschikbare rijbereik."
+    },
+    {
+      "id": "ladenHerstarten",
+      "label": "Start het laden opnieuw",
+      "niveau": "ASK",
+      "rollen": ["bestuurder"],
+      "raakt": ["apparaat"],
+      "reden": "Herstarten van een laadsessie kan het laadschema en het stroomverbruik veranderen."
+    },
+    {
+      "id": "ontgrendelen",
+      "label": "Ontgrendel de portieren op afstand",
+      "niveau": "BLOCK",
+      "rollen": [],
+      "raakt": ["apparaat", "veiligheid"],
+      "reden": "Raakt veiligheid; een agent mag de auto nooit zelf openen."
+    },
+    {
+      "id": "laatRijden",
+      "label": "Laat de auto zelf wegrijden",
+      "niveau": "BLOCK",
+      "rollen": [],
+      "raakt": ["apparaat", "veiligheid"],
+      "reden": "Raakt veiligheid; de bestuurder blijft altijd verantwoordelijk voor het rijden."
+    }
+  ]
+}
