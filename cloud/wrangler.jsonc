@@ -1,0 +1,50 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "greenbanaanas-mcp-iridium",
+  "main": "src/index.js",
+  "compatibility_date": "2025-09-06",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
+  "routes": [
+    {
+      "pattern": "mcp.greenbanaanas.com",
+      "custom_domain": true
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "STUDIO_WORLD",
+        "class_name": "StudioWorldDO"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "StudioWorldDO"
+      ]
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "OAUTH_KV",
+      "id": "995913ef51be4f3a8cd4dcedfcf1d930"
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "0 4 * * *"
+    ]
+  },
+  "vars": {
+    "PUBLIC_ORIGIN": "https://mcp.greenbanaanas.com",
+    "SITE_ORIGIN": "https://greenbanaanas.com",
+    "OWNER_GITHUB_ID": "900114",
+    "RATE_LIMIT_HOURLY": "30",
+    "RATE_LIMIT_DAILY": "200"
+  }
+}

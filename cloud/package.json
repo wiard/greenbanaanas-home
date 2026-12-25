@@ -1,0 +1,23 @@
+{
+  "name": "greenbanaanas-cloud-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cloudflare Worker voor de remote MCP-server van World iridium (greenbanaanas) met GitHub OAuth 2.1, Durable Object SQLite-dagboek (RFC 6962) en OpenTimestamps.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8788",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "types": "wrangler types"
+  },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "^1.5.0",
+    "@modelcontextprotocol/sdk": "^1.25.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "^0.8.0",
+    "vitest": "~3.2.0",
+    "wrangler": "^4.0.0"
+  }
+}
