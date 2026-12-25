@@ -1,0 +1,21 @@
+{
+  "name": "greenbanaanas-mcp-iridium",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MCP-server voor de World iridium in de namespace greenbanaanas met grondwetkeuring en RFC 6962-dagboek.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js",
+    "goedkeuren": "node src/goedkeuren.js",
+    "afwijzen": "node src/afwijzen.js",
+    "publiceer": "node src/publiceer.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.25.0",
+    "zod": "^3.25.0"
+  }
+}
