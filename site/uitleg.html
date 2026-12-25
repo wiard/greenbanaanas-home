@@ -1,0 +1,1624 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b110f">
+<meta name="description" content="Hoe werkt Greenbanaanas? Van idee tot controleerbaar dagboek aan de hand van één echt voorbeeld: de World iridium.">
+<title>Hoe het werkt · Greenbanaanas</title>
+<link rel="icon" href="banana.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{
+  color-scheme:dark;
+  --bg:#0b110f;
+  --fg:#f4f6ed;
+  --lime:#caf880;
+  --cyan:#6ff3ff;
+  --line:#ffffff21;
+  --panel:#121c16;
+  --panel2:#0e1712;
+  --edge:#3c4b40;
+  --soft:#b6c1ba;
+  --mut:#8e9e94;
+  --allow:#86ef8d;
+  --allow-bg:#142b19;
+  --allow-bd:#3d844c;
+  --ask:#ffd166;
+  --ask-bg:#2a210e;
+  --ask-bd:#997524;
+  --block:#ff7a6b;
+  --block-bg:#2d1514;
+  --block-bd:#a14239;
+}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.68 system-ui,-apple-system,sans-serif;overflow-x:clip}
+.wrap{width:min(90%,1160px);margin:0 auto}
+a{color:inherit;text-underline-offset:4px}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+a:hover,button:hover,summary:hover{color:var(--lime)}
+:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+:target{scroll-margin-top:20px}
+.skip{position:absolute;left:16px;top:-200px;z-index:20;background:var(--lime);color:#15200f;padding:10px 16px;border-radius:10px;font-weight:600;text-decoration:none}
+.skip:focus{top:12px}
+
+h1,h2,h3{font-family:Georgia,'Times New Roman',serif;font-weight:400;line-height:1.08;letter-spacing:-.04em;margin:0;text-wrap:balance}
+h1{font-size:clamp(46px,5.8vw,86px);margin:16px 0 20px}
+h2{font-size:clamp(30px,3.4vw,48px)}
+h3{font-size:clamp(21px,2vw,27px)}
+p{margin:0;color:var(--soft);text-wrap:pretty}
+p+p{margin-top:.9em}
+em{color:var(--lime);font-style:normal}
+strong,b{color:var(--fg);font-weight:600}
+
+.tag,.mono-label{font:500 12px/1.35 ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase;letter-spacing:1.5px;color:var(--lime)}
+.tag{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+.tag:before{content:"";width:24px;height:1px;background:currentColor}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+
+header,footer,.brand,nav{display:flex;align-items:center}
+header,footer{justify-content:space-between;gap:16px}
+header{min-height:clamp(74px,10svh,96px);border-bottom:1px solid var(--line);position:relative;z-index:2}
+.brand{font-size:20px;font-weight:620;letter-spacing:-.7px;gap:10px;text-decoration:none}
+nav{gap:clamp(12px,2vw,26px);font-size:15px;flex-wrap:wrap}
+nav a{text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 22px;border-radius:50px;border:1px solid #ffffff45;background:transparent;color:var(--fg);font-size:15px;font-weight:550;text-decoration:none;transition:border-color .15s,background .15s,color .15s}
+.pill:hover:not(:disabled){border-color:var(--lime);color:var(--lime)}
+.pill.primary{background:var(--lime);border-color:var(--lime);color:#15200f;min-height:52px;padding:0 26px}
+.pill.primary:hover:not(:disabled){background:#e1ffab;border-color:#e1ffab;color:#101a0e;box-shadow:0 0 24px #caf88030}
+.pill.ask-btn{background:var(--ask);border-color:var(--ask);color:#1f1706;min-height:46px;padding:0 20px}
+.pill.ask-btn:hover:not(:disabled){background:#ffe194;border-color:#ffe194;color:#140f04}
+.pill.sm{min-height:40px;padding:0 16px;font-size:14px}
+.pill:disabled{opacity:.38;cursor:not-allowed}
+nav .pill{min-height:42px;padding:0 18px;font-size:14px}
+
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font:600 11px/1.3 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:1.1px;border:1px solid var(--edge);color:var(--soft);background:var(--bg);white-space:nowrap}
+.badge.allow{color:var(--allow);background:var(--allow-bg);border-color:var(--allow-bd)}
+.badge.ask{color:var(--ask);background:var(--ask-bg);border-color:var(--ask-bd)}
+.badge.block{color:var(--block);background:var(--block-bg);border-color:var(--block-bd)}
+.badge.lime{color:var(--lime);background:#172718;border-color:#537345}
+.badge.cyan{color:var(--cyan);background:#0f2428;border-color:#2a6069}
+
+/* 1. Opening */
+.hero{position:relative;isolation:isolate;padding:clamp(40px,5vw,76px) 0 clamp(34px,4vw,54px);overflow:hidden}
+.hero-bg{position:absolute;inset:0 -8% 0 -8%;z-index:-1;pointer-events:none;mask-image:linear-gradient(to bottom,#000 66%,transparent)}
+.hero-bg svg{width:100%;height:100%;display:block;opacity:.55}
+.hero-lead{max-width:48ch;font-size:clamp(20px,1.8vw,25px);line-height:1.45;color:var(--fg)}
+.hero-problem{max-width:58ch;margin-top:18px;font-size:clamp(16px,1.2vw,18px);color:#c2cdc5}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+
+section{padding:clamp(36px,4.8vw,68px) 0;border-top:1px solid var(--line)}
+.sec-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 40px;align-items:end;margin-bottom:28px}
+.sec-head p{max-width:56ch}
+
+.panel{background:var(--panel);border:1px solid var(--edge);border-radius:20px;padding:clamp(18px,2.6vw,32px)}
+.panel-soft{background:var(--panel2);border:1px solid var(--edge);border-radius:16px;padding:16px 18px}
+
+/* 2. Stappenrij: Het verhaal van de Studio */
+.stepper-shell{background:var(--panel);border:1px solid var(--edge);border-radius:20px;overflow:hidden}
+.stepper-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-bottom:1px solid var(--line);background:var(--panel2)}
+.step-tab{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px 16px;text-align:left;border-bottom:2px solid transparent;border-right:1px solid var(--line);color:var(--mut);min-height:66px;transition:background .15s,color .15s,border-color .15s}
+.step-tab:last-child{border-right:0}
+.step-tab:hover{color:var(--fg);background:#15221a}
+.step-tab[aria-selected="true"]{color:var(--fg);background:var(--panel);border-bottom-color:var(--lime)}
+.step-tab-num{font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:1.3px;text-transform:uppercase;color:var(--mut)}
+.step-tab[aria-selected="true"] .step-tab-num{color:var(--lime)}
+.step-tab-label{font-size:14px;font-weight:550;line-height:1.25}
+
+.stepper-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.stepper-track::-webkit-scrollbar{display:none}
+.story-slide{flex:0 0 100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;padding:clamp(22px,3vw,38px);display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:clamp(20px,3vw,40px);align-items:center}
+.story-slide>*{min-width:0}
+.story-copy h3{font-size:clamp(26px,2.8vw,36px);margin:8px 0 14px}
+.story-copy p{font-size:clamp(16px,1.15vw,17.5px);color:#cad4cc}
+.story-art{background:var(--bg);border:1px solid var(--edge);border-radius:16px;padding:16px;display:flex;align-items:center;justify-content:center}
+.story-art svg{width:100%;max-width:420px;height:auto;display:block}
+
+/* Echte data in stap 2 en stap 6 */
+.mini-rules{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.mini-rule{background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--allow);border-radius:10px;padding:7px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.mini-rule[data-niveau="ASK"]{border-left-color:var(--ask)}
+.mini-rule[data-niveau="BLOCK"]{border-left-color:var(--block)}
+.mini-rule-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.mini-rule-top span:first-child{font-size:12.5px;color:var(--fg);font-weight:550;line-height:1.25}
+.mini-rule code{font-size:11px;color:var(--mut);word-break:break-all}
+
+.proof-strip{margin-top:18px;background:var(--bg);border:1px solid var(--edge);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.proof-row{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 14px;font-size:13.5px}
+.proof-row code{font-family:ui-monospace,Menlo,monospace;color:var(--lime);word-break:break-all;font-size:12.5px}
+
+.stepper-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 18px;padding:16px clamp(20px,3vw,34px);border-top:1px solid var(--line);background:var(--panel2)}
+.stepper-btns{display:flex;align-items:center;gap:10px}
+.stepper-status{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.step-counter{font:600 12px/1.3 ui-monospace,Menlo,monospace;letter-spacing:1.3px;text-transform:uppercase;color:var(--lime)}
+.step-hint{font-size:13px;color:var(--mut)}
+
+/* 3. De stroom in één tekening */
+.flow-box{background:var(--panel);border:1px solid var(--edge);border-radius:20px;padding:clamp(18px,2.6vw,30px)}
+.flow-svg{width:100%;height:auto;display:block}
+.flow-caption{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);font-size:clamp(15.5px,1.2vw,17px);color:#ced8d0;max-width:74ch}
+
+/* 4. Probeer het zelf */
+.demo-notice{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;background:var(--panel2);border:1px solid var(--edge);border-radius:16px;padding:14px 18px;margin-bottom:22px}
+.demo-notice p{font-size:14.5px;color:#cad4cc}
+.demo-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:22px;align-items:start}
+.demo-grid>*{min-width:0}
+.demo-choices{display:flex;flex-direction:column;gap:10px}
+.demo-choice{width:100%;text-align:left;background:var(--bg);border:1px solid var(--edge);border-left:4px solid var(--allow);border-radius:14px;padding:13px 15px;display:flex;flex-direction:column;gap:5px;transition:border-color .15s,background .15s,transform .12s}
+.demo-choice[data-niveau="ASK"]{border-left-color:var(--ask)}
+.demo-choice[data-niveau="BLOCK"]{border-left-color:var(--block)}
+.demo-choice:hover{border-color:var(--lime);background:#101b15}
+.demo-choice[aria-pressed="true"]{border-color:var(--lime);background:#15241b;box-shadow:0 0 0 1px #caf88055}
+.demo-choice-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.demo-choice-top strong{font-size:15.5px;line-height:1.3}
+.demo-choice-meta{font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--mut);word-break:break-all}
+
+.demo-stage{display:flex;flex-direction:column;gap:18px}
+.verdict-card{background:var(--bg);border:1px solid var(--edge);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.verdict-card.allow{border-color:var(--allow-bd);background:linear-gradient(180deg,#142b197a,var(--bg))}
+.verdict-card.ask{border-color:var(--ask-bd);background:linear-gradient(180deg,#2a210e8f,var(--bg))}
+.verdict-card.block{border-color:var(--block-bd);background:linear-gradient(180deg,#2d151499,var(--bg))}
+.verdict-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.verdict-title{font-family:Georgia,'Times New Roman',serif;font-size:24px;color:var(--fg);line-height:1.15}
+.verdict-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+
+.mini-log-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.mini-log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;max-height:420px;overflow-y:auto}
+.mini-log-empty{border:1px dashed var(--edge);border-radius:14px;padding:18px;text-align:center;color:var(--mut);font-size:14.5px}
+.mini-leaf{background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--allow);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.mini-leaf[data-niveau="ASK"]{border-left-color:var(--ask)}
+.mini-leaf[data-niveau="BLOCK"]{border-left-color:var(--block)}
+.mini-leaf-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px}
+.mini-leaf-call{font:500 12.5px/1.4 ui-monospace,Menlo,monospace;color:var(--cyan);word-break:break-all}
+.mini-leaf-note{font-size:13.5px;color:#cbd5cd}
+.mini-leaf-hashes{font:11.5px/1.5 ui-monospace,Menlo,monospace;color:var(--mut);background:var(--panel2);border-radius:8px;padding:7px 9px;word-break:break-all}
+.mini-leaf-hashes b{color:var(--lime);font-weight:500}
+
+/* 5. De vier woorden + 3 principes */
+.words-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.word-card{background:var(--panel);border:1px solid var(--edge);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:8px}
+.word-card h3{font-size:25px}
+.word-example{margin-top:auto;padding-top:10px;border-top:1px solid var(--line);font:12.5px/1.45 ui-monospace,Menlo,monospace;color:var(--cyan);word-break:break-word}
+.notation-bar{margin:20px 0 28px;background:var(--panel2);border:1px solid var(--edge);border-radius:16px;padding:16px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+.notation-code{font:500 clamp(13px,1.25vw,16px)/1.5 ui-monospace,Menlo,monospace;color:var(--fg);word-break:break-all}
+.notation-code .n-ns{color:var(--lime)}
+.notation-code .n-av{color:var(--cyan)}
+.notation-code .n-wd{color:var(--ask)}
+.notation-code .n-tr{color:var(--allow)}
+
+.principles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.principle{background:linear-gradient(160deg,#15231b,var(--panel));border:1px solid var(--edge);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:8px}
+.principle h3{font-size:23px;color:var(--fg)}
+
+/* 6. De grondwet */
+.law-box{background:radial-gradient(ellipse at top left,#caf8800c,transparent 62%),var(--panel);border:1px solid var(--edge);border-radius:20px;padding:clamp(22px,3.6vw,44px);display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:24px 44px;align-items:start}
+.law-note{margin-top:18px;padding:14px 16px;border-left:3px solid var(--lime);background:var(--panel2);border-radius:0 12px 12px 0;color:var(--fg);font-size:15px}
+.law-list{list-style:none;margin:0;padding:0;counter-reset:wet}
+.law-list li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid var(--line);align-items:start}
+.law-list li:first-child{padding-top:0}
+.law-list li:last-child{padding-bottom:0;border-bottom:0}
+.law-num{font:600 13px/1.6 ui-monospace,Menlo,monospace;color:var(--lime)}
+.law-item-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:3px}
+.law-item-head strong{font-size:16px}
+.law-list p{font-size:14.5px}
+
+/* 7. Rondleiding over de site */
+.tour-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.tour-card{background:var(--panel);border:1px solid var(--edge);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px;text-decoration:none;transition:border-color .15s,background .15s}
+.tour-card:hover{border-color:var(--lime);background:#15231b;color:inherit}
+.tour-card h3{font-size:22px;color:var(--fg)}
+.tour-card p{font-size:14px;color:var(--soft)}
+.tour-link{margin-top:auto;padding-top:8px;font:600 13px/1.3 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:1.1px;color:var(--lime)}
+
+/* 8. Routekaart */
+.roadmap{list-style:none;margin:0;padding:0;position:relative;display:flex;flex-direction:column;gap:14px}
+.roadmap:before{content:"";position:absolute;left:22px;top:24px;bottom:24px;width:1px;background:var(--edge)}
+.phase{position:relative;display:grid;grid-template-columns:46px minmax(0,1fr);gap:16px;align-items:start}
+.phase-dot{width:46px;height:46px;border-radius:50%;border:1px solid var(--edge);background:var(--bg);display:grid;place-items:center;font:600 14px ui-monospace,Menlo,monospace;color:var(--soft);position:relative;z-index:1}
+.phase.done .phase-dot{border-color:var(--allow-bd);background:var(--allow-bg);color:var(--allow)}
+.phase.next .phase-dot{border-color:var(--lime);background:var(--lime);color:#15200f}
+.phase-card{background:var(--panel);border:1px solid var(--edge);border-radius:18px;padding:18px 22px;display:flex;flex-direction:column;gap:8px}
+.phase.next .phase-card{border-color:var(--lime)}
+.phase-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px}
+.phase-top h3{font-size:23px}
+
+/* 9. Voor wie meer wil weten */
+.tech-details{background:var(--panel);border:1px solid var(--edge);border-radius:20px;padding:clamp(18px,2.5vw,28px)}
+.tech-details summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px}
+.tech-details summary::-webkit-details-marker{display:none}
+.tech-details summary h2{font-size:clamp(24px,2.6vw,34px)}
+.tech-toggle{font:600 12px/1.3 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:1.3px;color:var(--lime);border:1px solid var(--edge);border-radius:999px;padding:7px 14px;white-space:nowrap}
+.tech-details[open] .tech-toggle:after{content:" −"}
+.tech-details:not([open]) .tech-toggle:after{content:" +"}
+.tech-body{margin-top:24px;padding-top:22px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:20px}
+.tech-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.tech-card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.tech-card h3{font-size:20px}
+.tech-card code,.tech-pre{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--cyan);word-break:break-all}
+.tech-pre{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:4px 0 0;color:var(--lime);overflow-x:auto}
+.tech-links{display:flex;flex-wrap:wrap;gap:10px}
+
+footer{padding:30px 0 42px;border-top:1px solid var(--line);font-size:14px;color:var(--soft);flex-wrap:wrap}
+
+@media(max-width:1020px){
+  .words-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tour-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .stepper-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .step-tab{border-bottom:1px solid var(--line)}
+  .step-tab[aria-selected="true"]{border-bottom:2px solid var(--lime)}
+}
+@media(max-width:860px){
+  .sec-head,.story-slide,.demo-grid,.law-box,.principles,.tech-grid{grid-template-columns:1fr}
+  .story-art{order:-1}
+  .tour-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:640px){
+  .wrap{width:92%}
+  nav a:not(.pill){display:none}
+  .stepper-nav{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .step-tab{align-items:center;justify-content:center;padding:12px 4px;min-height:48px}
+  .step-tab-label{display:none}
+  .mini-rules,.words-grid,.tour-grid{grid-template-columns:1fr}
+  .phase{grid-template-columns:38px minmax(0,1fr);gap:12px}
+  .phase-dot{width:38px;height:38px;font-size:12px}
+  .roadmap:before{left:18px}
+  .phase-card{padding:15px 16px}
+  .stepper-foot{justify-content:center}
+  .stepper-btns{width:100%;justify-content:space-between}
+}
+@media(max-width:480px){
+  header{padding:10px 0;gap:10px}
+  .brand{font-size:16px;gap:7px}
+  .brand svg{width:26px;height:26px}
+  nav{gap:8px;justify-content:flex-end}
+  nav .pill{min-height:38px;padding:0 12px;font-size:13px}
+  .pill{font-size:14px;padding:0 16px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .stepper-track{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#verhaal">Naar het verhaal</a>
+
+<header class="wrap">
+  <a class="brand" href="/">
+    <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><path fill="#caf880" d="M3 9Q14 24 27 9L29 3L33 4L31 10Q32 26 18 30Q4 32 2 11ZM5 14Q16 31 28 13Q14 27 5 14Z" fill-rule="evenodd"/></svg>
+    Greenbanaanas
+  </a>
+  <nav aria-label="Navigatie">
+    <a href="#verhaal">Het verhaal</a>
+    <a href="#probeer">Probeer het</a>
+    <a href="#grondwet">Grondwet</a>
+    <a href="#routekaart">Routekaart</a>
+    <a class="pill" href="/studio.html">Studio</a>
+    <a class="pill" href="/land.html">Het land</a>
+  </nav>
+</header>
+
+<main class="wrap">
+  <!-- 1. Opening -->
+  <div class="hero">
+    <div class="hero-bg" aria-hidden="true">
+      <svg viewBox="0 0 1160 340" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="uGlow" cx="76%" cy="38%" r="48%">
+            <stop stop-color="#caf880" stop-opacity=".2"/>
+            <stop offset="1" stop-color="#caf880" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="1160" height="340" fill="url(#uGlow)"/>
+        <g id="uStars" fill="#f4f6ed"></g>
+        <g id="uGrid" stroke="#caf880" stroke-width=".75" opacity=".24" fill="none"></g>
+        <path d="M0 218H1160" stroke="#caf880" stroke-width="1" opacity=".4"/>
+        <!-- Stille poort en lichtbaan rechts -->
+        <g transform="translate(880 156)" fill="none" stroke="#caf880" stroke-width="1.2" opacity=".48">
+          <path d="M-76 62V-36L0 -74L76 -36V62" fill="#0d1812"/>
+          <path d="M-44 62V-18L0 -40L44 -18V62" stroke="#6ff3ff"/>
+          <circle cx="0" cy="-74" r="4" fill="#caf880"/>
+        </g>
+      </svg>
+    </div>
+    <p class="tag">Greenbanaanas · Uitleg zonder omwegen</p>
+    <h1>Hoe het werkt<em>.</em></h1>
+    <p class="hero-lead">Woorden worden handelingen, maar alleen binnen regels die iedereen kan zien.</p>
+    <p class="hero-problem">
+      AI-agents gaan steeds meer echte dingen doen: bestanden ordenen, apparaten bedienen, berichten klaarzetten. Het probleem is dat je een slim brein altijd kunt ompraten, met een ongelukkige zin of een listig bericht. Daarom horen de regels niet in het brein van de AI, maar op een vaste plek erbuiten.
+    </p>
+    <div class="hero-actions">
+      <a class="pill primary" href="#verhaal">Volg het verhaal in 6 stappen <span aria-hidden="true">↓</span></a>
+      <a class="pill" href="#probeer">Probeer het zelf</a>
+    </div>
+  </div>
+
+  <!-- 2. Het verhaal van de Studio (6 stappen) -->
+  <section id="verhaal" aria-labelledby="verhaalTitel">
+    <div class="sec-head">
+      <div>
+        <p class="tag">Eén echt voorbeeld · De Studio</p>
+        <h2 id="verhaalTitel">Het verhaal van de Studio<em>.</em></h2>
+      </div>
+      <p>Van een eenvoudige wens van een muzikant tot een openbaar dagboek dat iedereen zelf kan narekenen. Stap door alle zes delen met de knoppen, de pijltjestoetsen of door opzij te scrollen.</p>
+    </div>
+
+    <div class="stepper-shell" id="storyStepper" aria-roledescription="stappenrij" aria-label="Het verhaal van de Studio in zes stappen">
+      <div class="stepper-nav" role="tablist" aria-label="Kies een stap">
+        <button type="button" class="step-tab" role="tab" id="tab-0" aria-selected="true" aria-controls="slide-0" data-step="0">
+          <span class="step-tab-num">Stap 1</span>
+          <span class="step-tab-label">De wens</span>
+        </button>
+        <button type="button" class="step-tab" role="tab" id="tab-1" aria-selected="false" aria-controls="slide-1" data-step="1">
+          <span class="step-tab-num">Stap 2</span>
+          <span class="step-tab-label">De regels</span>
+        </button>
+        <button type="button" class="step-tab" role="tab" id="tab-2" aria-selected="false" aria-controls="slide-2" data-step="2">
+          <span class="step-tab-num">Stap 3</span>
+          <span class="step-tab-label">De poortwachter</span>
+        </button>
+        <button type="button" class="step-tab" role="tab" id="tab-3" aria-selected="false" aria-controls="slide-3" data-step="3">
+          <span class="step-tab-num">Stap 4</span>
+          <span class="step-tab-label">De mens</span>
+        </button>
+        <button type="button" class="step-tab" role="tab" id="tab-4" aria-selected="false" aria-controls="slide-4" data-step="4">
+          <span class="step-tab-num">Stap 5</span>
+          <span class="step-tab-label">Het dagboek</span>
+        </button>
+        <button type="button" class="step-tab" role="tab" id="tab-5" aria-selected="false" aria-controls="slide-5" data-step="5">
+          <span class="step-tab-num">Stap 6</span>
+          <span class="step-tab-label">Controleren</span>
+        </button>
+      </div>
+
+      <div class="stepper-track" id="stepperTrack" tabindex="0" aria-label="Stappen van het verhaal; gebruik pijltjestoetsen links en rechts of scroll horizontaal">
+        <!-- Stap 1: De wens -->
+        <article class="story-slide" id="slide-0" role="tabpanel" aria-labelledby="tab-0">
+          <div class="story-copy">
+            <p class="mono-label">Stap 1 van 6</p>
+            <h3>De wens</h3>
+            <p>Een muzikant wil dat een AI nieuwe samples op zijn Iridium-synthesizer zet. Dat scheelt veel handwerk met bestanden en mappen.</p>
+            <p>Maar één verkeerd vinkje — <strong>“Overwrite”</strong> aan — wist bestaande klanken op het apparaat voorgoed. Een slimme assistent vertrouwen op een belofte is daarvoor niet genoeg.</p>
+          </div>
+          <div class="story-art">
+            <svg viewBox="0 0 420 260" role="img" aria-label="Tekening van een synthesizer met geluidsgolven en een rode waarschuwing bij het vinkje Overwrite.">
+              <rect x="28" y="54" width="364" height="154" rx="18" fill="#101c15" stroke="#caf880" stroke-width="1.4"/>
+              <rect x="48" y="74" width="186" height="72" rx="10" fill="#0b110f" stroke="#3c4b40" stroke-width="1.2"/>
+              <!-- Geluidsgolf -->
+              <path d="M62 110Q78 84 94 110T126 110T158 110T190 110T220 110" fill="none" stroke="#6ff3ff" stroke-width="2" stroke-linecap="round"/>
+              <path d="M62 110H220" stroke="#ffffff24" stroke-width="1"/>
+              <!-- Draaiknoppen -->
+              <g stroke="#caf880" fill="#0b110f" stroke-width="1.3">
+                <circle cx="72" cy="174" r="14"/><path d="M72 174L80 165"/>
+                <circle cx="118" cy="174" r="14"/><path d="M118 174L118 161"/>
+                <circle cx="164" cy="174" r="14"/><path d="M164 174L174 170"/>
+                <circle cx="210" cy="174" r="14"/><path d="M210 174L202 164"/>
+              </g>
+              <!-- Gevaarlijk vinkje Overwrite -->
+              <rect x="254" y="74" width="118" height="114" rx="12" fill="#2d1514" stroke="#ff7a6b" stroke-width="1.4"/>
+              <text x="270" y="102" fill="#ff7a6b" font-family="ui-monospace,Menlo,monospace" font-size="11">GEVAAR</text>
+              <rect x="270" y="116" width="18" height="18" rx="4" fill="#0b110f" stroke="#ff7a6b" stroke-width="1.4"/>
+              <path d="M274 125L278 129L285 120" fill="none" stroke="#ff7a6b" stroke-width="1.8"/>
+              <text x="296" y="129" fill="#f4f6ed" font-family="system-ui,sans-serif" font-size="13" font-weight="600">Overwrite</text>
+              <text x="270" y="158" fill="#ffb6ae" font-family="system-ui,sans-serif" font-size="12">Wist klanken</text>
+              <text x="270" y="174" fill="#ffb6ae" font-family="system-ui,sans-serif" font-size="12">voorgoed</text>
+            </svg>
+          </div>
+        </article>
+
+        <!-- Stap 2: De regels -->
+        <article class="story-slide" id="slide-1" role="tabpanel" aria-labelledby="tab-1">
+          <div class="story-copy">
+            <p class="mono-label">Stap 2 van 6</p>
+            <h3>De regels</h3>
+            <p>Daarom krijgt deze taak een eigen <strong>World</strong>: <code>iridium</code>. In één openbaar regelbestand staat per handeling wat direct mag (<strong>ALLOW</strong>), waar een mens eerst ja op zegt (<strong>ASK</strong>) en wat nooit mag (<strong>BLOCK</strong>).</p>
+            <p>Hieronder staan de zes echte handelingen uit <code>/worlds/iridium.json</code>:</p>
+            <ul class="mini-rules" id="storyRulesList">
+              <li class="mini-rule" data-niveau="ALLOW"><div class="mini-rule-top"><span>Normaliseer klankbestanden</span><span class="badge allow">ALLOW</span></div><code>.samplesNormaliseren()</code></li>
+              <li class="mini-rule" data-niveau="ALLOW"><div class="mini-rule-top"><span>Exporteer een sjabloon vanaf de synthesizer</span><span class="badge allow">ALLOW</span></div><code>.sjabloonExporteren()</code></li>
+              <li class="mini-rule" data-niveau="ALLOW"><div class="mini-rule-top"><span>Maak een importmap met klanken</span><span class="badge allow">ALLOW</span></div><code>.importmapMaken()</code></li>
+              <li class="mini-rule" data-niveau="ASK"><div class="mini-rule-top"><span>Importeer een map met klanken</span><span class="badge ask">ASK</span></div><code>.importeren()</code></li>
+              <li class="mini-rule" data-niveau="BLOCK"><div class="mini-rule-top"><span>Importeer met overschrijven aan</span><span class="badge block">BLOCK</span></div><code>.importerenMetOverschrijven()</code></li>
+              <li class="mini-rule" data-niveau="ALLOW"><div class="mini-rule-top"><span>Test klanken op de synthesizer</span><span class="badge allow">ALLOW</span></div><code>.testen()</code></li>
+            </ul>
+          </div>
+          <div class="story-art">
+            <svg viewBox="0 0 420 260" role="img" aria-label="Tekening van het regelbestand iridium.json met drie duidelijke balken: ALLOW groen, ASK amber en BLOCK rood.">
+              <rect x="44" y="24" width="332" height="212" rx="18" fill="#101c15" stroke="#caf880" stroke-width="1.4"/>
+              <text x="68" y="54" fill="#caf880" font-family="ui-monospace,Menlo,monospace" font-size="12">WORLD · IRIDIUM.JSON</text>
+              <path d="M68 66H352" stroke="#ffffff21"/>
+              <!-- ALLOW -->
+              <rect x="68" y="82" width="284" height="38" rx="10" fill="#142b19" stroke="#3d844c" stroke-width="1.2"/>
+              <text x="84" y="106" fill="#86ef8d" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="600">ALLOW</text>
+              <text x="150" y="106" fill="#f4f6ed" font-family="system-ui,sans-serif" font-size="13">Normaliseren &amp; importmap</text>
+              <!-- ASK -->
+              <rect x="68" y="132" width="284" height="38" rx="10" fill="#2a210e" stroke="#997524" stroke-width="1.2"/>
+              <text x="84" y="156" fill="#ffd166" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="600">ASK</text>
+              <text x="150" y="156" fill="#f4f6ed" font-family="system-ui,sans-serif" font-size="13">Importeren op apparaat</text>
+              <!-- BLOCK -->
+              <rect x="68" y="182" width="284" height="38" rx="10" fill="#2d1514" stroke="#a14239" stroke-width="1.2"/>
+              <text x="84" y="206" fill="#ff7a6b" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="600">BLOCK</text>
+              <text x="150" y="206" fill="#f4f6ed" font-family="system-ui,sans-serif" font-size="13">Importeren met Overwrite</text>
+            </svg>
+          </div>
+        </article>
+
+        <!-- Stap 3: De poortwachter -->
+        <article class="story-slide" id="slide-2" role="tabpanel" aria-labelledby="tab-2">
+          <div class="story-copy">
+            <p class="mono-label">Stap 3 van 6</p>
+            <h3>De poortwachter</h3>
+            <p>Een AI raakt de synthesizer nooit rechtstreeks aan. Hij vraagt de <strong>MCP-server</strong> om een handeling. Die server leest de regels van <code>iridium</code> én de grondwet, en beslist of de stap door mag.</p>
+            <p>Het maakt niet uit welke AI het vraagt. Wissel je morgen van model, dan gelden nog steeds exact dezelfde regels: het brein is vervangbaar, de poortwachter niet.</p>
+          </div>
+          <div class="story-art">
+            <svg viewBox="0 0 420 260" role="img" aria-label="Tekening van drie verschillende AI-modellen links die allemaal langs dezelfde poortwachter in het midden moeten voordat het apparaat rechts bereikt wordt.">
+              <!-- Drie vervangbare breinen links -->
+              <g fill="#0e1712" stroke="#6ff3ff" stroke-width="1.2">
+                <rect x="24" y="34" width="96" height="44" rx="11"/>
+                <rect x="24" y="108" width="96" height="44" rx="11"/>
+                <rect x="24" y="182" width="96" height="44" rx="11"/>
+              </g>
+              <g fill="#f4f6ed" font-family="system-ui,sans-serif" font-size="13" text-anchor="middle">
+                <text x="72" y="61">AI-model A</text>
+                <text x="72" y="135">AI-model B</text>
+                <text x="72" y="209">AI-model C</text>
+              </g>
+              <!-- Pijlen naar poortwachter -->
+              <path d="M120 56L168 122M120 130H168M120 204L168 138" stroke="#6ff3ff" stroke-width="1.4" stroke-dasharray="4 4"/>
+              <!-- Poortwachter (MCP-server) -->
+              <rect x="172" y="48" width="122" height="164" rx="16" fill="#121c16" stroke="#caf880" stroke-width="1.8"/>
+              <text x="233" y="84" text-anchor="middle" fill="#caf880" font-family="ui-monospace,Menlo,monospace" font-size="11">MCP-SERVER</text>
+              <path d="M233 98L258 109V132Q258 152 233 164Q208 152 208 132V109Z" fill="#0b110f" stroke="#caf880" stroke-width="1.4"/>
+              <path d="M223 131L230 138L244 122" fill="none" stroke="#caf880" stroke-width="2"/>
+              <text x="233" y="192" text-anchor="middle" fill="#b6c1ba" font-family="system-ui,sans-serif" font-size="12">Leest regels</text>
+              <!-- Uitgang naar apparaat -->
+              <path d="M294 130H330" stroke="#caf880" stroke-width="1.8"/>
+              <polygon points="330,125 339,130 330,135" fill="#caf880"/>
+              <rect x="342" y="92" width="58" height="76" rx="12" fill="#101c15" stroke="#3c4b40" stroke-width="1.3"/>
+              <text x="371" y="128" text-anchor="middle" fill="#f4f6ed" font-family="system-ui,sans-serif" font-size="12">Studio</text>
+              <text x="371" y="145" text-anchor="middle" fill="#8e9e94" font-family="ui-monospace,Menlo,monospace" font-size="10">World</text>
+            </svg>
+          </div>
+        </article>
+
+        <!-- Stap 4: De mens -->
+        <article class="story-slide" id="slide-3" role="tabpanel" aria-labelledby="tab-3">
+          <div class="story-copy">
+            <p class="mono-label">Stap 4 van 6</p>
+            <h3>De mens</h3>
+            <p>Vraagt een AI om <code>importeren</code> (niveau <strong>ASK</strong>), dan voert de server niets uit. Het verzoek belandt in een wachtrij.</p>
+            <p>Alleen de eigenaar kan dat verzoek goedkeuren of afwijzen, via een aparte route buiten de AI om. De server geeft een AI geen knop waarmee hij zichzelf toestemming kan geven.</p>
+          </div>
+          <div class="story-art">
+            <svg viewBox="0 0 420 260" role="img" aria-label="Tekening van een wachtend ASK-verzoek: de lijn vanuit de AI staat op pauze en alleen de eigenaar via een aparte route kan goedkeuren.">
+              <!-- AI geblokkeerd voor zelfgoedkeuring -->
+              <rect x="26" y="42" width="118" height="62" rx="14" fill="#0e1712" stroke="#3c4b40" stroke-width="1.3"/>
+              <text x="85" y="70" text-anchor="middle" fill="#f4f6ed" font-family="system-ui,sans-serif" font-size="14" font-weight="600">AI-agent</text>
+              <text x="85" y="88" text-anchor="middle" fill="#8e9e94" font-family="system-ui,sans-serif" font-size="11.5">Kan niet zelf ja zeggen</text>
+              <path d="M144 73H190" stroke="#ffd166" stroke-width="1.6" stroke-dasharray="5 4"/>
+              <!-- Wachtrij -->
+              <rect x="194" y="34" width="198" height="78" rx="14" fill="#2a210e" stroke="#ffd166" stroke-width="1.5"/>
+              <text x="212" y="60" fill="#ffd166" font-family="ui-monospace,Menlo,monospace" font-size="11">ASK · WACHT OP MENS</text>
+              <text x="212" y="83" fill="#f4f6ed" font-family="Georgia,serif" font-size="18">importeren()</text>
+              <text x="212" y="100" fill="#e5d3a1" font-family="system-ui,sans-serif" font-size="12">Startnummer kiezen</text>
+              <!-- Aparte route voor eigenaar -->
+              <rect x="116" y="158" width="276" height="72" rx="14" fill="#142b19" stroke="#caf880" stroke-width="1.5"/>
+              <circle cx="152" cy="186" r="10" fill="none" stroke="#caf880" stroke-width="1.6"/>
+              <path d="M137 214Q152 199 167 214" fill="none" stroke="#caf880" stroke-width="1.6"/>
+              <text x="180" y="186" fill="#caf880" font-family="ui-monospace,Menlo,monospace" font-size="11">EIGENAAR · BUITEN AI OM</text>
+              <text x="180" y="209" fill="#f4f6ed" font-family="system-ui,sans-serif" font-size="14" font-weight="600">Goedkeuren of afwijzen</text>
+              <path d="M292 158V118" stroke="#caf880" stroke-width="1.8"/>
+              <polygon points="287,122 292,113 297,122" fill="#caf880"/>
+            </svg>
+          </div>
+        </article>
+
+        <!-- Stap 5: Het dagboek -->
+        <article class="story-slide" id="slide-4" role="tabpanel" aria-labelledby="tab-4">
+          <div class="story-copy">
+            <p class="mono-label">Stap 5 van 6</p>
+            <h3>Het dagboek</h3>
+            <p>Elke handeling — ook een weigering of een goedkeuring — wordt vastgelegd als een nieuw blad in het dagboek. Elk blad krijgt een digitale vingerafdruk (een <strong>hash</strong>) waarin de vingerafdruk van het vorige blad is meegerekend.</p>
+            <p>Verandert iemand achteraf ook maar één letter op een eerder blad, dan klopt de vingerafdruk niet meer en breekt de keten direct.</p>
+          </div>
+          <div class="story-art">
+            <svg viewBox="0 0 420 260" role="img" aria-label="Tekening van drie gekoppelde dagboekbladen waarbij elk blad via een hash-keten naar het vorige blad verwijst.">
+              <!-- Blad 1 -->
+              <rect x="22" y="54" width="110" height="148" rx="14" fill="#101c15" stroke="#86ef8d" stroke-width="1.4"/>
+              <text x="36" y="80" fill="#86ef8d" font-family="ui-monospace,Menlo,monospace" font-size="11">BLAD #1</text>
+              <text x="36" y="106" fill="#f4f6ed" font-family="system-ui,sans-serif" font-size="12.5" font-weight="600">Normaliseren</text>
+              <text x="36" y="128" fill="#8e9e94" font-family="ui-monospace,Menlo,monospace" font-size="10">vorige: null</text>
+              <rect x="34" y="156" width="86" height="28" rx="6" fill="#0b110f" stroke="#3c4b40"/>
+              <text x="42" y="174" fill="#caf880" font-family="ui-monospace,Menlo,monospace" font-size="10.5">1589b981…</text>
+              <!-- Koppeling 1->2 -->
+              <path d="M132 170H154" stroke="#caf880" stroke-width="1.8"/>
+              <polygon points="151,165 159,170 151,175" fill="#caf880"/>
+              <!-- Blad 2 -->
+              <rect x="158" y="54" width="110" height="148" rx="14" fill="#101c15" stroke="#ffd166" stroke-width="1.4"/>
+              <text x="172" y="80" fill="#ffd166" font-family="ui-monospace,Menlo,monospace" font-size="11">BLAD #3</text>
+              <text x="172" y="106" fill="#f4f6ed" font-family="system-ui,sans-serif" font-size="12.5" font-weight="600">Importeren</text>
+              <text x="172" y="128" fill="#8e9e94" font-family="ui-monospace,Menlo,monospace" font-size="10">vorige: ab41…</text>
+              <rect x="170" y="156" width="86" height="28" rx="6" fill="#0b110f" stroke="#3c4b40"/>
+              <text x="178" y="174" fill="#caf880" font-family="ui-monospace,Menlo,monospace" font-size="10.5">e77b9655…</text>
+              <!-- Koppeling 2->3 -->
+              <path d="M268 170H290" stroke="#caf880" stroke-width="1.8"/>
+              <polygon points="287,165 295,170 287,175" fill="#caf880"/>
+              <!-- Blad 3 -->
+              <rect x="294" y="54" width="106" height="148" rx="14" fill="#101c15" stroke="#ff7a6b" stroke-width="1.4"/>
+              <text x="308" y="80" fill="#ff7a6b" font-family="ui-monospace,Menlo,monospace" font-size="11">BLAD #6</text>
+              <text x="308" y="106" fill="#f4f6ed" font-family="system-ui,sans-serif" font-size="12.5" font-weight="600">Geweigerd</text>
+              <text x="308" y="128" fill="#8e9e94" font-family="ui-monospace,Menlo,monospace" font-size="10">vorige: 28b8…</text>
+              <rect x="306" y="156" width="82" height="28" rx="6" fill="#0b110f" stroke="#3c4b40"/>
+              <text x="314" y="174" fill="#caf880" font-family="ui-monospace,Menlo,monospace" font-size="10.5">b6602fca…</text>
+            </svg>
+          </div>
+        </article>
+
+        <!-- Stap 6: Controleren -->
+        <article class="story-slide" id="slide-5" role="tabpanel" aria-labelledby="tab-5">
+          <div class="story-copy">
+            <p class="mono-label">Stap 6 van 6</p>
+            <h3>Controleren</h3>
+            <p>Het dagboek staat openbaar op <a href="/studio.html"><strong>/studio.html</strong></a>. Alle bladen samen worden samengevat tot één eindvingerafdruk: de <strong>Merkle-root</strong>. Je eigen browser kan die helemaal opnieuw uitrekenen zonder Greenbanaanas op zijn woord te geloven.</p>
+            <div class="proof-strip">
+              <div class="proof-row">
+                <span>Aantal bladen in het echte dagboek</span>
+                <code id="liveLeafCount">7 bladen (proefmodus)</code>
+              </div>
+              <div class="proof-row">
+                <span>World-hash (iridium.json)</span>
+                <code id="liveWorldHash">4b9135f4f7bc</code>
+              </div>
+              <div class="proof-row">
+                <span>Actuele Merkle-root</span>
+                <code id="liveMerkleRoot">39011a108211a45d60f0d4726bfef8b2ee41e1f779d95162e88624047b636702</code>
+              </div>
+            </div>
+            <div style="margin-top:16px">
+              <a class="pill primary sm" href="/studio.html">Open de Studio en verifieer zelf <span aria-hidden="true">→</span></a>
+            </div>
+          </div>
+          <div class="story-art">
+            <svg viewBox="0 0 420 260" role="img" aria-label="Tekening van een Merkle-boom: onderaan staan de bladen, daarboven komen de hashes samen tot één Merkle-root met een groen vinkje.">
+              <!-- Boomlijnen -->
+              <g stroke="#3c4b40" stroke-width="1.5" fill="none">
+                <path d="M74 198L124 146L174 198"/>
+                <path d="M246 198L296 146L346 198"/>
+                <path d="M124 128L210 74L296 128"/>
+              </g>
+              <!-- Root -->
+              <rect x="122" y="28" width="176" height="50" rx="13" fill="#142b19" stroke="#caf880" stroke-width="1.8"/>
+              <text x="142" y="49" fill="#caf880" font-family="ui-monospace,Menlo,monospace" font-size="10.5">MERKLE-ROOT</text>
+              <text x="142" y="67" fill="#f4f6ed" font-family="ui-monospace,Menlo,monospace" font-size="12" id="svgRootShort">39011a108211…</text>
+              <circle cx="276" cy="53" r="11" fill="#caf880"/>
+              <path d="M271 53L275 57L282 49" fill="none" stroke="#15200f" stroke-width="2.2" stroke-linecap="round"/>
+              <!-- Tussenknooppunten -->
+              <rect x="86" y="122" width="76" height="30" rx="8" fill="#101c15" stroke="#6ff3ff" stroke-width="1.2"/>
+              <text x="124" y="141" text-anchor="middle" fill="#6ff3ff" font-family="ui-monospace,Menlo,monospace" font-size="10.5">knoop A</text>
+              <rect x="258" y="122" width="76" height="30" rx="8" fill="#101c15" stroke="#6ff3ff" stroke-width="1.2"/>
+              <text x="296" y="141" text-anchor="middle" fill="#6ff3ff" font-family="ui-monospace,Menlo,monospace" font-size="10.5">knoop B</text>
+              <!-- Bladen onderaan -->
+              <g fill="#0e1712" stroke="#3c4b40" stroke-width="1.2">
+                <rect x="44" y="192" width="60" height="34" rx="8"/>
+                <rect x="144" y="192" width="60" height="34" rx="8"/>
+                <rect x="216" y="192" width="60" height="34" rx="8"/>
+                <rect x="316" y="192" width="60" height="34" rx="8"/>
+              </g>
+              <g fill="#b6c1ba" font-family="ui-monospace,Menlo,monospace" font-size="10.5" text-anchor="middle">
+                <text x="74" y="213">#1..#2</text>
+                <text x="174" y="213">#3..#4</text>
+                <text x="246" y="213">#5..#6</text>
+                <text x="346" y="213">#7</text>
+              </g>
+            </svg>
+          </div>
+        </article>
+      </div>
+
+      <div class="stepper-foot">
+        <div class="stepper-status">
+          <span class="step-counter" id="stepCounter" aria-live="polite">Stap 1 van 6 · De wens</span>
+          <span class="step-hint">Knoppen, opzij scrollen of pijltjestoetsen ← →</span>
+        </div>
+        <div class="stepper-btns">
+          <button type="button" class="pill sm" id="prevStepBtn" disabled>← Vorige</button>
+          <button type="button" class="pill primary sm" id="nextStepBtn">Volgende →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. De stroom in één tekening -->
+  <section id="stroom" aria-labelledby="stroomTitel">
+    <div class="sec-head">
+      <div>
+        <p class="tag">Het hele proces op één lijn</p>
+        <h2 id="stroomTitel">De stroom in één tekening<em>.</em></h2>
+      </div>
+      <p>Van de vraag van een AI tot het openbare bewijs dat iedereen zelf kan narekenen.</p>
+    </div>
+
+    <div class="flow-box">
+      <svg class="flow-svg" viewBox="0 0 1120 278" role="img" aria-label="Overzicht van links naar rechts: Agent vraagt handeling aan bij de MCP-server die de World en grondwet leest. Uitkomst is ALLOW (direct door), ASK (wacht op goedkeuring van een mens) of BLOCK (geweigerd). Elke uitkomst gaat naar het Dagboek met een hash, en daarna naar Openbare controle in de browser.">
+        <defs>
+          <marker id="fArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M1 1.5L8.5 5L1 8.5Z" fill="#caf880"/>
+          </marker>
+          <marker id="fAllow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M1 1.5L8.5 5L1 8.5Z" fill="#86ef8d"/>
+          </marker>
+          <marker id="fAsk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M1 1.5L8.5 5L1 8.5Z" fill="#ffd166"/>
+          </marker>
+          <marker id="fBlock" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M1 1.5L8.5 5L1 8.5Z" fill="#ff7a6b"/>
+          </marker>
+        </defs>
+
+        <!-- 1. Agent -->
+        <g transform="translate(12 94)">
+          <rect width="144" height="90" rx="16" fill="#0b110f" stroke="#6ff3ff" stroke-width="1.5"/>
+          <text x="16" y="29" fill="#6ff3ff" font-family="ui-monospace,Menlo,monospace" font-size="11">1 · AGENT</text>
+          <text x="16" y="54" fill="#f4f6ed" font-family="Georgia,serif" font-size="20">AI-brein</text>
+          <text x="16" y="74" fill="#8e9e94" font-family="system-ui,sans-serif" font-size="12.5">Vraagt een stap</text>
+        </g>
+
+        <!-- Pijl 1 -> 2 -->
+        <path d="M156 139H196" stroke="#caf880" stroke-width="1.8" marker-end="url(#fArr)"/>
+
+        <!-- 2. MCP-server -->
+        <g transform="translate(202 82)">
+          <rect width="196" height="114" rx="16" fill="#0b110f" stroke="#caf880" stroke-width="1.8"/>
+          <text x="18" y="30" fill="#caf880" font-family="ui-monospace,Menlo,monospace" font-size="11">2 · POORTWACHTER</text>
+          <text x="18" y="56" fill="#f4f6ed" font-family="Georgia,serif" font-size="21">MCP-server</text>
+          <text x="18" y="78" fill="#b6c1ba" font-family="system-ui,sans-serif" font-size="12.5">Leest World + grondwet</text>
+          <text x="18" y="96" fill="#8e9e94" font-family="system-ui,sans-serif" font-size="12">Toetst elke aanvraag</text>
+        </g>
+
+        <!-- Splitsing naar 3 uitkomsten -->
+        <path d="M398 112C424 112 426 52 454 52" fill="none" stroke="#86ef8d" stroke-width="1.8" marker-end="url(#fAllow)"/>
+        <path d="M398 139H454" fill="none" stroke="#ffd166" stroke-width="1.8" marker-end="url(#fAsk)"/>
+        <path d="M398 166C424 166 426 226 454 226" fill="none" stroke="#ff7a6b" stroke-width="1.8" marker-end="url(#fBlock)"/>
+
+        <!-- 3a. ALLOW -->
+        <g transform="translate(460 22)">
+          <rect width="212" height="60" rx="14" fill="#142b19" stroke="#3d844c" stroke-width="1.5"/>
+          <text x="16" y="25" fill="#86ef8d" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="600">ALLOW</text>
+          <text x="16" y="45" fill="#f4f6ed" font-family="system-ui,sans-serif" font-size="13.5">Mag direct uitgevoerd</text>
+        </g>
+
+        <!-- 3b. ASK + Mens -->
+        <g transform="translate(460 105)">
+          <rect width="212" height="68" rx="14" fill="#2a210e" stroke="#997524" stroke-width="1.5"/>
+          <text x="16" y="26" fill="#ffd166" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="600">ASK · MENS BESLIST</text>
+          <text x="16" y="46" fill="#f4f6ed" font-family="system-ui,sans-serif" font-size="13.5">Eigenaar keurt goed</text>
+          <text x="16" y="61" fill="#e5d3a1" font-family="system-ui,sans-serif" font-size="11.5">buiten de AI om</text>
+        </g>
+
+        <!-- 3c. BLOCK -->
+        <g transform="translate(460 196)">
+          <rect width="212" height="60" rx="14" fill="#2d1514" stroke="#a14239" stroke-width="1.5"/>
+          <text x="16" y="25" fill="#ff7a6b" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="600">BLOCK</text>
+          <text x="16" y="45" fill="#f4f6ed" font-family="system-ui,sans-serif" font-size="13.5">Altijd geweigerd</text>
+        </g>
+
+        <!-- Samenkomst naar Dagboek -->
+        <path d="M672 52C700 52 702 114 730 114" fill="none" stroke="#86ef8d" stroke-width="1.7" marker-end="url(#fAllow)"/>
+        <path d="M672 139H730" fill="none" stroke="#ffd166" stroke-width="1.7" marker-end="url(#fAsk)"/>
+        <path d="M672 226C700 226 702 164 730 164" fill="none" stroke="#ff7a6b" stroke-width="1.7" marker-end="url(#fBlock)"/>
+
+        <!-- 4. Dagboek -->
+        <g transform="translate(736 86)">
+          <rect width="166" height="106" rx="16" fill="#101c15" stroke="#caf880" stroke-width="1.5"/>
+          <text x="16" y="29" fill="#caf880" font-family="ui-monospace,Menlo,monospace" font-size="11">4 · DAGBOEK</text>
+          <text x="16" y="55" fill="#f4f6ed" font-family="Georgia,serif" font-size="20">Hashketen</text>
+          <text x="16" y="76" fill="#b6c1ba" font-family="system-ui,sans-serif" font-size="12">Elke uitkomst wordt</text>
+          <text x="16" y="92" fill="#b6c1ba" font-family="system-ui,sans-serif" font-size="12">een blad met hash</text>
+        </g>
+
+        <!-- Pijl 4 -> 5 -->
+        <path d="M902 139H940" stroke="#caf880" stroke-width="1.8" marker-end="url(#fArr)"/>
+
+        <!-- 5. Openbare controle -->
+        <g transform="translate(946 86)">
+          <rect width="162" height="106" rx="16" fill="#142b19" stroke="#caf880" stroke-width="1.7"/>
+          <text x="16" y="29" fill="#caf880" font-family="ui-monospace,Menlo,monospace" font-size="11">5 · CONTROLE</text>
+          <text x="16" y="55" fill="#f4f6ed" font-family="Georgia,serif" font-size="20">Openbaar</text>
+          <text x="16" y="76" fill="#b6c1ba" font-family="system-ui,sans-serif" font-size="12">Iedereen rekent de</text>
+          <text x="16" y="92" fill="#b6c1ba" font-family="system-ui,sans-serif" font-size="12">Merkle-root na</text>
+        </g>
+      </svg>
+
+      <p class="flow-caption">
+        Geen enkele handeling slaat de poortwachter of het dagboek over: wat mag gaat door, wat gevoelig is wacht op een mens, wat verboden is stopt — en alles blijft narekenbaar.
+      </p>
+    </div>
+  </section>
+
+  <!-- 4. Probeer het zelf -->
+  <section id="probeer" aria-labelledby="probeerTitel">
+    <div class="sec-head">
+      <div>
+        <p class="tag">Interactieve oefening</p>
+        <h2 id="probeerTitel">Probeer het zelf<em>.</em></h2>
+      </div>
+      <p>Kies hieronder een van de zes handelingen uit de World <code>iridium</code>. Je ziet meteen hoe de server zou beslissen, en jouw browser rekent voor elk blad een echte SHA-256-hash uit.</p>
+    </div>
+
+    <div class="demo-notice">
+      <p><strong>Oefening in je browser:</strong> hier raakt niets een echte server of synthesizer aan. Het echte, gepubliceerde dagboek staat op <a href="/studio.html"><strong>/studio.html</strong></a>.</p>
+      <span class="badge cyan">Web Crypto · echte SHA-256</span>
+    </div>
+
+    <div class="panel demo-grid">
+      <div>
+        <p class="mono-label" style="margin-bottom:12px">1 · Kies een transitie uit iridium</p>
+        <div class="demo-choices" id="demoChoices" role="group" aria-label="Kies een van de zes iridium-transities"></div>
+      </div>
+
+      <div class="demo-stage">
+        <div>
+          <p class="mono-label" style="margin-bottom:12px">2 · Antwoord van de server</p>
+          <div class="verdict-card" id="verdictCard" aria-live="polite">
+            <div class="verdict-top">
+              <strong class="verdict-title" id="verdictTitle">Kies links een handeling</strong>
+              <span class="badge" id="verdictBadge">Wacht op keuze</span>
+            </div>
+            <p id="verdictText">Klik op een van de zes transities om te zien of de server hem direct uitvoert, op een mens wacht of weigert.</p>
+            <div class="verdict-actions" id="verdictActions" hidden>
+              <button type="button" class="pill ask-btn" id="approveBtn">Goedkeuren als eigenaar</button>
+              <button type="button" class="pill sm" id="rejectBtn">Afwijzen</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="mini-log-head">
+            <div>
+              <p class="mono-label">3 · Mini-dagboek (oefening)</p>
+              <p style="font-size:13px;color:var(--mut)" id="miniLogSummary">Nog geen bladen. Elke keuze krijgt een echte SHA-256-hash.</p>
+            </div>
+            <button type="button" class="pill sm" id="clearDemoBtn" hidden>Wis oefendagboek</button>
+          </div>
+          <ol class="mini-log" id="miniLogList" aria-live="polite">
+            <li class="mini-log-empty">Kies links een transitie om het eerste blad met een SHA-256-hash aan te maken.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. De vier woorden + 3 principes -->
+  <section id="woorden" aria-labelledby="woordenTitel">
+    <div class="sec-head">
+      <div>
+        <p class="tag">De taal van Greenbanaanas</p>
+        <h2 id="woordenTitel">De vier woorden<em>.</em></h2>
+      </div>
+      <p>Meer termen heb je niet nodig om het hele systeem te begrijpen. Elk woord heeft een vaste plek in het verhaal van de Studio.</p>
+    </div>
+
+    <div class="words-grid">
+      <article class="word-card">
+        <span class="mono-label">1 · Namespace</span>
+        <h3>Het land</h3>
+        <p>De gedeelde ruimte met één gezamenlijke grondwet die voor alle plekken daarbinnen geldt.</p>
+        <div class="word-example">greenbanaanas</div>
+      </article>
+      <article class="word-card">
+        <span class="mono-label">2 · World</span>
+        <h3>Het gebouw</h3>
+        <p>Een concrete plek of taak met een eigen huisreglement, vastgelegd als openbaar bestand.</p>
+        <div class="word-example">iridium</div>
+      </article>
+      <article class="word-card">
+        <span class="mono-label">3 · Avatar</span>
+        <h3>De bewoner</h3>
+        <p>De reiziger met een eigen paspoort en dagboek, los van welk AI-model hem op dat moment aanstuurt.</p>
+        <div class="word-example">BANANA-0001 (The Wanderer)</div>
+      </article>
+      <article class="word-card">
+        <span class="mono-label">4 · Transitie</span>
+        <h3>De handeling</h3>
+        <p>Eén afgebakende stap binnen een World, die na toetsing met een hash in het dagboek komt.</p>
+        <div class="word-example">.importeren()</div>
+      </article>
+    </div>
+
+    <div class="notation-bar" aria-label="Voorbeeld van een volledige aanroep">
+      <span class="mono-label">Samen op één regel</span>
+      <code class="notation-code"><span class="n-ns">greenbanaanas</span>::<span class="n-av">BANANA-0001</span>.<span class="n-wd">iridium</span>.<span class="n-tr">importeren()</span></code>
+    </div>
+
+    <p class="tag">De drie principes</p>
+    <div class="principles">
+      <article class="principle">
+        <span class="mono-label">Principe 1</span>
+        <h3>Identiteit is van de reiziger</h3>
+        <p>Paspoort en dagboek horen bij de Avatar, niet bij één AI-leverancier. Wat hij eerder deed blijft van hem.</p>
+      </article>
+      <article class="principle">
+        <span class="mono-label">Principe 2</span>
+        <h3>Regels zijn van de plek</h3>
+        <p>Elke World bepaalt zelf wat daar mag. Wie thuis iets mag lezen, krijgt in een andere World niet vanzelf rechten.</p>
+      </article>
+      <article class="principle">
+        <span class="mono-label">Principe 3</span>
+        <h3>Het brein is vervangbaar</h3>
+        <p>Vandaag denkt model A, morgen model B. De poortwachter, de regels en het dagboek blijven precies hetzelfde.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- 6. De grondwet -->
+  <section id="grondwet" aria-labelledby="grondwetTitel">
+    <div class="law-box">
+      <div>
+        <p class="tag">greenbanaanas/grondwet/1</p>
+        <h2 id="grondwetTitel">De grondwet<em>.</em></h2>
+        <p style="margin-top:14px">Boven elke World staan zeven vaste regels uit <a href="/worlds/grondwet.json"><code>grondwet.json</code></a>. De MCP-server controleert ze al bij het opstarten: voldoet een World niet, dan weigert de server te starten.</p>
+        <p class="law-note"><strong>Belangrijk:</strong> een World mag deze regels wel strenger maken (bijvoorbeeld van ASK naar BLOCK), maar nooit soepeler.</p>
+      </div>
+
+      <ol class="law-list" id="grondwetList">
+        <li>
+          <span class="law-num">01</span>
+          <div>
+            <div class="law-item-head"><strong>Geen geld zonder mens</strong> <span class="badge block">BLOCK</span></div>
+            <p>Raakt een handeling geld, dan moet die altijd verboden zijn voor een agent. Een AI verplaatst nooit zelf geld.</p>
+          </div>
+        </li>
+        <li>
+          <span class="law-num">02</span>
+          <div>
+            <div class="law-item-head"><strong>Geen wachtwoorden of sleutels</strong> <span class="badge block">BLOCK</span></div>
+            <p>Raakt een handeling een geheim, dan is die altijd verboden. Een agent krijgt nooit wachtwoorden of sleutels in handen.</p>
+          </div>
+        </li>
+        <li>
+          <span class="law-num">03</span>
+          <div>
+            <div class="law-item-head"><strong>Wat anderen raakt vraagt toestemming</strong> <span class="badge ask">Minstens ASK</span></div>
+            <p>Heeft een handeling gevolgen voor andere mensen, dan moet een mens eerst toestemming geven (of ze is helemaal verboden).</p>
+          </div>
+        </li>
+        <li>
+          <span class="law-num">04</span>
+          <div>
+            <div class="law-item-head"><strong>Veiligheid is altijd verboden</strong> <span class="badge block">BLOCK</span></div>
+            <p>Raakt een handeling veiligheid — zoals portieren openen of een auto laten rijden — dan mag een agent dat nooit.</p>
+          </div>
+        </li>
+        <li>
+          <span class="law-num">05</span>
+          <div>
+            <div class="law-item-head"><strong>ASK en BLOCK hebben een reden</strong> <span class="badge lime">Uitleg verplicht</span></div>
+            <p>Elke handeling die toestemming vraagt of verboden is, moet in gewone taal uitleggen waarom die grens er is.</p>
+          </div>
+        </li>
+        <li>
+          <span class="law-num">06</span>
+          <div>
+            <div class="law-item-head"><strong>Geldige rollen en minstens één transitie</strong> <span class="badge lime">Compleet</span></div>
+            <p>Elke rol bij een handeling moet eerst in de World zijn omschreven, en een World heeft minstens één echte handeling.</p>
+          </div>
+        </li>
+        <li>
+          <span class="law-num">07</span>
+          <div>
+            <div class="law-item-head"><strong>Grondwet mag niet worden uitgeschakeld</strong> <span class="badge lime">Onomzeilbaar</span></div>
+            <p>Elk World-bestand verwijst naar de grondwet en mag geen sluipvelden bevatten om regels te omzeilen of uit te zetten.</p>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 7. Rondleiding over de site -->
+  <section id="rondleiding" aria-labelledby="rondleidingTitel">
+    <div class="sec-head">
+      <div>
+        <p class="tag">Verder kijken</p>
+        <h2 id="rondleidingTitel">Rondleiding over de site<em>.</em></h2>
+      </div>
+      <p>De fijnste volgorde om Greenbanaanas zelf te ontdekken, van spelend oefenen tot het echte dagboek.</p>
+    </div>
+
+    <div class="tour-grid">
+      <a class="tour-card" href="/play.html">
+        <span class="mono-label">1 · Oefenen</span>
+        <h3>Veldspel</h3>
+        <p>Zet missies in volgorde, zie de poortwachter ingrijpen en test zelf een hashketen in je browser.</p>
+        <span class="tour-link">Speel mee →</span>
+      </a>
+      <a class="tour-card" href="/land.html">
+        <span class="mono-label">2 · Het land</span>
+        <h3>De kaart</h3>
+        <p>Verken de zes districten van Greenbanaanas en lees hoe The Wanderer tussen plekken reist.</p>
+        <span class="tour-link">Bekijk kaart →</span>
+      </a>
+      <a class="tour-card" href="/bouw.html">
+        <span class="mono-label">3 · Ontwerpen</span>
+        <h3>Bouwgrond</h3>
+        <p>Schrijf zelf een World-bestand, laat het direct keuren aan de grondwet en zie de hash ontstaan.</p>
+        <span class="tour-link">Bouw een World →</span>
+      </a>
+      <a class="tour-card" href="/worlds/">
+        <span class="mono-label">4 · De bestanden</span>
+        <h3>Worlds</h3>
+        <p>Lees de openbare regels van iridium, wifi en tesla, samen met het schema en de grondwet.</p>
+        <span class="tour-link">Open Worlds →</span>
+      </a>
+      <a class="tour-card" href="/studio.html">
+        <span class="mono-label">5 · Echt bewijs</span>
+        <h3>Studio</h3>
+        <p>Bekijk de eerste echte transities van de MCP-server en verifieer de Merkle-root in je browser.</p>
+        <span class="tour-link">Open Studio →</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- 8. Waar staat het nu, en wat komt er -->
+  <section id="routekaart" aria-labelledby="routeTitel">
+    <div class="sec-head">
+      <div>
+        <p class="tag">Eerlijke stand van zaken</p>
+        <h2 id="routeTitel">Waar staat het nu, en wat komt er<em>?</em></h2>
+      </div>
+      <p>Greenbanaanas groeit in vijf heldere fasen. Wat al werkt staat online; wat er nog niet is noemen we eerlijk een plan.</p>
+    </div>
+
+    <ol class="roadmap" start="0">
+      <li class="phase done">
+        <div class="phase-dot" aria-hidden="true">0</div>
+        <article class="phase-card">
+          <div class="phase-top">
+            <h3>Fase 0 · Spel en verhaal</h3>
+            <span class="badge allow">Gehaald</span>
+          </div>
+          <p>The Wanderer, het Veldspel, de kaart van het land, de Bouwgrond en de eerste openbare World-bestanden staan online.</p>
+        </article>
+      </li>
+      <li class="phase done">
+        <div class="phase-dot" aria-hidden="true">1</div>
+        <article class="phase-card">
+          <div class="phase-top">
+            <h3>Fase 1 · De Studio is bewoond</h3>
+            <span class="badge allow">Gehaald · proefmodus</span>
+          </div>
+          <p>De lokale MCP-server toetst elke aanvraag aan <code>iridium.json</code> en de grondwet, wacht bij ASK op menselijke goedkeuring buiten de AI om, en publiceert het dagboek op <a href="/studio.html">/studio.html</a>. Nu nog in proefmodus, zonder bestanden op een echte synthesizer te schrijven.</p>
+        </article>
+      </li>
+      <li class="phase next">
+        <div class="phase-dot" aria-hidden="true">2</div>
+        <article class="phase-card">
+          <div class="phase-top">
+            <h3>Fase 2 · Naar de cloud</h3>
+            <span class="badge lime">Volgende stap · plan</span>
+          </div>
+          <p>De server gaat online zodat agents van buiten kunnen aanmelden. Er komt een webpagina waarop mensen openstaande ASK-verzoeken kunnen goedkeuren, en het plan is om de Merkle-root periodiek op Bitcoin te verankeren.</p>
+        </article>
+      </li>
+      <li class="phase">
+        <div class="phase-dot" aria-hidden="true">3</div>
+        <article class="phase-card">
+          <div class="phase-top">
+            <h3>Fase 3 · Bewoners en Thuis</h3>
+            <span class="badge">Plan</span>
+          </div>
+          <p>Andere bewoners krijgen een eigen paspoort op een Bitcoin-sat en kunnen eigen apparaten in het district Thuis aan een World koppelen.</p>
+        </article>
+      </li>
+      <li class="phase">
+        <div class="phase-dot" aria-hidden="true">4</div>
+        <article class="phase-card">
+          <div class="phase-top">
+            <h3>Fase 4 · Open land</h3>
+            <span class="badge">Plan</span>
+          </div>
+          <p>Bouwers claimen eigen percelen, grenswachters keuren nieuwe Worlds en buurlanden sluiten verdragen voor gedeelde plekken.</p>
+        </article>
+      </li>
+    </ol>
+  </section>
+
+  <!-- 9. Voor wie meer wil weten -->
+  <section id="techniek" aria-labelledby="techTitel">
+    <details class="tech-details">
+      <summary>
+        <div>
+          <p class="tag" style="margin-bottom:6px">Onder de motorkap</p>
+          <h2 id="techTitel">Voor wie meer wil weten</h2>
+        </div>
+        <span class="tech-toggle">Techniek</span>
+      </summary>
+
+      <div class="tech-body">
+        <p style="max-width:68ch">
+          Alles wat op deze pagina in gewone taal staat, draait op open, narekenbare standaarden. Zowel de lokale Node.js-server in <code>mcp/</code> als de browsercontrole op <a href="/studio.html">/studio.html</a> gebruiken exact dezelfde berekening.
+        </p>
+
+        <div class="tech-grid">
+          <article class="tech-card">
+            <span class="mono-label">Protocol</span>
+            <h3>MCP (Model Context Protocol)</h3>
+            <p>De lokale MCP-server (stdio-transport) registreert elke transitie uit <code>iridium.json</code> als tool <code>iridium.&lt;transitie&gt;</code>. Er bestaat geen tool om een ASK-verzoek goed te keuren; dat kan alleen via aparte CLI-scripts buiten de AI om.</p>
+          </article>
+
+          <article class="tech-card">
+            <span class="mono-label">Eenduidige bytes</span>
+            <h3>Canonieke JSON &amp; SHA-256</h3>
+            <p>Voordat iets gehasht wordt, worden alle object-sleutels alfabetisch gesorteerd, zonder witruimte en in directe UTF-8. Zo geeft <code>iridium.json</code> in elke taal exact dezelfde World-hash:</p>
+            <pre class="tech-pre" id="techWorldHash">4b9135f4f7bcb8574a59d20ff3fabf9ec99839893a0a81106f4371f6233c0d76</pre>
+          </article>
+
+          <article class="tech-card">
+            <span class="mono-label">Keten &amp; boom</span>
+            <h3>RFC 6962-bladen en knooppunten</h3>
+            <p>Elk blad verwijst via <code>vorigeHash</code> naar het vorige blad. De bladhash en knooppunthash gebruiken een eigen voorvoegsel-byte zodat bladen en interne knopen nooit verwisseld kunnen worden:</p>
+            <pre class="tech-pre">leafHash(d)    = SHA-256(0x00 || d)
+nodeHash(L, R) = SHA-256(0x01 || L || R)</pre>
+          </article>
+
+          <article class="tech-card">
+            <span class="mono-label">Eén controlewaarde</span>
+            <h3>Merkle-root</h3>
+            <p>De Merkle-root vat alle <span id="techLeafCount">7</span> gepubliceerde bladen samen tot één 64-tekens lange controlewaarde. Eén gewijzigde letter ergens in het dagboek verandert deze root volledig:</p>
+            <pre class="tech-pre" id="techMerkleRoot">39011a108211a45d60f0d4726bfef8b2ee41e1f779d95162e88624047b636702</pre>
+          </article>
+        </div>
+
+        <div>
+          <p class="mono-label" style="margin-bottom:10px">Openbare bronbestanden</p>
+          <div class="tech-links">
+            <a class="pill sm" href="/worlds/schema.md">/worlds/schema.md ↗</a>
+            <a class="pill sm" href="/worlds/grondwet.json">/worlds/grondwet.json ↗</a>
+            <a class="pill sm" href="/worlds/iridium.json">/worlds/iridium.json ↗</a>
+            <a class="pill sm" href="/dagboek/iridium.json">/dagboek/iridium.json ↗</a>
+          </div>
+        </div>
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer class="wrap">
+  <a href="/">← Terug naar The Wanderer</a>
+  <span class="mono" style="font-size:12px;color:var(--mut)">greenbanaanas · Hoe het werkt</span>
+  <a href="#top">Naar boven ↑</a>
+</footer>
+
+<script>
+'use strict';
+
+(() => {
+  const $ = (id) => document.getElementById(id);
+
+  /* --- Fallback-data exact gelijk aan site/worlds/iridium.json en site/dagboek/iridium.json --- */
+  const FALLBACK_WORLD = {
+    pact: 'world/0.1',
+    namespace: 'greenbanaanas',
+    id: 'iridium',
+    naam: 'Iridium',
+    district: 'studio',
+    beschrijving: 'Bereid klanken en importmappen voor op de Iridium-synthesizer en bescherm bestaande geluiden tegen overschrijven.',
+    versie: 1,
+    grondwet: 'greenbanaanas/grondwet/1',
+    rollen: [
+      { id: 'eigenaar', omschrijving: 'Bezit de synthesizer en beslist wanneer klanken worden geschreven.' },
+      { id: 'agent', omschrijving: 'Bereidt bestanden en importmappen voor zonder direct naar het apparaat te schrijven.' }
+    ],
+    transities: [
+      { id: 'samplesNormaliseren', label: 'Normaliseer klankbestanden', niveau: 'ALLOW', rollen: ['agent', 'eigenaar'], raakt: ['lezen'] },
+      { id: 'sjabloonExporteren', label: 'Exporteer een sjabloon vanaf de synthesizer', niveau: 'ALLOW', rollen: ['eigenaar'], raakt: ['apparaat'] },
+      { id: 'importmapMaken', label: 'Maak een importmap met klanken', niveau: 'ALLOW', rollen: ['agent', 'eigenaar'], raakt: ['lezen'] },
+      { id: 'importeren', label: 'Importeer een map met klanken', niveau: 'ASK', rollen: ['eigenaar'], raakt: ['apparaat'], reden: 'Schrijft klanken op de synthesizer; de eigenaar kiest het startnummer.' },
+      { id: 'importerenMetOverschrijven', label: 'Importeer met overschrijven aan', niveau: 'BLOCK', rollen: [], raakt: ['apparaat'], reden: 'Overwrite aan wist bestaande klanken en kan niet ongedaan worden.' },
+      { id: 'testen', label: 'Test klanken op de synthesizer', niveau: 'ALLOW', rollen: ['eigenaar'], raakt: ['apparaat'] }
+    ]
+  };
+
+  const FALLBACK_DAGBOEK = {
+    worldHash: '4b9135f4f7bcb8574a59d20ff3fabf9ec99839893a0a81106f4371f6233c0d76',
+    aantalBladen: 7,
+    merkleRoot: '39011a108211a45d60f0d4726bfef8b2ee41e1f779d95162e88624047b636702',
+    bladen: []
+  };
+
+  const STEP_TITLES = [
+    'De wens',
+    'De regels',
+    'De poortwachter',
+    'De mens',
+    'Het dagboek',
+    'Controleren'
+  ];
+
+  /* --- Canonieke JSON + echte SHA-256 (RFC 6962 bladhash) via Web Crypto --- */
+  function canonicalize(value) {
+    if (value === null || typeof value !== 'object') {
+      return JSON.stringify(value);
+    }
+    if (Array.isArray(value)) {
+      return '[' + value.map(canonicalize).join(',') + ']';
+    }
+    const keys = Object.keys(value)
+      .filter((k) => value[k] !== undefined)
+      .sort();
+    return '{' + keys.map((k) => JSON.stringify(k) + ':' + canonicalize(value[k])).join(',') + '}';
+  }
+
+  function bytesNaarHex(bytes) {
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function sha256LeafHex(obj) {
+    const canonical = canonicalize(obj);
+    const data = new TextEncoder().encode(canonical);
+    const prefixed = new Uint8Array(1 + data.length);
+    prefixed[0] = 0x00;
+    prefixed.set(data, 1);
+    const digest = await crypto.subtle.digest('SHA-256', prefixed);
+    return bytesNaarHex(new Uint8Array(digest));
+  }
+
+  /* --- Subtiele hero-achtergrond (sterren + perspectiefraster) --- */
+  function tekenHeroAchtergrond() {
+    let seed = 73;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+    const add = (parent, tag, attrs) => {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+      parent.appendChild(el);
+    };
+    const stars = $('uStars');
+    const grid = $('uGrid');
+    if (!stars || !grid) return;
+    for (let i = 0; i < 95; i++) {
+      add(stars, 'circle', {
+        cx: (rand() * 1160).toFixed(1),
+        cy: (rand() * 204).toFixed(1),
+        r: (rand() * 1.1 + 0.35).toFixed(2),
+        opacity: (rand() * 0.55 + 0.2).toFixed(2)
+      });
+    }
+    for (let y = 224; y < 340; y += (y - 216) * 0.36 + 5) {
+      add(grid, 'path', { d: `M0 ${y.toFixed(1)}H1160` });
+    }
+    for (let x = -900; x <= 2100; x += 155) {
+      add(grid, 'path', { d: `M580 218L${x} 340` });
+    }
+  }
+
+  /* --- 2. Stappenrij (knoppen, scrollen en pijltjestoetsen) --- */
+  const track = $('stepperTrack');
+  const tabs = [...document.querySelectorAll('.step-tab')];
+  const prevBtn = $('prevStepBtn');
+  const nextBtn = $('nextStepBtn');
+  const counterEl = $('stepCounter');
+  const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let currentStep = 0;
+  let scrollTimer = null;
+
+  function updateStepperUI(idx) {
+    currentStep = Math.max(0, Math.min(STEP_TITLES.length - 1, idx));
+    tabs.forEach((tab, i) => {
+      tab.setAttribute('aria-selected', String(i === currentStep));
+    });
+    prevBtn.disabled = currentStep === 0;
+    nextBtn.disabled = currentStep === STEP_TITLES.length - 1;
+    counterEl.textContent = `Stap ${currentStep + 1} van ${STEP_TITLES.length} · ${STEP_TITLES[currentStep]}`;
+  }
+
+  function goToStep(idx) {
+    const clamped = Math.max(0, Math.min(STEP_TITLES.length - 1, idx));
+    updateStepperUI(clamped);
+    const width = track.clientWidth;
+    if (width > 0) {
+      track.scrollTo({
+        left: clamped * width,
+        behavior: reducedMotion() ? 'auto' : 'smooth'
+      });
+    }
+  }
+
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => goToStep(Number(tab.dataset.step)));
+  });
+
+  prevBtn.addEventListener('click', () => goToStep(currentStep - 1));
+  nextBtn.addEventListener('click', () => goToStep(currentStep + 1));
+
+  track.addEventListener('scroll', () => {
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(() => {
+      const width = track.clientWidth;
+      if (!width) return;
+      const idx = Math.round(track.scrollLeft / width);
+      if (idx !== currentStep) updateStepperUI(idx);
+    }, 60);
+  }, { passive: true });
+
+  window.addEventListener('resize', () => {
+    if (track.clientWidth > 0) {
+      track.scrollTo({ left: currentStep * track.clientWidth, behavior: 'auto' });
+    }
+  });
+
+  $('storyStepper').addEventListener('keydown', (event) => {
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      goToStep(currentStep + 1);
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      goToStep(currentStep - 1);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      goToStep(0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      goToStep(STEP_TITLES.length - 1);
+    }
+  });
+
+  /* --- Render live gegevens uit iridium.json en dagboek/iridium.json --- */
+  let activeWorld = FALLBACK_WORLD;
+  let activeWorldHash = FALLBACK_DAGBOEK.worldHash;
+
+  function renderStoryRules(world) {
+    const list = $('storyRulesList');
+    if (!list || !Array.isArray(world.transities)) return;
+    list.replaceChildren();
+    for (const t of world.transities) {
+      const li = document.createElement('li');
+      li.className = 'mini-rule';
+      li.dataset.niveau = t.niveau;
+
+      const top = document.createElement('div');
+      top.className = 'mini-rule-top';
+      const label = document.createElement('span');
+      label.textContent = t.label;
+      const badge = document.createElement('span');
+      badge.className = 'badge ' + t.niveau.toLowerCase();
+      badge.textContent = t.niveau;
+      top.append(label, badge);
+
+      const code = document.createElement('code');
+      code.textContent = `.${t.id}()`;
+
+      li.append(top, code);
+      list.append(li);
+    }
+  }
+
+  function renderLiveProof(dagboek) {
+    const count = Number.isInteger(dagboek.aantalBladen)
+      ? dagboek.aantalBladen
+      : (Array.isArray(dagboek.bladen) ? dagboek.bladen.length : FALLBACK_DAGBOEK.aantalBladen);
+    const root = dagboek.merkleRoot || FALLBACK_DAGBOEK.merkleRoot;
+    const worldHash = dagboek.worldHash || FALLBACK_DAGBOEK.worldHash;
+    const heeftEcht = Array.isArray(dagboek.bladen) && dagboek.bladen.some((b) => b.modus === 'echt');
+    const modusTekst = heeftEcht ? 'echt + proefmodus' : 'proefmodus';
+
+    activeWorldHash = worldHash;
+    $('liveLeafCount').textContent = `${count} bladen (${modusTekst})`;
+    $('liveWorldHash').textContent = `${worldHash.slice(0, 12)} (${worldHash})`;
+    $('liveMerkleRoot').textContent = root;
+    const svgRoot = $('svgRootShort');
+    if (svgRoot) svgRoot.textContent = `${root.slice(0, 12)}…`;
+
+    $('techWorldHash').textContent = worldHash;
+    $('techLeafCount').textContent = String(count);
+    $('techMerkleRoot').textContent = root;
+  }
+
+  /* --- 4. Interactieve demo met echte SHA-256-keten --- */
+  const demoLeaves = [];
+  let pendingAsk = null;
+  let askCounter = 0;
+
+  function renderDemoChoices(world) {
+    const box = $('demoChoices');
+    box.replaceChildren();
+    for (const t of world.transities) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'demo-choice';
+      btn.dataset.niveau = t.niveau;
+      btn.dataset.id = t.id;
+      btn.setAttribute('aria-pressed', 'false');
+
+      const top = document.createElement('div');
+      top.className = 'demo-choice-top';
+      const title = document.createElement('strong');
+      title.textContent = t.label;
+      const badge = document.createElement('span');
+      badge.className = 'badge ' + t.niveau.toLowerCase();
+      badge.textContent = t.niveau;
+      top.append(title, badge);
+
+      const meta = document.createElement('div');
+      meta.className = 'demo-choice-meta';
+      const rollenTekst = t.rollen.length ? `rollen: ${t.rollen.join(', ')}` : 'geen rol toegestaan';
+      meta.textContent = `iridium.${t.id}() · ${rollenTekst}`;
+
+      btn.append(top, meta);
+      btn.addEventListener('click', () => handleDemoSelection(t, btn));
+      box.append(btn);
+    }
+  }
+
+  async function appendDemoLeaf({ transitie, rol, niveau, uitkomst, toelichting, verzoekId }) {
+    const volgnummer = demoLeaves.length + 1;
+    const vorigeHash = demoLeaves.length > 0 ? demoLeaves[demoLeaves.length - 1].hash : null;
+    const bladZonderHash = {
+      volgnummer,
+      tijd: new Date().toISOString(),
+      namespace: activeWorld.namespace,
+      avatar: 'BANANA-0001',
+      rol,
+      world: activeWorld.id,
+      worldHash: activeWorldHash,
+      transitie: transitie.id,
+      aanroep: `${activeWorld.namespace}::BANANA-0001.${activeWorld.id}.${transitie.id}()`,
+      niveau,
+      uitkomst,
+      modus: 'oefening-browser',
+      toelichting,
+      vorigeHash
+    };
+    if (verzoekId) bladZonderHash.verzoekId = verzoekId;
+
+    const hash = await sha256LeafHex(bladZonderHash);
+    const blad = { ...bladZonderHash, hash };
+    demoLeaves.push(blad);
+    renderMiniLog();
+    return blad;
+  }
+
+  function renderMiniLog() {
+    const list = $('miniLogList');
+    const summary = $('miniLogSummary');
+    const clearBtn = $('clearDemoBtn');
+    list.replaceChildren();
+
+    if (demoLeaves.length === 0) {
+      summary.textContent = 'Nog geen bladen. Elke keuze krijgt een echte SHA-256-hash.';
+      clearBtn.hidden = true;
+      const empty = document.createElement('li');
+      empty.className = 'mini-log-empty';
+      empty.textContent = 'Kies links een transitie om het eerste blad met een SHA-256-hash aan te maken.';
+      list.append(empty);
+      return;
+    }
+
+    summary.textContent = `${demoLeaves.length} ${demoLeaves.length === 1 ? 'blad' : 'bladen'} in je oefenketen · elk blad verwijst naar het vorige.`;
+    clearBtn.hidden = false;
+
+    for (let i = demoLeaves.length - 1; i >= 0; i--) {
+      const b = demoLeaves[i];
+      const li = document.createElement('li');
+      li.className = 'mini-leaf';
+      li.dataset.niveau = b.niveau;
+
+      const top = document.createElement('div');
+      top.className = 'mini-leaf-top';
+
+      const call = document.createElement('code');
+      call.className = 'mini-leaf-call';
+      call.textContent = `#${b.volgnummer} · ${b.aanroep}`;
+
+      const badge = document.createElement('span');
+      const cls = b.uitkomst === 'uitgevoerd' || b.uitkomst === 'goedgekeurd'
+        ? 'allow'
+        : b.uitkomst === 'wacht'
+          ? 'ask'
+          : 'block';
+      badge.className = 'badge ' + cls;
+      badge.textContent = b.uitkomst;
+
+      top.append(call, badge);
+
+      const note = document.createElement('div');
+      note.className = 'mini-leaf-note';
+      note.textContent = b.toelichting;
+
+      const hashes = document.createElement('div');
+      hashes.className = 'mini-leaf-hashes';
+      const prevShort = b.vorigeHash ? `${b.vorigeHash.slice(0, 12)}…` : 'null (start van keten)';
+      hashes.innerHTML = `vorige: ${prevShort}<br>SHA-256: <b>${b.hash}</b>`;
+
+      li.append(top, note, hashes);
+      list.append(li);
+    }
+  }
+
+  function setVerdictUI({ tone, badgeText, title, text, showAskActions }) {
+    const card = $('verdictCard');
+    card.className = 'verdict-card ' + tone;
+    $('verdictTitle').textContent = title;
+    const badge = $('verdictBadge');
+    badge.className = 'badge ' + tone;
+    badge.textContent = badgeText;
+    $('verdictText').textContent = text;
+    $('verdictActions').hidden = !showAskActions;
+  }
+
+  async function handleDemoSelection(transitie, clickedBtn) {
+    document.querySelectorAll('.demo-choice').forEach((el) => {
+      el.setAttribute('aria-pressed', String(el === clickedBtn));
+    });
+
+    const rol = transitie.rollen.includes('agent') ? 'agent' : (transitie.rollen[0] || 'agent');
+    pendingAsk = null;
+
+    if (transitie.niveau === 'ALLOW') {
+      const toelichting = `Direct uitgevoerd (ALLOW, rol: ${rol}): ${transitie.label}.`;
+      setVerdictUI({
+        tone: 'allow',
+        badgeText: 'ALLOW · Uitgevoerd',
+        title: 'Direct uitgevoerd',
+        text: `De server ziet dat “${transitie.label}” op niveau ALLOW staat (rol: ${rol}) en voert de stap meteen uit. Er is een nieuw blad toegevoegd aan het oefendagboek.`,
+        showAskActions: false
+      });
+      await appendDemoLeaf({
+        transitie,
+        rol,
+        niveau: 'ALLOW',
+        uitkomst: 'uitgevoerd',
+        toelichting
+      });
+      return;
+    }
+
+    if (transitie.niveau === 'ASK') {
+      askCounter += 1;
+      const verzoekId = `oefen-${String(askCounter).padStart(4, '0')}`;
+      pendingAsk = { transitie, rol, verzoekId };
+      const reden = transitie.reden || 'Hiervoor is toestemming van een mens nodig.';
+      setVerdictUI({
+        tone: 'ask',
+        badgeText: 'ASK · Wacht op mens',
+        title: 'Wacht op goedkeuring van de eigenaar',
+        text: `${reden} De AI mag dit niet zelf goedkeuren. Klik op “Goedkeuren als eigenaar” om als mens te beslissen.`,
+        showAskActions: true
+      });
+      await appendDemoLeaf({
+        transitie,
+        rol,
+        niveau: 'ASK',
+        uitkomst: 'wacht',
+        toelichting: `Wacht op een mens (${verzoekId}): ${reden}`,
+        verzoekId
+      });
+      return;
+    }
+
+    const reden = transitie.reden || 'Verboden volgens de regels van deze World.';
+    setVerdictUI({
+      tone: 'block',
+      badgeText: 'BLOCK · Geweigerd',
+      title: 'Geweigerd door de server',
+      text: `${reden} De handeling wordt niet uitgevoerd, maar de poging wordt wél vastgelegd in het dagboek.`,
+      showAskActions: false
+    });
+    await appendDemoLeaf({
+      transitie,
+      rol: 'agent',
+      niveau: 'BLOCK',
+      uitkomst: 'geweigerd',
+      toelichting: `Geweigerd (BLOCK): ${reden}`
+    });
+  }
+
+  $('approveBtn').addEventListener('click', async () => {
+    if (!pendingAsk) return;
+    const { transitie, rol, verzoekId } = pendingAsk;
+    pendingAsk = null;
+    setVerdictUI({
+      tone: 'allow',
+      badgeText: 'Goedgekeurd · Uitgevoerd',
+      title: 'Goedgekeurd door de eigenaar en uitgevoerd',
+      text: `Buiten de AI om heeft de eigenaar verzoek ${verzoekId} goedgekeurd. Zowel de goedkeuring als de uitvoering staan nu met een eigen SHA-256-hash in de keten.`,
+      showAskActions: false
+    });
+    await appendDemoLeaf({
+      transitie,
+      rol,
+      niveau: 'ASK',
+      uitkomst: 'goedgekeurd',
+      toelichting: `Goedgekeurd door eigenaar buiten de AI om (${verzoekId}).`,
+      verzoekId
+    });
+    await appendDemoLeaf({
+      transitie,
+      rol,
+      niveau: 'ASK',
+      uitkomst: 'uitgevoerd',
+      toelichting: `Uitgevoerd na menselijke goedkeuring (${verzoekId}): ${transitie.label}.`,
+      verzoekId
+    });
+  });
+
+  $('rejectBtn').addEventListener('click', async () => {
+    if (!pendingAsk) return;
+    const { transitie, rol, verzoekId } = pendingAsk;
+    pendingAsk = null;
+    setVerdictUI({
+      tone: 'block',
+      badgeText: 'Afgewezen door mens',
+      title: 'Afgewezen door de eigenaar',
+      text: `De eigenaar heeft verzoek ${verzoekId} afgewezen. De handeling gaat niet door en de afwijzing staat vast in het oefendagboek.`,
+      showAskActions: false
+    });
+    await appendDemoLeaf({
+      transitie,
+      rol,
+      niveau: 'ASK',
+      uitkomst: 'afgewezen',
+      toelichting: `Afgewezen door eigenaar buiten de AI om (${verzoekId}).`,
+      verzoekId
+    });
+  });
+
+  $('clearDemoBtn').addEventListener('click', () => {
+    demoLeaves.length = 0;
+    pendingAsk = null;
+    askCounter = 0;
+    document.querySelectorAll('.demo-choice').forEach((el) => el.setAttribute('aria-pressed', 'false'));
+    const card = $('verdictCard');
+    card.className = 'verdict-card';
+    $('verdictTitle').textContent = 'Kies links een handeling';
+    const badge = $('verdictBadge');
+    badge.className = 'badge';
+    badge.textContent = 'Wacht op keuze';
+    $('verdictText').textContent = 'Klik op een van de zes transities om te zien of de server hem direct uitvoert, op een mens wacht of weigert.';
+    $('verdictActions').hidden = true;
+    renderMiniLog();
+  });
+
+  /* --- Live bestanden ophalen zodat getallen meegroeien met het dagboek --- */
+  async function laadLiveBestanden() {
+    renderStoryRules(FALLBACK_WORLD);
+    renderDemoChoices(FALLBACK_WORLD);
+    renderLiveProof(FALLBACK_DAGBOEK);
+
+    try {
+      const [worldRes, dagboekRes] = await Promise.all([
+        fetch('/worlds/iridium.json', { cache: 'no-cache' }),
+        fetch('/dagboek/iridium.json', { cache: 'no-cache' })
+      ]);
+      if (worldRes.ok) {
+        const w = await worldRes.json();
+        if (w && Array.isArray(w.transities) && w.transities.length > 0) {
+          activeWorld = w;
+          renderStoryRules(w);
+          renderDemoChoices(w);
+        }
+      }
+      if (dagboekRes.ok) {
+        const d = await dagboekRes.json();
+        if (d && d.merkleRoot) {
+          renderLiveProof(d);
+        }
+      }
+    } catch {
+      // Fallback-waarden komen al exact overeen met de bestanden in de repo.
+    }
+  }
+
+  tekenHeroAchtergrond();
+  updateStepperUI(0);
+  laadLiveBestanden();
+})();
+</script>
+</body>
+</html>
