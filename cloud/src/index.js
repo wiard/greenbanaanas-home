@@ -584,6 +584,7 @@ const defaultHandler = {
       }
 
       const stub = getWorldStub(env);
+      const genormaliseerdeSessie = { ...session, avatarId: 'eigenaar', rol: 'eigenaar' };
       let melding = '';
       let fout = '';
 
@@ -608,10 +609,10 @@ const defaultHandler = {
 
         try {
           if (actie === 'goedkeuren') {
-            const res = await stub.keurGoed(verzoekId, session.avatarId);
+            const res = await stub.keurGoed(verzoekId, genormaliseerdeSessie.avatarId);
             melding = `Verzoek ${verzoekId} goedgekeurd en in proefmodus uitgevoerd (bladen #${res.goedkeuringBlad.volgnummer} en #${res.uitvoeringBlad.volgnummer}).`;
           } else if (actie === 'afwijzen') {
-            const res = await stub.wijsAf(verzoekId, session.avatarId, reden);
+            const res = await stub.wijsAf(verzoekId, genormaliseerdeSessie.avatarId, reden);
             melding = `Verzoek ${verzoekId} afgewezen (blad #${res.blad.volgnummer}).`;
           } else {
             fout = 'Onbekende actie.';
@@ -625,7 +626,7 @@ const defaultHandler = {
       return new Response(
         renderApprovalPage({
           siteOrigin,
-          session,
+          session: genormaliseerdeSessie,
           openItems: open,
           recentItems: recent,
           csrfToken: session.csrfToken,

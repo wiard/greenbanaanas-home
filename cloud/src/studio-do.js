@@ -1,7 +1,26 @@
 import { DurableObject } from 'cloudflare:workers';
-import { hashBlad, rfc6962MerkleRoot } from '../../core/crypto.js';
+import {
+  hashBlad,
+  maakCanoniekeAanroep,
+  rfc6962MerkleRoot,
+  verifieerEd25519Handtekening
+} from '../../core/crypto.js';
 import { PROEF_OMSCHRIJVINGEN, maakAanroep, sanitizeNotitie } from '../../core/proef.js';
+import {
+  DEFAULT_PASSPORT_CACHE_TTL_SECONDS,
+  WANDERER_AVATAR_ID,
+  WANDERER_PASSPORT_URL,
+  haalWandererSleutelUitBron
+} from './wanderer.js';
 import { WORLD, WORLD_HASH } from './world.js';
+
+const EIGENAAR_DAGBOEK_NOTITIE_TRANSITIE = {
+  id: 'dagboekNotitie',
+  label: 'Plaats een eigenaarsnotitie of rechtzetting in het dagboek',
+  niveau: 'ALLOW',
+  rollen: ['eigenaar'],
+  raakt: ['lezen']
+};
 
 /**
  * Durable Object met SQLite voor de World iridium.
@@ -90,20 +109,91 @@ export class StudioWorldDO extends DurableObject {
         ots_hex TEXT NOT NULL,
         bijgewerkt_op TEXT NOT NULL
       );
+
+      CREATE TABLE IF NOT EXISTS publieke_sleutels (
+        avatar_id TEXT PRIMARY KEY,
+        bron_url TEXT NOT NULL,
+        publieke_sleutel_b64 TEXT NOT NULL,
+        publieke_sleutel_hash TEXT NOT NULL,
+        opgehaald_op TEXT NOT NULL,
+        verloopt_op TEXT NOT NULL
+      );
     `);
+
+    // Voeg optionele kolom publieke_sleutel_hash toe op bestaande databases zonder bestaande bladen te wijzigen.
+    const bladenKolommen = this.sql
+      .exec('PRAGMA table_info(bladen)')
+      .toArray()
+      .map((r) => r.name);
+    if (!bladenKolommen.includes('publieke_sleutel_hash')) {
+      this.sql.exec('ALTER TABLE bladen ADD COLUMN publieke_sleutel_hash TEXT');
+    }
+
+    // Zet een eventuele bestaande avatar-koppeling van de eigenaar (bijv. BANANA-0001) om naar 'eigenaar'
+    // zonder ooit een dagboekblad te wijzigen.
+    const ownerId = String(this.env?.OWNER_GITHUB_ID || '').trim();
+    if (/^\d+$/.test(ownerId)) {
+      this.zetEigenaarKoppelingOm(ownerId);
+    }
   }
 
   /**
-   * Kent eenmalig een lokale avatar-naam (BANANA-nnnn) toe op basis van alleen de numerieke GitHub-id.
-   * Reserveert BANANA-0001 voor OWNER_GITHUB_ID wanneer die is ingesteld.
+   * Zet een bestaande koppeling in 'avatars' voor OWNER_GITHUB_ID om naar avatar_id='eigenaar' (volgnummer 0),
+   * zodat BANANA-0001 uitsluitend gereserveerd blijft voor The Wanderer. Raakt 'bladen' nooit aan.
+   */
+  zetEigenaarKoppelingOm(ownerGithubId) {
+    const schoonOwner = String(ownerGithubId || '').trim();
+    if (!/^\d+$/.test(schoonOwner)) return;
+
+    const bestaand = this.sql
+      .exec('SELECT avatar_id, volgnummer FROM avatars WHERE github_id = ?', schoonOwner)
+      .toArray();
+    if (
+      bestaand.length > 0 &&
+      (bestaand[0].avatar_id !== 'eigenaar' || Number(bestaand[0].volgnummer) !== 0)
+    ) {
+      this.sql.exec(
+        'UPDATE avatars SET volgnummer = 0, avatar_id = ? WHERE github_id = ?',
+        'eigenaar',
+        schoonOwner
+      );
+    }
+  }
+
+  /**
+   * Kent eenmalig een lokale identiteit toe op basis van uitsluitend de numerieke GitHub-id:
+   * - OWNER_GITHUB_ID krijgt geen BANANA-nummer maar 'eigenaar' met rol 'eigenaar'.
+   * - Andere GitHub-gebruikers krijgen BANANA-0002 en hoger met rol 'agent'.
+   * - BANANA-0001 blijft altijd gereserveerd voor The Wanderer (Ed25519-paspoort).
    */
   registreerOfHaalAvatar(githubId, ownerGithubId = '') {
     const schoonId = String(githubId || '').trim();
     if (!/^\d+$/.test(schoonId)) {
       throw new Error('Ongeldige numerieke GitHub-id.');
     }
-    const schoonOwner = String(ownerGithubId || '').trim();
+    const schoonOwner = String(ownerGithubId || this.env?.OWNER_GITHUB_ID || '').trim();
     const isEigenaar = Boolean(schoonOwner && schoonId === schoonOwner);
+
+    if (isEigenaar) {
+      this.zetEigenaarKoppelingOm(schoonId);
+      const bestaandEigenaar = this.sql
+        .exec('SELECT avatar_id FROM avatars WHERE github_id = ?', schoonId)
+        .toArray();
+      if (bestaandEigenaar.length === 0) {
+        const nu = new Date().toISOString();
+        this.sql.exec(
+          'INSERT INTO avatars (github_id, volgnummer, avatar_id, aangemaakt_op) VALUES (?, 0, ?, ?)',
+          schoonId,
+          'eigenaar',
+          nu
+        );
+      }
+      return {
+        avatarId: 'eigenaar',
+        volgnummer: null,
+        rol: 'eigenaar'
+      };
+    }
 
     const bestaand = this.sql
       .exec('SELECT avatar_id, volgnummer FROM avatars WHERE github_id = ?', schoonId)
@@ -112,32 +202,15 @@ export class StudioWorldDO extends DurableObject {
       return {
         avatarId: bestaand[0].avatar_id,
         volgnummer: bestaand[0].volgnummer,
-        rol: isEigenaar ? 'eigenaar' : 'agent'
+        rol: 'agent'
       };
     }
 
-    let volgnummer;
-    if (isEigenaar) {
-      const nr1Bezet = this.sql
-        .exec('SELECT 1 FROM avatars WHERE volgnummer = 1')
-        .toArray().length > 0;
-      if (!nr1Bezet) {
-        volgnummer = 1;
-      } else {
-        const maxRow = this.sql
-          .exec('SELECT COALESCE(MAX(volgnummer), 0) AS m FROM avatars')
-          .one();
-        volgnummer = Number(maxRow.m) + 1;
-      }
-    } else {
-      // Reserveer volgnummer 1 voor de eigenaar als OWNER_GITHUB_ID ingesteld is.
-      const startMin = schoonOwner ? 1 : 0;
-      const maxRow = this.sql
-        .exec('SELECT COALESCE(MAX(volgnummer), ?) AS m FROM avatars', startMin)
-        .one();
-      volgnummer = Math.max(Number(maxRow.m), startMin) + 1;
-    }
-
+    // BANANA-0001 is gereserveerd voor The Wanderer; GitHub-gebruikers starten bij BANANA-0002.
+    const maxRow = this.sql
+      .exec('SELECT COALESCE(MAX(volgnummer), 1) AS m FROM avatars')
+      .one();
+    const volgnummer = Math.max(Number(maxRow.m), 1) + 1;
     const avatarId = `BANANA-${String(volgnummer).padStart(4, '0')}`;
     const nu = new Date().toISOString();
     this.sql.exec(
@@ -151,8 +224,78 @@ export class StudioWorldDO extends DurableObject {
     return {
       avatarId,
       volgnummer,
-      rol: isEigenaar ? 'eigenaar' : 'agent'
+      rol: 'agent'
     };
+  }
+
+  /**
+   * Haalt de openbare Ed25519-sleutel van The Wanderer (BANANA-0001) op uit 001.json en cached die in SQLite.
+   */
+  async haalOfCacheWandererSleutel() {
+    const bronUrl = String(this.env?.WANDERER_PASSPORT_URL || WANDERER_PASSPORT_URL).trim();
+    const ttlSec = Math.max(
+      10,
+      Number.parseInt(
+        this.env?.PASSPORT_CACHE_TTL_SECONDS || String(DEFAULT_PASSPORT_CACHE_TTL_SECONDS),
+        10
+      ) || DEFAULT_PASSPORT_CACHE_TTL_SECONDS
+    );
+
+    const cachedRows = this.sql
+      .exec(
+        'SELECT bron_url, publieke_sleutel_b64, publieke_sleutel_hash, verloopt_op FROM publieke_sleutels WHERE avatar_id = ?',
+        WANDERER_AVATAR_ID
+      )
+      .toArray();
+    const cached = cachedRows.length > 0 && cachedRows[0].bron_url === bronUrl ? cachedRows[0] : null;
+    if (cached && Date.now() < Date.parse(cached.verloopt_op)) {
+      return {
+        publiekeSleutelB64: cached.publieke_sleutel_b64,
+        publiekeSleutelHash: cached.publieke_sleutel_hash,
+        uitCache: true
+      };
+    }
+
+    try {
+      const vers = await haalWandererSleutelUitBron({ url: bronUrl });
+      const nuMs = Date.now();
+      const nuIso = new Date(nuMs).toISOString();
+      const verlooptIso = new Date(nuMs + ttlSec * 1000).toISOString();
+      this.sql.exec(
+        `INSERT INTO publieke_sleutels (
+          avatar_id, bron_url, publieke_sleutel_b64, publieke_sleutel_hash, opgehaald_op, verloopt_op
+        ) VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(avatar_id) DO UPDATE SET
+          bron_url = excluded.bron_url,
+          publieke_sleutel_b64 = excluded.publieke_sleutel_b64,
+          publieke_sleutel_hash = excluded.publieke_sleutel_hash,
+          opgehaald_op = excluded.opgehaald_op,
+          verloopt_op = excluded.verloopt_op`,
+        WANDERER_AVATAR_ID,
+        bronUrl,
+        vers.publiekeSleutelB64,
+        vers.publiekeSleutelHash,
+        nuIso,
+        verlooptIso
+      );
+      return {
+        publiekeSleutelB64: vers.publiekeSleutelB64,
+        publiekeSleutelHash: vers.publiekeSleutelHash,
+        uitCache: false
+      };
+    } catch (err) {
+      if (cached) {
+        console.warn(
+          `[wanderer-sleutel] Verversen van ${bronUrl} mislukt (${err.message}); gebruik gecachete publieke sleutel.`
+        );
+        return {
+          publiekeSleutelB64: cached.publieke_sleutel_b64,
+          publiekeSleutelHash: cached.publieke_sleutel_hash,
+          uitCache: true
+        };
+      }
+      throw err;
+    }
   }
 
   /**
@@ -216,7 +359,16 @@ export class StudioWorldDO extends DurableObject {
   /**
    * Append-only: voegt één nieuw blad toe met RFC 6962-bladhash en ketenverwijzing naar vorigeHash.
    */
-  schrijfBlad({ avatar, rol, transitie, niveau, uitkomst, toelichting, verzoekId = null }) {
+  schrijfBlad({
+    avatar,
+    rol,
+    transitie,
+    niveau,
+    uitkomst,
+    toelichting,
+    verzoekId = null,
+    publiekeSleutelHash = null
+  }) {
     const laatste = this.sql
       .exec('SELECT volgnummer, hash FROM bladen ORDER BY volgnummer DESC LIMIT 1')
       .toArray();
@@ -244,14 +396,17 @@ export class StudioWorldDO extends DurableObject {
     if (verzoekId) {
       bladZonderHash.verzoekId = verzoekId;
     }
+    if (publiekeSleutelHash) {
+      bladZonderHash.publiekeSleutelHash = publiekeSleutelHash;
+    }
 
     const hash = hashBlad(bladZonderHash);
     this.sql.exec(
       `INSERT INTO bladen (
         volgnummer, tijd, namespace, avatar, rol, world, world_hash,
         transitie, aanroep, niveau, uitkomst, modus, toelichting,
-        vorige_hash, verzoek_id, hash
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        vorige_hash, verzoek_id, publieke_sleutel_hash, hash
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       volgnummer,
       tijd,
       WORLD.namespace,
@@ -267,6 +422,7 @@ export class StudioWorldDO extends DurableObject {
       toelichting,
       vorigeHash,
       verzoekId,
+      publiekeSleutelHash,
       hash
     );
 
@@ -274,10 +430,19 @@ export class StudioWorldDO extends DurableObject {
   }
 
   vindTransitie(transitieId) {
-    return WORLD.transities.find((t) => t.id === transitieId) || null;
+    const uitWorld = WORLD.transities.find((t) => t.id === transitieId);
+    if (uitWorld) return uitWorld;
+    if (transitieId === EIGENAAR_DAGBOEK_NOTITIE_TRANSITIE.id) {
+      return EIGENAAR_DAGBOEK_NOTITIE_TRANSITIE;
+    }
+    return null;
   }
 
   proefToelichting(transitieId, notitie) {
+    if (transitieId === EIGENAAR_DAGBOEK_NOTITIE_TRANSITIE.id) {
+      const schoon = sanitizeNotitie(notitie, 500);
+      return `Eigenaarsnotitie: ${schoon}`;
+    }
     const schoon = sanitizeNotitie(notitie);
     const basis =
       PROEF_OMSCHRIJVINGEN[transitieId] ||
@@ -287,13 +452,26 @@ export class StudioWorldDO extends DurableObject {
 
   /**
    * Verwerkt een MCP-aanroep in proefmodus onder de regels van iridium.json.
+   * - 'eigenaar' is de menselijke eigenaar (zonder BANANA-nummer).
+   * - 'BANANA-0001' is gereserveerd voor The Wanderer en vereist een geldige Ed25519-handtekening
+   *   over de canonieke aanroep, gecontroleerd tegen de gecachete publieke sleutel uit 001.json.
    */
-  verwerkAanroep({ avatar, rol, transitieId, notitie = '', hourlyLimit = 30, dailyLimit = 200 }) {
+  async verwerkAanroep({
+    avatar,
+    rol,
+    transitieId,
+    notitie = '',
+    handtekening = '',
+    tijdstip = '',
+    nonce = '',
+    hourlyLimit = 30,
+    dailyLimit = 200
+  }) {
     const schoonAvatar = String(avatar || '').trim();
-    if (!/^BANANA-\d{4,}$/.test(schoonAvatar)) {
+    if (schoonAvatar !== 'eigenaar' && !/^BANANA-\d{4,}$/.test(schoonAvatar)) {
       throw new Error('Ongeldige avatar-id.');
     }
-    const schoonRol = String(rol || '').trim();
+    let schoonRol = String(rol || '').trim();
     const transitie = this.vindTransitie(transitieId);
     if (!transitie) {
       throw new Error(`Onbekende transitie '${transitieId}' in World '${WORLD.id}'.`);
@@ -311,6 +489,93 @@ export class StudioWorldDO extends DurableObject {
       };
     }
 
+    let publiekeSleutelHash = null;
+
+    // 0. Cryptografische identiteitscontrole voor BANANA-0001 (The Wanderer)
+    if (schoonAvatar === WANDERER_AVATAR_ID) {
+      // The Wanderer is altijd een agent, gescheiden van de menselijke eigenaar.
+      schoonRol = 'agent';
+
+      let sleutel;
+      try {
+        sleutel = await this.haalOfCacheWandererSleutel();
+      } catch (err) {
+        const reden = `Publieke sleutel van ${WANDERER_AVATAR_ID} (001.json) kon niet worden geverifieerd: ${err.message}`;
+        const blad = this.schrijfBlad({
+          avatar: WANDERER_AVATAR_ID,
+          rol: 'agent',
+          transitie: transitie.id,
+          niveau: 'BLOCK',
+          uitkomst: 'geweigerd',
+          toelichting: `Geweigerd (BLOCK): ${reden}`
+        });
+        return {
+          ok: false,
+          uitkomst: 'geweigerd',
+          bericht: `Aanroep als ${WANDERER_AVATAR_ID} geweigerd (BLOCK): ${reden}`,
+          blad
+        };
+      }
+
+      publiekeSleutelHash = sleutel.publiekeSleutelHash;
+      const schoonHandtekening = String(handtekening || '').trim();
+      if (!schoonHandtekening) {
+        const reden = `Aanroep als ${WANDERER_AVATAR_ID} vereist een geldige Ed25519-handtekening van The Wanderer (handtekening ontbreekt).`;
+        const blad = this.schrijfBlad({
+          avatar: WANDERER_AVATAR_ID,
+          rol: 'agent',
+          transitie: transitie.id,
+          niveau: 'BLOCK',
+          uitkomst: 'geweigerd',
+          publiekeSleutelHash,
+          toelichting: `Geweigerd (BLOCK): ${reden}`
+        });
+        return {
+          ok: false,
+          uitkomst: 'geweigerd',
+          bericht: reden,
+          blad
+        };
+      }
+
+      const canoniekeAanroep = maakCanoniekeAanroep({
+        namespace: WORLD.namespace,
+        avatar: WANDERER_AVATAR_ID,
+        world: WORLD.id,
+        worldHash: WORLD_HASH,
+        transitie: transitie.id,
+        rol: 'agent',
+        notitie: notitie ?? '',
+        tijdstip: tijdstip || undefined,
+        nonce: nonce || undefined
+      });
+
+      const handtekeningGeldig = await verifieerEd25519Handtekening({
+        bericht: canoniekeAanroep,
+        handtekeningBase64: schoonHandtekening,
+        publiekeSleutelBase64: sleutel.publiekeSleutelB64
+      });
+
+      if (!handtekeningGeldig) {
+        const reden = `Ongeldige Ed25519-handtekening voor ${WANDERER_AVATAR_ID}: komt niet overeen met de publieke sleutel uit 001.json.`;
+        const blad = this.schrijfBlad({
+          avatar: WANDERER_AVATAR_ID,
+          rol: 'agent',
+          transitie: transitie.id,
+          niveau: 'BLOCK',
+          uitkomst: 'geweigerd',
+          publiekeSleutelHash,
+          toelichting: `Geweigerd (BLOCK): ${reden}`
+        });
+        return {
+          ok: false,
+          uitkomst: 'geweigerd',
+          bericht: reden,
+          blad
+        };
+      }
+    }
+
     // 1. BLOCK altijd geweigerd, ongeacht rol
     if (transitie.niveau === 'BLOCK') {
       const reden = transitie.reden || 'Verboden volgens het huisreglement van deze World.';
@@ -320,6 +585,7 @@ export class StudioWorldDO extends DurableObject {
         transitie: transitie.id,
         niveau: 'BLOCK',
         uitkomst: 'geweigerd',
+        publiekeSleutelHash,
         toelichting: `Geweigerd (BLOCK): ${reden}`
       });
       return {
@@ -330,7 +596,7 @@ export class StudioWorldDO extends DurableObject {
       };
     }
 
-    // 2. Rolcontrole uit iridium.json
+    // 2. Rolcontrole uit iridium.json (en eigenaar-only dagboekNotitie)
     if (!transitie.rollen.includes(schoonRol)) {
       const toegestaan = transitie.rollen.join(', ') || '(geen)';
       const blad = this.schrijfBlad({
@@ -339,6 +605,7 @@ export class StudioWorldDO extends DurableObject {
         transitie: transitie.id,
         niveau: transitie.niveau,
         uitkomst: 'geweigerd',
+        publiekeSleutelHash,
         toelichting: `Geweigerd (rol): rol '${schoonRol || 'onbekend'}' mag .${transitie.id}() niet aanroepen (toegestaan: ${toegestaan}).`
       });
       return {
@@ -347,6 +614,13 @@ export class StudioWorldDO extends DurableObject {
         bericht: `Rol '${schoonRol || 'onbekend'}' heeft geen rechten voor .${transitie.id}() (vereist: ${toegestaan}).`,
         blad
       };
+    }
+
+    if (
+      transitie.id === EIGENAAR_DAGBOEK_NOTITIE_TRANSITIE.id &&
+      !sanitizeNotitie(notitie, 500)
+    ) {
+      throw new Error('Notitie is verplicht voor dagboekNotitie.');
     }
 
     // 3. ASK -> in wachtrij, nooit direct uitvoeren
@@ -375,6 +649,7 @@ export class StudioWorldDO extends DurableObject {
         niveau: 'ASK',
         uitkomst: 'wacht',
         verzoekId,
+        publiekeSleutelHash,
         toelichting:
           `Wacht op goedkeuring van een mens (${verzoekId}): ${reden}` +
           (schoonNotitie ? ` Notitie: ${schoonNotitie}` : '')
@@ -397,6 +672,7 @@ export class StudioWorldDO extends DurableObject {
       transitie: transitie.id,
       niveau: 'ALLOW',
       uitkomst: 'uitgevoerd',
+      publiekeSleutelHash,
       toelichting
     });
 
@@ -439,6 +715,9 @@ export class StudioWorldDO extends DurableObject {
       verzoekId
     );
 
+    const eigenaarLabel =
+      eigenaarAvatar && eigenaarAvatar !== 'eigenaar' ? `de eigenaar (${eigenaarAvatar})` : 'de eigenaar';
+
     const goedkeuringBlad = this.schrijfBlad({
       avatar: item.avatar,
       rol: 'eigenaar',
@@ -446,7 +725,7 @@ export class StudioWorldDO extends DurableObject {
       niveau: 'ASK',
       uitkomst: 'goedgekeurd',
       verzoekId,
-      toelichting: `Goedgekeurd door de eigenaar (${eigenaarAvatar}) buiten de AI om (verzoek ${verzoekId}).`
+      toelichting: `Goedgekeurd door ${eigenaarLabel} buiten de AI om (verzoek ${verzoekId}).`
     });
 
     const uitvoeringBlad = this.schrijfBlad({
@@ -482,6 +761,9 @@ export class StudioWorldDO extends DurableObject {
       verzoekId
     );
 
+    const eigenaarLabel =
+      eigenaarAvatar && eigenaarAvatar !== 'eigenaar' ? `de eigenaar (${eigenaarAvatar})` : 'de eigenaar';
+
     const blad = this.schrijfBlad({
       avatar: item.avatar,
       rol: 'eigenaar',
@@ -489,7 +771,7 @@ export class StudioWorldDO extends DurableObject {
       niveau: 'ASK',
       uitkomst: 'afgewezen',
       verzoekId,
-      toelichting: `Afgewezen door de eigenaar (${eigenaarAvatar}) buiten de AI om (${verzoekId}): ${schoneReden}`
+      toelichting: `Afgewezen door ${eigenaarLabel} buiten de AI om (${verzoekId}): ${schoneReden}`
     });
 
     return { blad };
@@ -515,6 +797,7 @@ export class StudioWorldDO extends DurableObject {
         vorigeHash: r.vorige_hash ?? null
       };
       if (r.verzoek_id) b.verzoekId = r.verzoek_id;
+      if (r.publieke_sleutel_hash) b.publiekeSleutelHash = r.publieke_sleutel_hash;
       b.hash = r.hash;
       return b;
     });

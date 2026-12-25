@@ -141,6 +141,8 @@ section{padding:clamp(30px,4vw,54px) 0;border-top:1px solid var(--line)}
 .leaf-meta{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--mut)}
 .leaf-meta code{font-family:ui-monospace,Menlo,monospace;color:var(--soft)}
 .leaf-note{font-size:15px;color:#d6dfd8}
+.leaf-history-note{background:var(--ask-bg);border:1px solid var(--ask-bd);border-radius:10px;padding:10px 12px;font-size:13.5px;color:#f2dfac}
+.leaf-history-note strong{color:var(--ask)}
 .leaf-error{background:var(--block-bg);border:1px solid var(--block-bd);border-radius:10px;padding:10px 12px;font-size:13.5px;color:#ffd5d0}
 .leaf-ask-link{font:500 12px ui-monospace,Menlo,monospace;color:var(--ask);display:inline-flex;align-items:center;gap:6px}
 
@@ -464,8 +466,8 @@ footer .mono{overflow-wrap:anywhere}
     <div class="honest-grid">
       <article class="honest-card">
         <p class="mono-label">Fase 2 · Gehaald (proefmodus)</p>
-        <h3>Agent van buiten, nog zonder echte synthesizer</h3>
-        <p>Een AI-agent van buiten heeft via <strong>OAuth 2.1</strong> ingelogd op <code>mcp.greenbanaanas.com</code> en de eerste getoetste transitie in het live dagboek vastgelegd. Alle transities draaien nog in <strong>proefmodus</strong>: de server dwingt de regels van <code>iridium.json</code> en de RFC 6962-hashes echt af, maar schrijft nog geen klankbestanden naar een fysieke synthesizer.</p>
+        <h3>Agent van buiten, mens en Wanderer gescheiden</h3>
+        <p>Een AI-agent van buiten heeft via <strong>OAuth 2.1</strong> ingelogd op <code>mcp.greenbanaanas.com</code> en de eerste getoetste transitie in het live dagboek vastgelegd. Sinds fase 2b zijn mens (<code>eigenaar</code>, zonder BANANA-nummer) en agent gescheiden: andere GitHub-gebruikers starten bij <code>BANANA-0002</code>, en <code>BANANA-0001</code> (The Wanderer) vereist een geldige Ed25519-handtekening tegen <code>001.json</code>. Alle transities draaien nog in <strong>proefmodus</strong>, zonder naar een fysieke synthesizer te schrijven.</p>
       </article>
       <article class="honest-card">
         <p class="mono-label">Volgende stap</p>
@@ -724,6 +726,23 @@ footer .mono{overflow-wrap:anywhere}
       note.textContent = b.toelichting || '';
       card.append(note);
 
+      // Eerlijke historische notitie bij live blad #1 (zonder het append-only blad te wijzigen)
+      if (
+        huidigeBron === 'live' &&
+        b.volgnummer === 1 &&
+        b.hash === 'c3be4ec2a94094168b77c7e18b271fbf98753d4b047e0c5cf9f4838383cf7ae3'
+      ) {
+        const hist = document.createElement('div');
+        hist.className = 'leaf-history-note';
+        const strong = document.createElement('strong');
+        strong.textContent = 'Notitie bij blad #1: ';
+        const tekst = document.createTextNode(
+          'tijdens de eerste test geschreven met het eigenaarsaccount, voordat mens (eigenaar) en The Wanderer (BANANA-0001) werden gescheiden. Dit blad blijft onveranderd staan omdat het dagboek append-only is.'
+        );
+        hist.append(strong, tekst);
+        card.append(hist);
+      }
+
       // Foutmelding bij sabotage / ketenbreuk
       if (isBroken) {
         const errBox = document.createElement('div');
@@ -732,13 +751,16 @@ footer .mono{overflow-wrap:anywhere}
         card.append(errBox);
       }
 
-      // Meta: tijd, rol, korte hash
+      // Meta: tijd, rol, korte hash (+ publieke sleutelhash bij Ed25519)
       const meta = document.createElement('div');
       meta.className = 'leaf-meta';
       meta.innerHTML =
         `<span>Tijd: <strong>${formatTijd(b.tijd)}</strong></span>` +
         `<span>Rol: <code>${b.rol}</code></span>` +
-        `<span>Bladhash: <code>${String(b.hash || '').slice(0, 12)}</code></span>`;
+        `<span>Bladhash: <code>${String(b.hash || '').slice(0, 12)}</code></span>` +
+        (b.publiekeSleutelHash
+          ? `<span>Ed25519-sleutel: <code>${String(b.publiekeSleutelHash).slice(0, 12)}</code></span>`
+          : '');
       card.append(meta);
 
       // Uitklapbare hashes
@@ -751,6 +773,7 @@ footer .mono{overflow-wrap:anywhere}
         `hash:       ${b.hash}\n` +
         `vorigeHash: ${b.vorigeHash || 'null (eerste blad)'}\n` +
         `worldHash:  ${b.worldHash}\n` +
+        (b.publiekeSleutelHash ? `publiekeSleutelHash: ${b.publiekeSleutelHash}\n` : '') +
         `tijd (ISO): ${b.tijd}`;
       det.append(sum, box);
       card.append(det);

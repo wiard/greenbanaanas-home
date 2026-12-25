@@ -1000,7 +1000,7 @@ footer{padding:30px 0 42px;border-top:1px solid var(--line);font-size:14px;color
             <h3>Fase 2 · Naar de cloud</h3>
             <span class="badge allow">Gehaald · proefmodus</span>
           </div>
-          <p>De remote MCP-server draait online op <a href="https://mcp.greenbanaanas.com/"><code>https://mcp.greenbanaanas.com/mcp</code></a> (proefmodus, met OAuth 2.1 via GitHub en goedkeurpagina op <code>/goedkeuren</code>). De eerste agent van buiten heeft ingelogd en blad #1 getoetst vastgelegd in het <a href="/studio.html">live dagboek</a>; Bitcoin-verankering van de Merkle-root via OpenTimestamps is de volgende stap.</p>
+          <p>De remote MCP-server draait online op <a href="https://mcp.greenbanaanas.com/"><code>https://mcp.greenbanaanas.com/mcp</code></a> (proefmodus, met OAuth 2.1 via GitHub en goedkeurpagina op <code>/goedkeuren</code>). De eigenaar (<code>eigenaar</code>, zonder BANANA-nummer) en The Wanderer (<code>BANANA-0001</code>, met Ed25519-handtekening uit <code>001.json</code>) zijn gescheiden; andere GitHub-gebruikers starten bij <code>BANANA-0002</code>. De eerste transitie staat in het <a href="/studio.html">live dagboek</a>; Bitcoin-verankering van de Merkle-root via OpenTimestamps is de volgende stap.</p>
         </article>
       </li>
       <li class="phase next">
@@ -1044,9 +1044,9 @@ footer{padding:30px 0 42px;border-top:1px solid var(--line);font-size:14px;color
 
         <div class="tech-grid">
           <article class="tech-card">
-            <span class="mono-label">Protocol</span>
-            <h3>MCP (Model Context Protocol)</h3>
-            <p>De lokale MCP-server (stdio-transport) registreert elke transitie uit <code>iridium.json</code> als tool <code>iridium.&lt;transitie&gt;</code>. Er bestaat geen tool om een ASK-verzoek goed te keuren; dat kan alleen via aparte CLI-scripts buiten de AI om.</p>
+            <span class="mono-label">Protocol &amp; identiteit</span>
+            <h3>MCP, OAuth 2.1 &amp; Ed25519</h3>
+            <p>Zowel de lokale server (stdio) als de cloud-server (Streamable HTTP) registreren elke transitie uit <code>iridium.json</code> als <code>iridium.&lt;transitie&gt;</code>, zonder goedkeur-tool. In de cloud logt de eigenaar in als <code>eigenaar</code> (zonder BANANA-nummer), krijgen andere GitHub-gebruikers <code>BANANA-0002</code> en hoger, en wordt <code>BANANA-0001</code> (The Wanderer) alleen geaccepteerd met een geldige Ed25519-handtekening over de canonieke aanroep, getoetst tegen de gecachete publieke sleutel uit <code>001.json</code> (met SHA-256 van die sleutel in het blad).</p>
           </article>
 
           <article class="tech-card">

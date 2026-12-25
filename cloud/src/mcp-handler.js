@@ -1,17 +1,73 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { z } from 'zod';
+import { WANDERER_AVATAR_ID } from './wanderer.js';
 import { WORLD, WORLD_HASH } from './world.js';
 
+function bouwToolResultaat(res, avatarId) {
+  if (res.rateLimited) {
+    return {
+      isError: true,
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify(
+            {
+              uitkomst: 'limiet',
+              bericht: res.bericht,
+              avatar: avatarId
+            },
+            null,
+            2
+          )
+        }
+      ]
+    };
+  }
+
+  const body = {
+    aanroep: res.blad.aanroep,
+    avatar: res.blad.avatar,
+    rol: res.blad.rol,
+    niveau: res.blad.niveau,
+    uitkomst: res.uitkomst,
+    modus: res.blad.modus,
+    verzoekId: res.verzoekId || null,
+    volgnummer: res.blad.volgnummer,
+    hash: res.blad.hash,
+    worldHash: WORLD_HASH,
+    bericht: res.bericht
+  };
+  if (res.blad.publiekeSleutelHash) {
+    body.publiekeSleutelHash = res.blad.publiekeSleutelHash;
+  }
+
+  return {
+    isError: !res.ok,
+    content: [
+      {
+        type: 'text',
+        text: JSON.stringify(body, null, 2)
+      }
+    ]
+  };
+}
+
 /**
- * Maakt een stateless Streamable HTTP MCP-server voor een geauthenticeerde avatar.
- * - De avatar-id en maximale rol komen altijd uit het geverifieerde OAuth-token (props).
+ * Maakt een stateless Streamable HTTP MCP-server voor een geauthenticeerde gebruiker/avatar.
+ * - De eigenaar (OWNER_GITHUB_ID) verschijnt als 'eigenaar' met rol 'eigenaar' (geen BANANA-nummer).
+ * - Andere GitHub-gebruikers verschijnen als BANANA-0002 en hoger met rol 'agent'.
+ * - BANANA-0001 (The Wanderer) wordt uitsluitend geaccepteerd met een geldige Ed25519-handtekening.
  * - Een externe agent kan zichzelf nooit promoveren naar 'eigenaar' en kan nooit een ASK goedkeuren.
  * - Uitvoering in de cloud is altijd in proefmodus.
  */
 export function maakCloudMcpServer({ props, env }) {
-  const avatarId = String(props?.avatarId || '');
-  const ingelogdeRol = props?.rol === 'eigenaar' ? 'eigenaar' : 'agent';
+  const ownerGithubId = String(env.OWNER_GITHUB_ID || '').trim();
+  const isEigenaarSessie =
+    props?.rol === 'eigenaar' ||
+    Boolean(ownerGithubId && String(props?.githubId || '').trim() === ownerGithubId);
+  const ingelogdeRol = isEigenaarSessie ? 'eigenaar' : 'agent';
+  const sessieAvatarId = isEigenaarSessie ? 'eigenaar' : String(props?.avatarId || '');
   const hourlyLimit = Math.max(1, Number.parseInt(env.RATE_LIMIT_HOURLY || '30', 10) || 30);
   const dailyLimit = Math.max(1, Number.parseInt(env.RATE_LIMIT_DAILY || '200', 10) || 200);
 
@@ -19,7 +75,7 @@ export function maakCloudMcpServer({ props, env }) {
 
   const server = new McpServer({
     name: `greenbanaanas-${WORLD.id}`,
-    version: '0.2.0'
+    version: '0.2.1'
   });
 
   for (const transitie of WORLD.transities) {
@@ -46,28 +102,43 @@ export function maakCloudMcpServer({ props, env }) {
             .optional()
             .describe(
               'Optioneel voor de eigenaar om bewust als "agent" te testen. Een agent kan nooit naar "eigenaar" opschalen.'
-            )
+            ),
+          avatar: z
+            .string()
+            .max(32)
+            .optional()
+            .describe(
+              'Optioneel: geef "BANANA-0001" op om namens The Wanderer aan te roepen (vereist geldige Ed25519-handtekening).'
+            ),
+          handtekening: z
+            .string()
+            .max(256)
+            .optional()
+            .describe(
+              'Base64-gecodeerde Ed25519-handtekening over de canonieke aanroep (verplicht bij avatar "BANANA-0001").'
+            ),
+          tijdstip: z
+            .string()
+            .max(64)
+            .optional()
+            .describe('Optioneel ISO-tijdstip dat is meeondertekend in de canonieke aanroep.'),
+          nonce: z
+            .string()
+            .max(128)
+            .optional()
+            .describe('Optionele eenmalige nonce die is meeondertekend in de canonieke aanroep.')
         }
       },
-      async ({ notitie, rol: gevraagdeRol }) => {
-        // Strikte rolbeveiliging: alleen de eigenaar mag als 'eigenaar' optreden (en mag optioneel downgraden naar 'agent').
-        const effectieveRol =
-          ingelogdeRol === 'eigenaar'
-            ? gevraagdeRol === 'agent'
-              ? 'agent'
-              : 'eigenaar'
-            : 'agent';
+      async ({ notitie, rol: gevraagdeRol, avatar: gevraagdeAvatar, handtekening, tijdstip, nonce }) => {
+        const schoonGevraagd = String(gevraagdeAvatar || '').trim();
+        let doelAvatar = sessieAvatarId;
+        let effectieveRol;
 
-        const res = await stub.verwerkAanroep({
-          avatar: avatarId,
-          rol: effectieveRol,
-          transitieId: transitie.id,
-          notitie: notitie || '',
-          hourlyLimit,
-          dailyLimit
-        });
-
-        if (res.rateLimited) {
+        if (schoonGevraagd === WANDERER_AVATAR_ID) {
+          // BANANA-0001 is The Wanderer (altijd rol 'agent', cryptografisch gecontroleerd in StudioWorldDO).
+          doelAvatar = WANDERER_AVATAR_ID;
+          effectieveRol = 'agent';
+        } else if (schoonGevraagd && schoonGevraagd !== sessieAvatarId) {
           return {
             isError: true,
             content: [
@@ -75,9 +146,8 @@ export function maakCloudMcpServer({ props, env }) {
                 type: 'text',
                 text: JSON.stringify(
                   {
-                    uitkomst: 'limiet',
-                    bericht: res.bericht,
-                    avatar: avatarId
+                    uitkomst: 'geweigerd',
+                    bericht: `Ongeldige avatar '${schoonGevraagd}': je mag alleen als '${sessieAvatarId}' of met een geldige Ed25519-handtekening als '${WANDERER_AVATAR_ID}' aanroepen.`
                   },
                   null,
                   2
@@ -85,33 +155,61 @@ export function maakCloudMcpServer({ props, env }) {
               }
             ]
           };
+        } else {
+          // Strikte rolbeveiliging: alleen de eigenaar mag als 'eigenaar' optreden (en mag optioneel downgraden naar 'agent').
+          effectieveRol =
+            ingelogdeRol === 'eigenaar'
+              ? gevraagdeRol === 'agent'
+                ? 'agent'
+                : 'eigenaar'
+              : 'agent';
         }
 
-        return {
-          isError: !res.ok,
-          content: [
-            {
-              type: 'text',
-              text: JSON.stringify(
-                {
-                  aanroep: res.blad.aanroep,
-                  avatar: res.blad.avatar,
-                  rol: res.blad.rol,
-                  niveau: res.blad.niveau,
-                  uitkomst: res.uitkomst,
-                  modus: res.blad.modus,
-                  verzoekId: res.verzoekId || null,
-                  volgnummer: res.blad.volgnummer,
-                  hash: res.blad.hash,
-                  worldHash: WORLD_HASH,
-                  bericht: res.bericht
-                },
-                null,
-                2
-              )
-            }
-          ]
-        };
+        const res = await stub.verwerkAanroep({
+          avatar: doelAvatar,
+          rol: effectieveRol,
+          transitieId: transitie.id,
+          notitie: notitie || '',
+          handtekening: handtekening || '',
+          tijdstip: tijdstip || '',
+          nonce: nonce || '',
+          hourlyLimit,
+          dailyLimit
+        });
+
+        return bouwToolResultaat(res, doelAvatar);
+      }
+    );
+  }
+
+  // Eigenaar-only notitietool voor rechtzettingen in het append-only dagboek (uitsluitend via OAuth).
+  if (ingelogdeRol === 'eigenaar') {
+    server.registerTool(
+      `${WORLD.id}.dagboekNotitie`,
+      {
+        title: `${WORLD.naam}: Eigenaarsnotitie / rechtzetting`,
+        description:
+          '[ALLOW] Plaats een rechtzetting of notitie in het append-only dagboek (alleen voor de rol eigenaar). Wijzigt nooit bestaande bladen.',
+        inputSchema: {
+          notitie: z
+            .string()
+            .min(1, 'Notitie mag niet leeg zijn.')
+            .max(500, 'Notitie mag hooguit 500 tekens zijn.')
+            .describe(
+              'De rechtzetting of notitie voor het openbare dagboek (max. 500 tekens, zonder persoonsgegevens of geheimen).'
+            )
+        }
+      },
+      async ({ notitie }) => {
+        const res = await stub.verwerkAanroep({
+          avatar: 'eigenaar',
+          rol: 'eigenaar',
+          transitieId: 'dagboekNotitie',
+          notitie,
+          hourlyLimit,
+          dailyLimit
+        });
+        return bouwToolResultaat(res, 'eigenaar');
       }
     );
   }
@@ -123,7 +221,7 @@ export function maakCloudMcpServer({ props, env }) {
  * Verwerkt een geauthenticeerd Streamable HTTP MCP-verzoek op /mcp.
  */
 export async function handleMcpRequest(request, env, ctx) {
-  if (!ctx?.props?.avatarId) {
+  if (!ctx?.props?.avatarId && ctx?.props?.rol !== 'eigenaar') {
     return new Response(JSON.stringify({ error: 'Geen geldige avatar-sessie.' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json; charset=utf-8' }

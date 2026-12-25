@@ -6,22 +6,24 @@ Dit document legt het bestandsformaat vast voor een **World** in de namespace `g
 
 - **Namespace**: het land (`greenbanaanas`).
 - **World**: een gebouw met een eigen huisreglement (bijvoorbeeld `iridium`).
-- **Avatar**: een bewoner met een paspoort op een Bitcoin-sat (bijvoorbeeld `BANANA-0001`, The Wanderer).
-- **Transitie**: een handeling van een avatar binnen een World, vastgelegd met een SHA-256-hash.
+- **Avatar**: een bewoner/agent met een eigen identiteit (bijvoorbeeld `BANANA-0001` voor The Wanderer met een Ed25519-paspoort, of `BANANA-0002` en hoger voor andere ingelogde agents). De menselijke eigenaar verschijnt in het dagboek als `eigenaar` (zonder BANANA-nummer) met rol `eigenaar`.
+- **Transitie**: een handeling van een avatar of eigenaar binnen een World, vastgelegd met een SHA-256-hash.
 
 Volledige aanroepnotatie:
 
 ```text
 greenbanaanas::BANANA-0001.<worldId>.<transitie>()
+greenbanaanas::eigenaar.<worldId>.<transitie>()
 ```
 
 Voorbeeld voor de World `iridium`:
 
 ```text
-greenbanaanas::BANANA-0001.iridium.importeren()
+greenbanaanas::BANANA-0001.iridium.samplesNormaliseren()
+greenbanaanas::eigenaar.iridium.importeren()
 ```
 
-Rollen horen altijd bij de World, niet bij de avatar. Rechten reizen niet mee tussen Worlds; het dagboek (de geschiedenis) reist wel mee.
+Rollen horen altijd bij de World, niet bij de avatar. Rechten reizen niet mee tussen Worlds; het dagboek (de geschiedenis) reist wel mee. Mens (`eigenaar`) en agent (`BANANA-nnnn`) blijven strikt gescheiden.
 
 ---
 
@@ -175,3 +177,35 @@ short_hash = full_hash[:12]
 
 - **Geclaimd**: het World-bestand is goedgekeurd tegen de grondwet en heeft een hash. Op de Bouwgrond blijft deze claim lokaal in de browser van de bezoeker.
 - **Bewoond**: een echt apparaat of een echte dienst wordt via een MCP-server gekoppeld aan dit World-bestand, past de regels daadwerkelijk toe en legt de eerste transitie met een SHA-256-hash vast in het dagboek.
+
+---
+
+## Identiteit en Ed25519-ondertekening in de cloud (`BANANA-0001`)
+
+Om mens en agent strikt te scheiden gelden in het cloud-dagboek de volgende identiteitsregels:
+
+- **`eigenaar`**: gereserveerd voor het geconfigureerde eigenaarsaccount (`OWNER_GITHUB_ID`). Krijgt geen `BANANA-`-nummer en handelt met rol `eigenaar`.
+- **`BANANA-0001`**: gereserveerd voor **The Wanderer** (rol `agent`). Aanroepen als `BANANA-0001` worden uitsluitend geaccepteerd met een geldige **Ed25519-handtekening** (64 bytes, base64) gecontroleerd tegen de openbare sleutel (`publicKey`, 32 bytes base64) uit `https://wanderer.greenbanaanas.com/agents/001.json`.
+- **`BANANA-0002` en hoger**: eenmalig toegekend per numerieke GitHub-id aan overige externe gebruikers (rol `agent`).
+
+### Canonieke aanroep voor `BANANA-0001`
+
+De Ed25519-handtekening wordt gezet over de UTF-8-bytes van de canonieke JSON (alfabetisch gesorteerde sleutels, geen witruimte, directe UTF-8 — exact volgens `canonicalize` hierboven) van het volgende object:
+
+```json
+{
+  "avatar": "BANANA-0001",
+  "namespace": "greenbanaanas",
+  "notitie": "",
+  "rol": "agent",
+  "transitie": "samplesNormaliseren",
+  "world": "iridium",
+  "worldHash": "4b9135f4f7bcb8574a59d20ff3fabf9ec99839893a0a81106f4371f6233c0d76"
+}
+```
+
+Optionele velden `tijdstip` en `nonce` worden alleen in het object opgenomen (op alfabetische plek) wanneer de aanroeper ze meestuurt.
+
+- **Verificatie en opslag**: de server cached de publieke sleutel uit `001.json` en legt de SHA-256-digest (64 hex-tekens over de ruwe 32 bytes van de publieke sleutel) vast in het bladveld `publiekeSleutelHash` (dat mee wordt gehasht in de RFC 6962-bladhash).
+- **Zonder geldige handtekening**: de aanroep wordt geweigerd met niveau `BLOCK` (`uitkomst: "geweigerd"`), en ook deze weigering wordt als blad in het append-only dagboek vastgelegd.
+- **Geen privésleutel in de cloud**: de server kent en slaat uitsluitend de openbare sleutel op.

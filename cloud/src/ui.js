@@ -95,7 +95,7 @@ export function renderLandingPage({ publicOrigin, siteOrigin, aantalBladen, merk
 
     <div class="panel">
       <h2>Sluit een AI-agent aan</h2>
-      <p>Gebruik deze Streamable HTTP MCP-URL in een MCP-client zoals Claude (aangepaste connector) of de MCP Inspector. De server gebruikt OAuth 2.1 met GitHub; je krijgt een lokale avatar-naam (<code>BANANA-nnnn</code>) en je GitHub-naam of e-mailadres komt nooit in het openbare dagboek.</p>
+      <p>Gebruik deze Streamable HTTP MCP-URL in een MCP-client zoals Claude (aangepaste connector) of de MCP Inspector. De server gebruikt OAuth 2.1 met GitHub: de eigenaar logt in als <code>eigenaar</code>, andere gebruikers krijgen <code>BANANA-0002</code> en hoger, en <code>BANANA-0001</code> (The Wanderer) vereist een geldige Ed25519-handtekening uit <code>001.json</code>. Je GitHub-naam of e-mailadres komt nooit in het openbare dagboek.</p>
       <div class="box"><code>${esc(mcpUrl)}</code></div>
       <div class="row">
         <a class="pill primary" href="${esc(siteOrigin)}/studio.html">Bekijk live dagboek op /studio.html →</a>
@@ -137,7 +137,7 @@ export function renderConsentPage({ client, oauthRequest, handle, siteOrigin }) 
       <p>De applicatie <strong>${esc(clientName)}</strong> wil via MCP verbinding maken met de World <code>${esc(WORLD.id)}</code>.</p>
       <div class="box">
         <p><strong>Wat er gebeurt als je doorgaat:</strong></p>
-        <p>• Je logt in met GitHub. We slaan alleen je numerieke GitHub-id op om je één vaste avatar-naam (<code>BANANA-nnnn</code>) te geven.</p>
+        <p>• Je logt in met GitHub. We slaan alleen je numerieke GitHub-id op: de eigenaar krijgt de identiteit <code>eigenaar</code> (zonder BANANA-nummer) en andere gebruikers krijgen <code>BANANA-0002</code> en hoger. <code>BANANA-0001</code> is gereserveerd voor The Wanderer (Ed25519-paspoort).</p>
         <p>• Je GitHub-naam en e-mailadres worden nooit opgeslagen en verschijnen nooit in het openbare dagboek.</p>
         <p>• Elke aanroep draait in <strong>proefmodus</strong> onder de regels van <code>iridium.json</code> (rol <code>agent</code>, tenzij je de eigenaar bent).</p>
       </div>
@@ -238,7 +238,7 @@ export function renderApprovalPage({
         </div>`;
 
   const bodyHtml = `
-    <p>Ingelogd als eigenaar (<strong>${esc(session.avatarId)}</strong>). Alleen jij kunt openstaande ASK-stappen goedkeuren of afwijzen. <a href="/goedkeuren/logout">Uitloggen</a></p>
+    <p>Ingelogd als <strong>${esc(session.avatarId || 'eigenaar')}</strong>. Alleen jij kunt openstaande ASK-stappen goedkeuren of afwijzen. <a href="/goedkeuren/logout">Uitloggen</a></p>
     ${melding ? `<div class="box" style="border-color:var(--allow-bd);color:var(--allow)">${esc(melding)}</div>` : ''}
     ${fout ? `<div class="box" style="border-color:var(--block-bd);color:var(--block)">${esc(fout)}</div>` : ''}
     <div class="panel">

@@ -45,6 +45,8 @@
     "SITE_ORIGIN": "https://greenbanaanas.com",
     "OWNER_GITHUB_ID": "900114",
     "RATE_LIMIT_HOURLY": "30",
-    "RATE_LIMIT_DAILY": "200"
+    "RATE_LIMIT_DAILY": "200",
+    "WANDERER_PASSPORT_URL": "https://wanderer.greenbanaanas.com/agents/001.json",
+    "PASSPORT_CACHE_TTL_SECONDS": "600"
   }
 }

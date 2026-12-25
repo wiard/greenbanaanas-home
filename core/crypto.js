@@ -113,6 +113,110 @@ export function hashBlad(blad) {
 }
 
 /**
+ * Decodeert standaard base64 of base64url naar een Uint8Array.
+ * Geeft null terug bij ongeldige tekens of lengte.
+ */
+export function decodeBase64Bytes(input) {
+  if (typeof input !== 'string') return null;
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+  const normalized = trimmed.replace(/-/g, '+').replace(/_/g, '/');
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(normalized)) return null;
+  const padLen = (4 - (normalized.length % 4)) % 4;
+  const padded = normalized + '='.repeat(padLen);
+  const buf = Buffer.from(padded, 'base64');
+  // Controleer op round-trip (sluit vuile trailing bits/tekens uit)
+  const reEncoded = buf.toString('base64').replace(/=+$/, '');
+  if (reEncoded !== normalized.replace(/=+$/, '')) return null;
+  return new Uint8Array(buf);
+}
+
+/**
+ * SHA-256-vingerafdruk (hex) van een ruwe 32-byte Ed25519 publieke sleutel (base64 of bytes).
+ */
+export function hashPubliekeSleutel(publicKeyBase64OrBytes) {
+  const bytes =
+    typeof publicKeyBase64OrBytes === 'string'
+      ? decodeBase64Bytes(publicKeyBase64OrBytes)
+      : publicKeyBase64OrBytes instanceof Uint8Array
+        ? publicKeyBase64OrBytes
+        : null;
+  if (!bytes || bytes.length !== 32) {
+    throw new Error('Ongeldige Ed25519 publieke sleutel: verwacht exact 32 bytes.');
+  }
+  return sha256Hex(Buffer.from(bytes));
+}
+
+/**
+ * Bouwt de canonieke JSON-string waarover The Wanderer (BANANA-0001) een Ed25519-handtekening zet.
+ * Sleutels alfabetisch gesorteerd, geen witruimte, directe UTF-8.
+ */
+export function maakCanoniekeAanroep({
+  namespace,
+  avatar,
+  world,
+  worldHash,
+  transitie,
+  rol,
+  notitie = '',
+  tijdstip,
+  nonce
+}) {
+  const payload = {
+    avatar: String(avatar),
+    namespace: String(namespace),
+    notitie: String(notitie ?? ''),
+    rol: String(rol),
+    transitie: String(transitie),
+    world: String(world),
+    worldHash: String(worldHash)
+  };
+  if (tijdstip !== undefined && tijdstip !== null && String(tijdstip) !== '') {
+    payload.tijdstip = String(tijdstip);
+  }
+  if (nonce !== undefined && nonce !== null && String(nonce) !== '') {
+    payload.nonce = String(nonce);
+  }
+  return canonicalize(payload);
+}
+
+/**
+ * Verifieert een Ed25519-handtekening (base64, 64 bytes) over een UTF-8-bericht of byte-array
+ * met een ruwe 32-byte Ed25519 publieke sleutel (base64).
+ */
+export async function verifieerEd25519Handtekening({
+  bericht,
+  handtekeningBase64,
+  publiekeSleutelBase64
+}) {
+  try {
+    const pubBytes = decodeBase64Bytes(publiekeSleutelBase64);
+    const sigBytes = decodeBase64Bytes(handtekeningBase64);
+    if (!pubBytes || pubBytes.length !== 32 || !sigBytes || sigBytes.length !== 64) {
+      return false;
+    }
+    const msgBytes =
+      typeof bericht === 'string'
+        ? new TextEncoder().encode(bericht)
+        : bericht instanceof Uint8Array
+          ? bericht
+          : null;
+    if (!msgBytes) return false;
+
+    const cryptoKey = await globalThis.crypto.subtle.importKey(
+      'raw',
+      pubBytes,
+      { name: 'Ed25519' },
+      false,
+      ['verify']
+    );
+    return await globalThis.crypto.subtle.verify('Ed25519', cryptoKey, sigBytes, msgBytes);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Verifieert alle bladen, ketenverwijzingen (vorigeHash) en RFC 6962 Merkle-root.
  */
 export function verifieerDagboek(bladen, verwachteRoot = null) {

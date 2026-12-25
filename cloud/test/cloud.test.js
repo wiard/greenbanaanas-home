@@ -1,7 +1,13 @@
-import { SELF, env } from 'cloudflare:test';
+import { SELF, env, fetchMock, runInDurableObject } from 'cloudflare:test';
 import crypto from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
-import { rfc6962MerkleRoot, verifieerDagboek } from '../../core/crypto.js';
+import {
+  hashBlad,
+  hashPubliekeSleutel,
+  maakCanoniekeAanroep,
+  rfc6962MerkleRoot,
+  verifieerDagboek
+} from '../../core/crypto.js';
 import { sealPayload } from '../src/auth-cookie.js';
 import { handleMcpRequest } from '../src/mcp-handler.js';
 import {
@@ -104,7 +110,8 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
     // Registreer twee accounts met uitsluitend numerieke GitHub-ids
     const eigenaar = await stub.registreerOfHaalAvatar('424242', '424242');
     const gast = await stub.registreerOfHaalAvatar('999888', '424242');
-    expect(eigenaar.avatarId).toBe('BANANA-0001');
+    expect(eigenaar.avatarId).toBe('eigenaar');
+    expect(eigenaar.volgnummer).toBeNull();
     expect(eigenaar.rol).toBe('eigenaar');
     expect(gast.avatarId).toBe('BANANA-0002');
     expect(gast.rol).toBe('agent');
@@ -218,7 +225,7 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
 
     // 7. Eigenaar keurt ask-0001 goed via /goedkeuren -> 200 en 2 nieuwe bladen (goedgekeurd + uitgevoerd)
     const ownerCookie = await sealPayload(
-      { githubId: '424242', avatarId: 'BANANA-0001', rol: 'eigenaar', csrfToken: 'csrf-ok', exp: Date.now() + 60000 },
+      { githubId: '424242', avatarId: 'eigenaar', rol: 'eigenaar', csrfToken: 'csrf-ok', exp: Date.now() + 60000 },
       env.COOKIE_ENCRYPTION_KEY
     );
     const ownerApproveRes = await SELF.fetch('http://localhost:8788/goedkeuren', {
@@ -300,7 +307,7 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
   it('verankert Merkle-root via OpenTimestamps en werkt status bij naar bevestigd Bitcoin-blok', async () => {
     const stub = env.STUDIO_WORLD.get(env.STUDIO_WORLD.idFromName('iridium'));
     await stub.verwerkAanroep({
-      avatar: 'BANANA-0001',
+      avatar: 'eigenaar',
       rol: 'eigenaar',
       transitieId: 'samplesNormaliseren'
     });
@@ -460,5 +467,302 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
     } finally {
       logSpy.mockRestore();
     }
+  });
+
+  it('vereist geldige Ed25519-handtekening voor BANANA-0001, cached 001.json en legt publiekeSleutelHash vast', async () => {
+    // Genereer een wegwerp-Ed25519-sleutelpaar uitsluitend binnen deze test.
+    const keyPair = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);
+    const rawPub = new Uint8Array(await crypto.subtle.exportKey('raw', keyPair.publicKey));
+    const testPubB64 = Buffer.from(rawPub).toString('base64');
+    const verwachteSleutelHash = hashPubliekeSleutel(rawPub);
+
+    fetchMock.activate();
+    fetchMock.disableNetConnect();
+    let fetchAantal = 0;
+    try {
+      fetchMock
+        .get('https://wanderer.greenbanaanas.com')
+        .intercept({ path: '/agents/001.json', method: 'GET' })
+        .reply(200, () => {
+          fetchAantal += 1;
+          return JSON.stringify({
+            name: 'BANANA-0001',
+            archetype: 'The Wanderer',
+            publicKey: testPubB64
+          });
+        })
+        .persist();
+
+      // 1. BANANA-0001 zonder handtekening -> BLOCK en vastgelegd als blad met publiekeSleutelHash
+      const zonderSigResp = await handleMcpRequest(
+        mcpCallRequest(
+          'tools/call',
+          {
+            name: 'iridium.samplesNormaliseren',
+            arguments: { avatar: 'BANANA-0001', notitie: 'Ongetekende poging' }
+          },
+          10
+        ),
+        env,
+        { props: { avatarId: 'BANANA-0002', rol: 'agent', githubId: '999888' } }
+      );
+      const zonderSigRes = (await zonderSigResp.json()).result;
+      expect(zonderSigRes.isError).toBe(true);
+      const zonderSigData = JSON.parse(zonderSigRes.content[0].text);
+      expect(zonderSigData.avatar).toBe('BANANA-0001');
+      expect(zonderSigData.rol).toBe('agent');
+      expect(zonderSigData.niveau).toBe('BLOCK');
+      expect(zonderSigData.uitkomst).toBe('geweigerd');
+      expect(zonderSigData.publiekeSleutelHash).toBe(verwachteSleutelHash);
+
+      // 2. BANANA-0001 met ongeldige handtekening -> BLOCK en vastgelegd als blad
+      const foutSigB64 = Buffer.alloc(64, 7).toString('base64');
+      const foutSigResp = await handleMcpRequest(
+        mcpCallRequest(
+          'tools/call',
+          {
+            name: 'iridium.samplesNormaliseren',
+            arguments: {
+              avatar: 'BANANA-0001',
+              notitie: 'Vervalste handtekening',
+              handtekening: foutSigB64
+            }
+          },
+          11
+        ),
+        env,
+        { props: { avatarId: 'BANANA-0002', rol: 'agent', githubId: '999888' } }
+      );
+      const foutSigRes = (await foutSigResp.json()).result;
+      expect(foutSigRes.isError).toBe(true);
+      const foutSigData = JSON.parse(foutSigRes.content[0].text);
+      expect(foutSigData.niveau).toBe('BLOCK');
+      expect(foutSigData.uitkomst).toBe('geweigerd');
+      expect(foutSigData.publiekeSleutelHash).toBe(verwachteSleutelHash);
+
+      // 3. BANANA-0001 met geldige Ed25519-handtekening over de canonieke aanroep -> ALLOW / uitgevoerd
+      const notitie = 'Meting door The Wanderer';
+      const tijdstip = '2026-12-25T15:30:00.000Z';
+      const nonce = 'test-nonce-001';
+      const canoniekeAanroep = maakCanoniekeAanroep({
+        namespace: 'greenbanaanas',
+        avatar: 'BANANA-0001',
+        world: 'iridium',
+        worldHash: VERWACHTE_IRIDIUM_HASH,
+        transitie: 'samplesNormaliseren',
+        rol: 'agent',
+        notitie,
+        tijdstip,
+        nonce
+      });
+      const sigBuf = await crypto.subtle.sign(
+        'Ed25519',
+        keyPair.privateKey,
+        new TextEncoder().encode(canoniekeAanroep)
+      );
+      const geldigeSigB64 = Buffer.from(sigBuf).toString('base64');
+
+      const geldigResp = await handleMcpRequest(
+        mcpCallRequest(
+          'tools/call',
+          {
+            name: 'iridium.samplesNormaliseren',
+            arguments: {
+              avatar: 'BANANA-0001',
+              notitie,
+              tijdstip,
+              nonce,
+              handtekening: geldigeSigB64
+            }
+          },
+          12
+        ),
+        env,
+        { props: { avatarId: 'BANANA-0002', rol: 'agent', githubId: '999888' } }
+      );
+      const geldigRes = (await geldigResp.json()).result;
+      expect(geldigRes.isError).toBe(false);
+      const geldigData = JSON.parse(geldigRes.content[0].text);
+      expect(geldigData.avatar).toBe('BANANA-0001');
+      expect(geldigData.rol).toBe('agent');
+      expect(geldigData.niveau).toBe('ALLOW');
+      expect(geldigData.uitkomst).toBe('uitgevoerd');
+      expect(geldigData.publiekeSleutelHash).toBe(verwachteSleutelHash);
+
+      // 4. Sleutel is gecached: 001.json is slechts 1 keer opgehaald voor 3 aanroepen
+      expect(fetchAantal).toBe(1);
+
+      // 5. Geldige handtekening op eigenaar-only transitie wordt nog steeds geweigerd op rol 'agent'
+      const canoniekImporteren = maakCanoniekeAanroep({
+        namespace: 'greenbanaanas',
+        avatar: 'BANANA-0001',
+        world: 'iridium',
+        worldHash: VERWACHTE_IRIDIUM_HASH,
+        transitie: 'importeren',
+        rol: 'agent',
+        notitie: ''
+      });
+      const sigImporteren = Buffer.from(
+        await crypto.subtle.sign(
+          'Ed25519',
+          keyPair.privateKey,
+          new TextEncoder().encode(canoniekImporteren)
+        )
+      ).toString('base64');
+      const rolWeigerResp = await handleMcpRequest(
+        mcpCallRequest(
+          'tools/call',
+          {
+            name: 'iridium.importeren',
+            arguments: {
+              avatar: 'BANANA-0001',
+              rol: 'eigenaar',
+              handtekening: sigImporteren
+            }
+          },
+          13
+        ),
+        env,
+        { props: { avatarId: 'eigenaar', rol: 'eigenaar', githubId: '424242' } }
+      );
+      const rolWeigerRes = (await rolWeigerResp.json()).result;
+      expect(rolWeigerRes.isError).toBe(true);
+      const rolWeigerData = JSON.parse(rolWeigerRes.content[0].text);
+      expect(rolWeigerData.rol).toBe('agent');
+      expect(rolWeigerData.uitkomst).toBe('geweigerd');
+      expect(rolWeigerData.publiekeSleutelHash).toBe(verwachteSleutelHash);
+
+      // 6. Volledige dagboekketen (inclusief publiekeSleutelHash-velden) is geldig volgens RFC 6962
+      const pubRes = await SELF.fetch('http://localhost:8788/dagboek/iridium.json');
+      const dagboek = await pubRes.json();
+      const controle = verifieerDagboek(dagboek.bladen, dagboek.merkleRoot);
+      expect(controle.geldig).toBe(true);
+    } finally {
+      fetchMock.deactivate();
+    }
+  });
+
+  it('zet bestaande eigenaar-koppeling om zonder blad #1 te wijzigen (byte-identiek) en biedt eigenaar-only dagboekNotitie', async () => {
+    const stub = env.STUDIO_WORLD.get(env.STUDIO_WORLD.idFromName('iridium'));
+
+    // Simuleer de exacte live-situatie voor fase 2b:
+    // - eigenaar (424242) stond nog gekoppeld als BANANA-0001
+    // - blad #1 is het exacte live blad met hash c3be4ec2a94094168b77c7e18b271fbf98753d4b047e0c5cf9f4838383cf7ae3
+    const liveBlad1 = {
+      volgnummer: 1,
+      tijd: '2026-12-25T15:02:28.235Z',
+      namespace: 'greenbanaanas',
+      avatar: 'BANANA-0001',
+      rol: 'agent',
+      world: 'iridium',
+      worldHash: VERWACHTE_IRIDIUM_HASH,
+      transitie: 'samplesNormaliseren',
+      aanroep: 'greenbanaanas::BANANA-0001.iridium.samplesNormaliseren()',
+      niveau: 'ALLOW',
+      uitkomst: 'uitgevoerd',
+      modus: 'proef',
+      toelichting:
+        'Proefuitvoering: klankbestanden zouden worden genormaliseerd naar een gelijk geluidsniveau (geen lokale bestanden gewijzigd). Notitie: Eerste transitie van een agent van buiten via de cloud (fase 2).',
+      vorigeHash: null,
+      hash: 'c3be4ec2a94094168b77c7e18b271fbf98753d4b047e0c5cf9f4838383cf7ae3'
+    };
+    expect(hashBlad(liveBlad1)).toBe(liveBlad1.hash);
+
+    await runInDurableObject(stub, async (instance, state) => {
+      state.storage.sql.exec(
+        'INSERT INTO avatars (github_id, volgnummer, avatar_id, aangemaakt_op) VALUES (?, 1, ?, ?)',
+        '424242',
+        'BANANA-0001',
+        '2026-12-25T15:02:00.000Z'
+      );
+      state.storage.sql.exec(
+        `INSERT INTO bladen (
+          volgnummer, tijd, namespace, avatar, rol, world, world_hash,
+          transitie, aanroep, niveau, uitkomst, modus, toelichting,
+          vorige_hash, verzoek_id, hash
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)`,
+        liveBlad1.volgnummer,
+        liveBlad1.tijd,
+        liveBlad1.namespace,
+        liveBlad1.avatar,
+        liveBlad1.rol,
+        liveBlad1.world,
+        liveBlad1.worldHash,
+        liveBlad1.transitie,
+        liveBlad1.aanroep,
+        liveBlad1.niveau,
+        liveBlad1.uitkomst,
+        liveBlad1.modus,
+        liveBlad1.toelichting,
+        liveBlad1.vorigeHash,
+        liveBlad1.hash
+      );
+      // Simuleer herstart/migratie van het Durable Object
+      instance.initSchema();
+    });
+
+    const blad1VoorafJson = JSON.stringify((await stub.haalDagboek()).bladen[0]);
+    expect(blad1VoorafJson).toBe(JSON.stringify(liveBlad1));
+
+    // Eigenaar-login levert 'eigenaar' op zonder BANANA-nummer
+    const eigenaar = await stub.registreerOfHaalAvatar('424242', '424242');
+    expect(eigenaar).toEqual({ avatarId: 'eigenaar', volgnummer: null, rol: 'eigenaar' });
+
+    // Nieuwe GitHub-gebruiker krijgt BANANA-0002 (nooit BANANA-0001)
+    const nieuweGebruiker = await stub.registreerOfHaalAvatar('777111', '424242');
+    expect(nieuweGebruiker).toEqual({ avatarId: 'BANANA-0002', volgnummer: 2, rol: 'agent' });
+
+    // Eigenaar ziet iridium.dagboekNotitie in tools/list; agent ziet hem niet
+    const eigenaarListResp = await handleMcpRequest(
+      mcpCallRequest('tools/list', {}, 20),
+      env,
+      { props: { avatarId: 'BANANA-0001', rol: 'eigenaar', githubId: '424242' } }
+    );
+    const eigenaarTools = (await eigenaarListResp.json()).result.tools.map((t) => t.name);
+    expect(eigenaarTools).toContain('iridium.dagboekNotitie');
+    expect(eigenaarTools.some((n) => /goedkeur|approve/i.test(n))).toBe(false);
+
+    // Ook met een oud OAuth-token (props.avatarId='BANANA-0001', githubId=OWNER) schrijft eigenaar als 'eigenaar'
+    const notitieResp = await handleMcpRequest(
+      mcpCallRequest(
+        'tools/call',
+        {
+          name: 'iridium.dagboekNotitie',
+          arguments: {
+            notitie: 'Rechtzetting: blad #1 werd tijdens de eerste test geschreven met het eigenaarsaccount.'
+          }
+        },
+        21
+      ),
+      env,
+      { props: { avatarId: 'BANANA-0001', rol: 'eigenaar', githubId: '424242' } }
+    );
+    const notitieRes = (await notitieResp.json()).result;
+    expect(notitieRes.isError).toBe(false);
+    const notitieData = JSON.parse(notitieRes.content[0].text);
+    expect(notitieData.avatar).toBe('eigenaar');
+    expect(notitieData.rol).toBe('eigenaar');
+    expect(notitieData.aanroep).toBe('greenbanaanas::eigenaar.iridium.dagboekNotitie()');
+    expect(notitieData.uitkomst).toBe('uitgevoerd');
+
+    // Een agent mag dagboekNotitie nooit uitvoeren -> geweigerd op rol
+    const agentNotitie = await stub.verwerkAanroep({
+      avatar: 'BANANA-0002',
+      rol: 'agent',
+      transitieId: 'dagboekNotitie',
+      notitie: 'Ongeoorloofde poging'
+    });
+    expect(agentNotitie.ok).toBe(false);
+    expect(agentNotitie.uitkomst).toBe('geweigerd');
+
+    // Blad #1 is nog steeds exact byte-identiek en de hele RFC 6962-keten klopt
+    const dagboek = await (await SELF.fetch('http://localhost:8788/dagboek/iridium.json')).json();
+    expect(JSON.stringify(dagboek.bladen[0])).toBe(blad1VoorafJson);
+    expect(dagboek.bladen[0].hash).toBe(
+      'c3be4ec2a94094168b77c7e18b271fbf98753d4b047e0c5cf9f4838383cf7ae3'
+    );
+    expect(dagboek.bladen[1].vorigeHash).toBe(dagboek.bladen[0].hash);
+    const controle = verifieerDagboek(dagboek.bladen, dagboek.merkleRoot);
+    expect(controle.geldig).toBe(true);
   });
 });
