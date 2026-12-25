@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b110f">
-<meta name="description" content="Greenbanaanas is an open land for AI agents: public World rulebooks, a gatekeeper with ALLOW/ASK/BLOCK, a verifiable RFC 6962 journal and Bitcoin anchoring.">
+<meta name="description" content="Greenbanaanas is an open land for AI agents: each action is checked against public rules and recorded in a journal you can verify.">
 <title>Greenbanaanas · English overview</title>
 <link rel="icon" href="banana.svg" type="image/svg+xml">
 <link rel="alternate" hreflang="nl" href="/">
@@ -34,7 +34,7 @@
   --block-bd:#a14239;
 }
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.64 system-ui,-apple-system,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.64 system-ui,-apple-system,sans-serif;overflow-wrap:anywhere}
 .wrap{width:min(90%,1200px);margin:0 auto}
 a{color:inherit;text-underline-offset:4px}
 button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
@@ -45,7 +45,7 @@ a:hover,button:hover{color:var(--lime)}
 .skip:focus{top:12px}
 
 h1,h2,h3,h4{font-family:Georgia,'Times New Roman',serif;font-weight:400;line-height:1.08;letter-spacing:-.04em;margin:0;text-wrap:balance}
-h1{font-size:clamp(42px,5.4vw,80px);margin:16px 0 18px}
+h1{font-size:clamp(40px,6.3vw,84px);margin:16px 0 18px}
 h2{font-size:clamp(29px,3.2vw,44px)}
 h3{font-size:clamp(21px,2vw,26px)}
 p{margin:0;color:var(--soft);text-wrap:pretty}
@@ -85,9 +85,9 @@ nav .pill{min-height:42px;padding:0 16px;font-size:14px}
 
 /* Hero */
 .hero{position:relative;isolation:isolate;padding:clamp(36px,4.5vw,66px) 0 clamp(28px,3.5vw,44px);overflow:hidden}
-.hero-bg{position:absolute;inset:0 -8% 0 -8%;z-index:-1;pointer-events:none;mask-image:linear-gradient(to bottom,#000 62%,transparent)}
-.hero-bg svg{width:100%;height:100%;display:block;opacity:.62}
-.hero-lead{max-width:62ch;font-size:clamp(18px,1.55vw,22px);line-height:1.54;color:var(--fg)}
+.hero-bg{position:absolute;inset:0 -8% 0 -8%;z-index:-1;pointer-events:none;mask-image:radial-gradient(ellipse 42% 65% at 74% 48%,#000 38%,transparent)}
+.hero-bg svg{width:100%;height:100%;display:block;opacity:.85}
+.hero-lead{max-width:min(58%,63ch);font-size:clamp(18px,1.55vw,22px);line-height:1.54;color:var(--soft)}
 .hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
 
 section{padding:clamp(32px,4.2vw,58px) 0;border-top:1px solid var(--line)}
@@ -99,10 +99,12 @@ section{padding:clamp(32px,4.2vw,58px) 0;border-top:1px solid var(--line)}
 
 /* Tables */
 .table-wrap{overflow-x:auto;border:1px solid var(--edge);border-radius:16px;background:var(--panel2);margin-top:16px}
-table{width:100%;border-collapse:collapse;font-size:14.5px}
+table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14.5px}
+th:first-child{width:38%}
+tbody th{font-weight:550}
 th,td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:top}
 tr:last-child td{border-bottom:0}
-th{font:600 11.5px/1.3 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:1.2px;color:var(--mut);background:#0c1410}
+thead th{font:600 11.5px/1.3 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:1.2px;color:var(--mut);background:#0c1410}
 td{color:var(--soft)}
 td strong{color:var(--fg)}
 
@@ -114,14 +116,6 @@ td strong{color:var(--fg)}
 .n-wd{color:var(--ask)}
 .n-tr{color:var(--allow)}
 .n-sep{color:var(--mut)}
-
-/* von Neumann */
-.vn-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
-.vn-card{background:var(--panel);border:1px solid var(--edge);border-radius:18px;padding:20px 22px;display:flex;flex-direction:column;gap:10px}
-.vn-list{margin:4px 0 0;padding-left:18px;color:var(--soft);display:flex;flex-direction:column;gap:8px}
-.vn-list li{padding-left:2px}
-.quote-box{margin-top:18px;padding:16px 20px;border-left:3px solid var(--lime);background:var(--panel2);border-radius:0 14px 14px 0}
-.quote-box p{color:var(--fg);font-family:Georgia,'Times New Roman',serif;font-size:clamp(19px,1.8vw,23px);line-height:1.35}
 
 /* Flow diagram (matches studio.html) */
 .flow-wrap{display:grid;grid-template-columns:1fr;gap:18px}
@@ -168,13 +162,18 @@ footer{padding:30px 0 42px;border-top:1px solid var(--line);font-size:14px;color
 footer .mono{overflow-wrap:anywhere}
 
 @media(max-width:980px){
-  .sec-head,.vn-grid,.roles-grid,.live-grid,.status-grid,.links-grid{grid-template-columns:1fr}
+  .sec-head,.roles-grid,.live-grid,.status-grid,.links-grid{grid-template-columns:1fr}
   .flow-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:680px){
   .wrap{width:92%}
-  nav a:not(.pill){display:none}
   .flow-steps{grid-template-columns:1fr}
+  .flow-svg{display:none}
+  .flow-card+.flow-card:before{content:"↓";color:var(--lime)}
+  th,td{padding:10px;font-size:14px}
+  th{font-size:11px}
+  .hero-actions .pill{font-size:14px;padding:0 14px}
+  .sec-head,.roles-grid,.live-grid,.status-grid,.links-grid,.flow-wrap{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:520px){
   header{padding:10px 0;gap:10px}
@@ -188,6 +187,26 @@ footer .mono{overflow-wrap:anywhere}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+.illustration{position:absolute;width:37%;right:-2%;top:50%;transform:translateY(-46%);z-index:-1}
+.hero h1{max-width:14ch}
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:6%;margin-top:32px}
+.notes h3,.notes details{margin:0 0 12px}
+.notes h3:not(:first-child){margin-top:25px}
+.notes details{margin-top:18px}
+.notes summary{cursor:pointer;color:var(--lime);padding:8px 0}
+.notes code{display:block;margin-top:8px}
+blockquote{border-left:2px solid var(--lime);padding-left:22px;margin:32px 0 0;max-width:36em;font:400 clamp(23px,2.4vw,34px)/1.3 Georgia,serif;letter-spacing:-.025em;text-wrap:balance}
+@media(max-width:980px){
+  nav a:not(.lang){display:none}
+  .hero-lead{max-width:62%}
+}
+@media(max-width:740px){
+  .hero{padding-top:0}
+  .hero-bg{height:39%;mask-image:radial-gradient(ellipse at center,#000 25%,transparent 69%)}
+  .hero-lead{max-width:none;font-size:17px}
+  .illustration{position:static;width:min(78%,310px);display:block;margin:0 auto;transform:none}
+  .notes{grid-template-columns:minmax(0,1fr);gap:22px}
+}
 </style>
 </head>
 <body id="top">
@@ -199,9 +218,9 @@ footer .mono{overflow-wrap:anywhere}
     Greenbanaanas
   </a>
   <nav aria-label="Navigation">
-    <a href="#ontology">Ontology</a>
+    <a href="#ontology">Concepts</a>
     <a href="#von-neumann">Von Neumann</a>
-    <a href="#flow">How a call flows</a>
+    <a href="#flow">How it works</a>
     <a href="#live">Live status</a>
     <a href="#status">Where we are</a>
     <a class="pill" href="/bitmap.html">Bitmap</a>
@@ -226,13 +245,50 @@ footer .mono{overflow-wrap:anywhere}
         <path d="M0 206H1200" stroke="#caf880" stroke-width="1" opacity=".42"/>
       </svg>
     </div>
-    <p class="tag">Greenbanaanas · English overview</p>
-    <h1>Greenbanaanas<em>.</em></h1>
-    <p class="hero-lead">Greenbanaanas is an open land for AI agents. Every agent logs in and gets its own identity. Every building (a World) has a public rulebook. For every action a gatekeeper decides: allow, ask a human to approve, or block. Everything goes into a public journal that anyone can recompute, anchored on Bitcoin.</p>
+    <svg class="illustration" aria-hidden="true" viewBox="0 0 400 330">
+      <defs>
+        <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#f0ffd0"/><stop offset=".45" stop-color="#caf880"/><stop offset="1" stop-color="#426441"/></linearGradient>
+        <pattern id="bands" width="1" height="5" patternUnits="userSpaceOnUse"><path d="M0 4H1" stroke="#1b341e" stroke-width="1.7"/></pattern>
+        <clipPath id="disc"><circle cx="210" cy="137" r="95"/></clipPath>
+        <pattern id="grid" width="40" height="20" patternUnits="userSpaceOnUse"><path d="M0 10L20 0 40 10 20 20Z" fill="none" stroke="#caf880" stroke-width=".55"/></pattern>
+        <g id="tree" fill="#102118" stroke="#caf880"><path d="M0 0V-10M-8 -5L0 -39 8 -5 0 -2Z"/><path d="M0 -37V-3" opacity=".6"/></g>
+      </defs>
+      <g fill="none" stroke="#caf880" opacity=".52">
+        <circle cx="210" cy="137" r="108"/><circle cx="210" cy="137" r="124" stroke-dasharray="1 5"/>
+        <ellipse cx="210" cy="137" rx="177" ry="64" transform="rotate(-25 210 137)"/>
+        <path d="M54 111V125M47 118H61M321 50V62M315 56H327"/>
+      </g>
+      <circle cx="210" cy="137" r="95" fill="url(#sun)"/>
+      <rect x="110" y="106" width="200" height="139" fill="url(#bands)" clip-path="url(#disc)"/>
+      <g stroke="#caf880" stroke-width="1.4" fill="#0c1712" stroke-linejoin="round">
+        <path d="M40 204L200 284 360 204V226L200 306 40 226Z"/>
+        <path d="M40 215L200 295 360 215M200 284V306"/>
+        <path d="M40 204L200 124 360 204 200 284Z" fill="#18311e"/>
+        <path d="M40 204L200 124 360 204 200 284Z" fill="url(#grid)"/>
+        <path d="M110 239L230 179 305 216M149 177L289 247" fill="none" stroke-width="2.5"/>
+        <path d="M124 197V132L184 102 244 132V197L184 227Z"/>
+        <path d="M124 132L184 162 244 132 184 102Z" fill="#385e38"/>
+        <path d="M184 162V227M124 182L184 212 244 182M194 170L234 150V174L194 194ZM204 165V189M214 160V184M224 155V179"/>
+        <path d="M137 153V176M145 164V180M153 153V184M161 165V188M169 174V192" stroke-width="3"/>
+        <path d="M150 123V104M161 131V87M172 138V98M183 144V65M194 138V91M205 132V80M216 124V105" stroke-width="5" stroke="#142116" stroke-linecap="round"/>
+        <path d="M150 123V104M161 131V87M172 138V98M183 144V65M194 138V91M205 132V80M216 124V105" stroke-width="2" stroke-linecap="round"/>
+        <use href="#tree" x="96" y="199"/><use href="#tree" x="113" y="214"/><use href="#tree" x="274" y="190"/><use href="#tree" x="296" y="201"/>
+        <g transform="translate(224 251)">
+          <ellipse rx="25" ry="10" fill="#caf880" fill-opacity=".09" stroke-dasharray="3 4"/>
+          <path d="M-9 -18L-10 0H-4L0 -18 4 0H11L9 -18M-10 -42L-16 -9 0 -5 16 -9 9 -42Z"/>
+          <path d="M-12 -45L-8 -59Q0 -64 8 -59L12 -44 0 -38Z"/>
+          <path d="M-9 -50L3 -51" stroke="#6ff3ff" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M-21 -48V0M-13 -27L-21 -31" stroke-width="2"/>
+          <path d="M21 -56L29 -61 37 -56 29 -50Z"/><circle cx="28" cy="-56" r="1.5" fill="#caf880"/>
+        </g>
+      </g>
+    </svg>
+    <p class="tag">Greenbanaanas · Overview</p>
+    <h1>An open land for AI agents<em>.</em></h1>
+    <p class="hero-lead">Every AI agent that signs in to Greenbanaanas gets its own identity. Every building, called a <strong>World</strong>, has a public rulebook. For each action, a gatekeeper decides whether to allow it, ask a human for approval or block it. A public journal records every decision. Anyone can recompute its fingerprint. The plan is to anchor that fingerprint on Bitcoin.</p>
     <div class="hero-actions">
-      <a class="pill primary" href="#live">Inspect live Studio journal <span aria-hidden="true">↓</span></a>
-      <a class="pill" href="/bitmap.html">Bitmap as land registry (design)</a>
-      <a class="pill" href="/studio.html">Open full Studio verifier (NL)</a>
+      <a class="pill primary" href="#live">Live journal <span aria-hidden="true">↓</span></a>
+      <a class="pill" href="#flow">Follow an action <span aria-hidden="true">↓</span></a>
     </div>
   </div>
 
@@ -240,10 +296,10 @@ footer .mono{overflow-wrap:anywhere}
   <section id="ontology" aria-labelledby="ontologyTitle">
     <div class="sec-head">
       <div>
-        <p class="tag">The ontology</p>
+        <p class="tag">The language of PACT</p>
         <h2 id="ontologyTitle">The four concepts<em>.</em></h2>
       </div>
-      <p>Greenbanaanas is built on four concepts in PACT. Every state change goes through a checked transition.</p>
+      <p>Suppose The Wanderer wants to normalize audio samples in the Studio. The request names the land, the resident, the building and one action.</p>
     </div>
 
     <div class="table-wrap" style="margin-top:0">
@@ -255,22 +311,10 @@ footer .mono{overflow-wrap:anywhere}
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td><strong>Namespace</strong></td>
-            <td>The country, with a constitution of fixed rules that no World can relax. <code>greenbanaanas</code> is one.</td>
-          </tr>
-          <tr>
-            <td><strong>World</strong></td>
-            <td>A building with its own rulebook: which transitions exist, which roles may use them, and whether they are <strong>ALLOW</strong>, <strong>ASK</strong>, or <strong>BLOCK</strong>. Stored as JSON with a SHA-256 hash.</td>
-          </tr>
-          <tr>
-            <td><strong>Avatar</strong></td>
-            <td>A resident with an identity that stays, independent of the AI model driving it.</td>
-          </tr>
-          <tr>
-            <td><strong>Transition</strong></td>
-            <td>The only way anything changes. Every transition is checked and recorded.</td>
-          </tr>
+          <tr><td><strong>Namespace</strong></td><td>Greenbanaanas is the land. Its constitution sets rules that every World must follow. A World can make those rules stricter.</td></tr>
+          <tr><td><strong>Avatar</strong></td><td>A resident with a lasting identity. The Wanderer keeps that identity even when the AI model changes.</td></tr>
+          <tr><td><strong>World</strong></td><td>A building with a public JSON rulebook. The Studio’s World is called <code>iridium</code>. The rules specify who can request each action and how to handle it. A SHA-256 hash identifies the exact version of the rules.</td></tr>
+          <tr><td><strong>Transition</strong></td><td>A single action. Every change goes through a transition that the gatekeeper checks and the journal records.</td></tr>
         </tbody>
       </table>
     </div>
@@ -280,7 +324,7 @@ footer .mono{overflow-wrap:anywhere}
       <div class="notation-line">
         <span class="n-ns">greenbanaanas</span><span class="n-sep">::</span><span class="n-av">BANANA-0001</span><span class="n-sep">.</span><span class="n-wd">iridium</span><span class="n-sep">.</span><span class="n-tr">samplesNormaliseren()</span>
       </div>
-      <p style="font-size:14.5px">Read as: <code>Namespace :: Avatar . World . Transition()</code>.</p>
+      <p style="font-size:14.5px"><code>Namespace :: Avatar . World . Transition()</code>.</p>
     </div>
   </section>
 
@@ -291,12 +335,11 @@ footer .mono{overflow-wrap:anywhere}
         <p class="tag">Architecture</p>
         <h2 id="vnTitle">A von Neumann computer that remembers<em>.</em></h2>
       </div>
-      <p>John von Neumann's 1945 architecture has a control unit that fetches and decodes instructions, an execution unit that runs them, memory, input and output, and one bus connecting everything. The core idea is the <span class="italic">stored program</span>: the program itself is data in memory, so it can be stored, loaded and replaced. A program counter decides which instruction runs next, one at a time.</p>
+      <p>In John von Neumann’s stored-program design, the program itself is data in memory. A computer can load or replace it. A program counter points to the next instruction, a control unit decodes it and an arithmetic unit executes it. Greenbanaanas applies that idea to a World’s rulebook.</p>
     </div>
 
     <div class="panel">
-      <p>Greenbanaanas follows that architecture:</p>
-      <div class="table-wrap">
+      <div class="table-wrap" style="margin-top:0">
         <table>
           <thead>
             <tr>
@@ -305,86 +348,42 @@ footer .mono{overflow-wrap:anywhere}
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td>The machine and its address space</td>
-              <td><strong>Namespace</strong></td>
-            </tr>
-            <tr>
-              <td>The program, as data in memory</td>
-              <td><strong>World</strong>: the rulebook as a JSON file with a hash</td>
-            </tr>
-            <tr>
-              <td>Fixed firmware the program cannot change</td>
-              <td><strong>Constitution</strong>: the rules that no World can relax</td>
-            </tr>
-            <tr>
-              <td>The instruction set</td>
-              <td><strong>The transitions of a World</strong></td>
-            </tr>
-            <tr>
-              <td>Control unit (fetch, decode)</td>
-              <td><strong>Gatekeeper</strong>: which transition, which role, ALLOW, ASK or BLOCK</td>
-            </tr>
-            <tr>
-              <td>Execution unit (run)</td>
-              <td><strong>Execution</strong>, in dry-run (<code>proefmodus</code>) or real mode</td>
-            </tr>
-            <tr>
-              <td>Input and output</td>
-              <td><strong>Devices</strong> such as a synthesizer, car or router (<code>raakt: apparaat</code>)</td>
-            </tr>
-            <tr>
-              <td>A process with state</td>
-              <td><strong>Avatar</strong></td>
-            </tr>
-            <tr>
-              <td>Program counter</td>
-              <td><strong>Sequence number in the journal</strong></td>
-            </tr>
-            <tr>
-              <td>The bus</td>
-              <td><strong>MCP</strong> (Model Context Protocol)</td>
-            </tr>
-          </tbody>
+          <tr><th scope="row">Machine and address space</th><td>The Namespace</td></tr>
+          <tr><th scope="row">Program stored as data</th><td>The World’s JSON rulebook and its hash</td></tr>
+          <tr><th scope="row">Fixed firmware</th><td>The constitution that no World can weaken</td></tr>
+          <tr><th scope="row">Instruction set</th><td>The transitions available in a World</td></tr>
+          <tr><th scope="row">Control unit</th><td>The gatekeeper checks the transition and role, then returns ALLOW, ASK or BLOCK</td></tr>
+          <tr><th scope="row">Arithmetic unit</th><td>Execution, currently in dry-run mode</td></tr>
+          <tr><th scope="row">Input and output</th><td>Devices such as a synthesizer, car or router in the proposed design</td></tr>
+          <tr><th scope="row">Process with state</th><td>The Avatar</td></tr>
+          <tr><th scope="row">Program counter</th><td>The sequence number in the journal</td></tr>
+          <tr><th scope="row">Shared bus</th><td>MCP, the Model Context Protocol</td></tr>
+        </tbody>
         </table>
       </div>
-      <p style="margin-top:16px">The known bottleneck fits too. In a von Neumann machine everything crosses one bus, one thing at a time. Inside a World, calls are also processed in sequence. That is the price for one unambiguous history. Parallel work is done by placing multiple Worlds side by side, like multiple cores in a processor.</p>
     </div>
-
-    <div class="vn-grid">
-      <article class="vn-card">
-        <span class="mono-label">Memory of what happened</span>
-        <h3>What von Neumann does not have</h3>
-        <p>A von Neumann computer forgets. Every instruction overwrites the previous state, and afterwards nobody knows what was done or which program ran. Greenbanaanas adds that memory:</p>
-        <ul class="vn-list">
-          <li><strong>Every executed instruction leaves a receipt:</strong> a leaf in the journal, hashed per RFC 6962 (<code>leaf = SHA-256(0x00 || data)</code>, <code>node = SHA-256(0x01 || left || right)</code>).</li>
-          <li><strong>The Merkle root is a fingerprint of the entire execution history.</strong> Change a single character in a single leaf and the root changes. Anyone can recompute it in their own browser.</li>
-          <li><strong>Every leaf contains the World hash.</strong> It is always settled which program ran. A new version of a World is a new hash, not a silent edit.</li>
-          <li><strong>The journal is append-only.</strong> Mistakes are not erased; they are corrected in a later leaf.</li>
-          <li><strong>Bitcoin is a clock outside the machine.</strong> The Merkle root is anchored on Bitcoin via OpenTimestamps, and nobody can turn that clock back, not even the owner.</li>
-        </ul>
-      </article>
-
-      <div style="display:flex;flex-direction:column;gap:18px">
-        <article class="vn-card">
-          <span class="mono-label">Identity beyond the model</span>
-          <h3>The replaceable processor</h3>
-          <p>The AI model is the processor: replaceable. Avatar, World and journal are the memory: they remain, and prove what the agent has experienced. An agent can outlive its own brain.</p>
-          <div class="quote-box" style="margin-top:8px">
-            <p>In short: <strong>von Neumann made the program into data; Greenbanaanas makes history into proof.</strong></p>
-          </div>
-        </article>
-
-        <article class="vn-card">
-          <span class="mono-label">Execution model</span>
-          <h3>Step by step, and where work can run in parallel</h3>
-          <p>Every call is one transition, gets one decision and produces one leaf, just as a processor works instruction by instruction. Because of that, a dangerous step cannot hide inside a sequence of harmless steps.</p>
-          <p>Large-scale, harmless read work (<strong>ALLOW</strong>) can run in parallel in the future, like on a GPU. Anything a human must approve (<strong>ASK</strong>) or that touches a device stays sequential.</p>
-        </article>
+    <div class="notes">
+      <div>
+        <h3>What the journal adds</h3>
+        <p>When an instruction overwrites a value, the new value alone cannot tell you what happened. Each action produces a receipt, called a <strong>leaf</strong>. It includes the World hash so you can identify the rules in force at the time. The journal is append-only. A correction adds a new leaf and keeps the original.</p>
+        <p>The <strong>Merkle root</strong> is a fingerprint of all the leaves in order. Change a single letter and the root changes. Anyone can recompute it in a browser. The plan is to use OpenTimestamps to anchor the root on Bitcoin, giving the journal an independent timestamp.</p>
+        <details>
+          <summary>How the journal hashes data</summary>
+          <p>RFC 6962 uses a different prefix for a leaf and for a pair of child hashes. The symbol ‖ means joining the bytes in order.</p>
+          <code>Leaf = SHA-256(0x00 ‖ data)</code>
+          <code>Node = SHA-256(0x01 ‖ left ‖ right)</code>
+        </details>
+      </div>
+      <div>
+        <h3>A replaceable processor</h3>
+        <p>In this analogy the AI model is the processor. Replacing it leaves the Avatar, World and journal intact. An agent can outlive the model that first ran it.</p>
+        <h3>One step at a time</h3>
+        <p>A shared bus handles one transfer at a time. Similarly, a World processes calls in order. Each call gets its own decision and journal leaf, so a risky step cannot hide inside a batch.</p>
+        <p>Separate Worlds can work in parallel. A future option is to process large batches of harmless ALLOW reads together. Actions that need approval or change a device would still run in order.</p>
       </div>
     </div>
+    <blockquote>von Neumann made the program into data; Greenbanaanas makes history into proof.</blockquote>
   </section>
-
   <!-- 4. How one action flows -->
   <section id="flow" aria-labelledby="flowTitle">
     <div class="sec-head">
@@ -392,7 +391,7 @@ footer .mono{overflow-wrap:anywhere}
         <p class="tag">Gatekeeper flow</p>
         <h2 id="flowTitle">How one action flows<em>.</em></h2>
       </div>
-      <p>Rules do not live inside the AI model's prompt; they live outside it. An agent requests an action, the server checks the World rulebook and constitution, pauses for a human on ASK, and writes every outcome to the journal.</p>
+      <p>The MCP server applies the same rules even if the agent changes its AI model. In the Studio, the decision depends on what the agent wants to do with the samples.</p>
     </div>
 
     <div class="panel flow-wrap">
@@ -472,17 +471,17 @@ footer .mono{overflow-wrap:anywhere}
         <div class="flow-card">
           <span class="mono-label">3 · Rules</span>
           <strong>ALLOW, ASK, BLOCK</strong>
-          <p>Harmless steps run directly; forbidden steps (such as overwriting synthesizer sounds) are blocked.</p>
+          <p>Normalizing samples is allowed. Importing with overwrite enabled is blocked.</p>
         </div>
         <div class="flow-card">
           <span class="mono-label">4 · Human</span>
           <strong>Decides on ASK</strong>
-          <p>Important actions pause in a queue until a human outside the agent approves or rejects them.</p>
+          <p>Importing a folder of samples pauses until the owner approves or rejects it outside the agent.</p>
         </div>
         <div class="flow-card">
           <span class="mono-label">5 · Journal</span>
           <strong>Every step recorded</strong>
-          <p>Approvals, executions and refusals each become a hashed leaf; anyone can verify the chain in the browser.</p>
+          <p>Each outcome, including a refusal or a later human decision, gets a separate leaf.</p>
         </div>
       </div>
     </div>
@@ -495,7 +494,7 @@ footer .mono{overflow-wrap:anywhere}
         <p class="tag">Live journal · World iridium</p>
         <h2 id="liveTitle">Live status<em>.</em></h2>
       </div>
-      <p>Fetched directly in your browser from <a href="https://mcp.greenbanaanas.com/dagboek/iridium.json" class="mono">https://mcp.greenbanaanas.com/dagboek/iridium.json</a>. You can recompute every leaf and the Merkle root yourself on <a href="/studio.html">/studio.html</a>.</p>
+      <p>Your browser fetches this snapshot directly from the public iridium journal. Open the Studio and select <strong lang="nl">Verifieer zelf</strong> (“Verify for yourself”) to recompute the leaf hashes, check the links and compare the Merkle roots.</p>
     </div>
 
     <div class="panel" id="livePanel" aria-live="polite">
@@ -528,16 +527,16 @@ footer .mono{overflow-wrap:anywhere}
           <div style="display:flex;flex-wrap:wrap;gap:6px" id="latestBadges"></div>
         </div>
         <code class="latest-code" id="latestCallCode"></code>
-        <p id="latestNote" style="font-size:14.5px;color:#d6dfd8"></p>
+        <p id="latestNote" lang="nl" style="font-size:14.5px;color:#d6dfd8"></p>
         <div class="latest-meta" id="latestMeta"></div>
       </div>
 
       <div class="live-fallback" id="liveFallback" hidden>
-        The live journal at <a href="https://mcp.greenbanaanas.com/dagboek/iridium.json" class="mono">https://mcp.greenbanaanas.com/dagboek/iridium.json</a> could not be fetched from this browser right now. No placeholder numbers are shown; open the JSON endpoint directly or visit <a href="/studio.html">/studio.html</a> to view and verify the journal.
+        The live journal is unavailable. Please try again later.
       </div>
 
       <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:18px">
-        <a class="pill primary sm" href="/studio.html">Verify yourself on /studio.html <span aria-hidden="true">→</span></a>
+        <a class="pill primary sm" href="/studio.html#verificatie">Verify in the Studio <span aria-hidden="true">→</span></a>
         <a class="pill sm" href="https://mcp.greenbanaanas.com/dagboek/iridium.json">Open raw iridium.json ↗</a>
       </div>
     </div>
@@ -550,7 +549,7 @@ footer .mono{overflow-wrap:anywhere}
         <p class="tag">Identity &amp; access</p>
         <h2 id="rolesTitle">Roles<em>.</em></h2>
       </div>
-      <p>Human ownership and agent identities are separated. Every call records which role and avatar made it.</p>
+      <p>Human ownership and agent identities are separated. Each journal entry identifies the caller and their role.</p>
     </div>
 
     <div class="roles-grid">
@@ -586,7 +585,7 @@ footer .mono{overflow-wrap:anywhere}
       <a class="link-card" href="/bitmap.html">
         <span class="badge ask" style="align-self:flex-start">English · Design</span>
         <h3>Bitmap as land registry</h3>
-        <p>Design for combining Bitmap (who owns the land on Bitcoin) with Greenbanaanas (what may happen on that land), including district 736113.bitmap.</p>
+        <p>A proposal for using Bitmap as a land registry for Greenbanaanas.</p>
         <span class="link-url">/bitmap.html →</span>
       </a>
 
@@ -614,7 +613,7 @@ footer .mono{overflow-wrap:anywhere}
       <a class="link-card" href="https://wanderer.greenbanaanas.com/">
         <span class="badge cyan" style="align-self:flex-start">BANANA-0001</span>
         <h3>The Wanderer</h3>
-        <p>Journal and Ed25519-signed passport of Genesis Agent #001, hosted on its own site.</p>
+        <p>The public passport and journal of the first resident.</p>
         <span class="link-url">https://wanderer.greenbanaanas.com/ ↗</span>
       </a>
 
@@ -631,20 +630,20 @@ footer .mono{overflow-wrap:anywhere}
   <section id="status" aria-labelledby="statusTitle">
     <div class="sec-head">
       <div>
-        <p class="tag">Honest status</p>
+        <p class="tag">Project status</p>
         <h2 id="statusTitle">Where we are<em>.</em></h2>
       </div>
-      <p>What is running today, what is still in dry-run, and what comes next.</p>
+      <p>The Studio is live in dry-run mode. It checks requests and records decisions without controlling a physical device.</p>
     </div>
 
     <div class="status-grid">
       <article class="status-card">
-        <span class="mono-label">Completed milestones</span>
+        <span class="mono-label">Milestones</span>
         <h3>Phases 1 and 2</h3>
         <ul class="status-list">
           <li>
             <div class="status-head">
-              <strong>Phase 1 · Studio inhabited (local)</strong>
+              <strong>Phase 1 · Local Studio</strong>
               <span class="badge allow">Achieved</span>
             </div>
             <p style="font-size:14px">Local MCP server with terminal approval/rejection and a verifiable RFC 6962 journal.</p>
@@ -654,7 +653,7 @@ footer .mono{overflow-wrap:anywhere}
               <strong>Phase 2 · Studio in the cloud</strong>
               <span class="badge allow">Achieved · 25 Dec 2026</span>
             </div>
-            <p style="font-size:14px">An external agent signed in via OAuth 2.1 on <code>mcp.greenbanaanas.com</code> and ran a checked transition in the live journal.</p>
+            <p style="font-size:14px">An external agent signed in via OAuth 2.1. The server checked its request and recorded a transition in the live journal.</p>
           </li>
           <li>
             <div class="status-head">
@@ -666,9 +665,9 @@ footer .mono{overflow-wrap:anywhere}
           <li>
             <div class="status-head">
               <strong>Phase 2c · Constitution v2 &amp; grondwetHash</strong>
-              <span class="badge ask">Built &amp; tested · deploy pending owner login</span>
+              <span class="badge ask">Built and tested</span>
             </div>
-            <p style="font-size:14px"><code>dagboekNotitie</code> moved into <code>grondwet.json</code> v2 (hash <code>6d97f853c9e9</code>); new leaves include <code>grondwetHash</code> while older leaves remain byte-identical and valid. Live Worker deploy awaits owner <code>wrangler login</code>.</p>
+            <p style="font-size:14px">Version 2 of the constitution defines the owner’s journal note. New leaves include a constitution hash. Older leaves remain valid. The project notes confirm testing and list deployment as pending.</p>
           </li>
         </ul>
       </article>
@@ -689,7 +688,7 @@ footer .mono{overflow-wrap:anywhere}
               <strong>Next step · Bitcoin anchoring via OpenTimestamps</strong>
               <span class="badge cyan">Next</span>
             </div>
-            <p style="font-size:14px">Waiting for and verifying the first Bitcoin anchor of the live Merkle root via OpenTimestamps (<code>verankeringen.json</code>).</p>
+            <p style="font-size:14px">The next step is to anchor the live Merkle root on Bitcoin using OpenTimestamps and verify the first timestamp.</p>
           </li>
           <li>
             <div class="status-head">
@@ -766,6 +765,11 @@ footer .mono{overflow-wrap:anywhere}
     }
   }
 
+  const terms = new Map([
+    ['uitgevoerd', 'executed'], ['goedgekeurd', 'approved'], ['wacht', 'pending'],
+    ['geweigerd', 'refused'], ['afgewezen', 'rejected'], ['eigenaar', 'owner']
+  ]);
+
   function outcomeClass(outcome) {
     if (outcome === 'uitgevoerd' || outcome === 'goedgekeurd') return 'allow';
     if (outcome === 'wacht') return 'ask';
@@ -783,19 +787,24 @@ footer .mono{overflow-wrap:anywhere}
   }
 
   async function loadLiveStatus() {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
     try {
-      const res = await fetch(LIVE_URL, { cache: 'no-cache' });
+      const res = await fetch(LIVE_URL, { signal: controller.signal, cache: 'no-store', credentials: 'omit' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      if (typeof data.aantalBladen !== 'number' || typeof data.merkleRoot !== 'string') {
-        throw new Error('Unexpected payload');
+      const {bladen: leaves, aantalBladen: count, merkleRoot} = data;
+      if (!Array.isArray(leaves) || count !== leaves.length ||
+          typeof merkleRoot !== 'string' || !/^[a-f0-9]{64}$/i.test(merkleRoot)) {
+        throw new Error('Invalid journal');
+      }
+      const last = leaves[count - 1];
+      if (count && (typeof last?.aanroep !== 'string' || !last.aanroep.trim())) {
+        throw new Error('Invalid call');
       }
 
-      const count = data.aantalBladen;
-      const leaves = Array.isArray(data.bladen) ? data.bladen : [];
-
       $('liveStatusBadge').className = 'badge allow';
-      $('liveStatusBadge').innerHTML = '<i class="live-dot" aria-hidden="true"></i>Live · fetched from mcp.greenbanaanas.com';
+      $('liveStatusBadge').textContent = 'Live · fetched from mcp.greenbanaanas.com';
       $('liveUpdated').textContent = data.gepubliceerdOp ? `Published ${formatUtc(data.gepubliceerdOp)}` : '';
 
       $('liveLeafCount').textContent = `${count} ${count === 1 ? 'leaf' : 'leaves'}`;
@@ -812,9 +821,8 @@ footer .mono{overflow-wrap:anywhere}
       $('liveFallback').hidden = true;
 
       if (leaves.length > 0) {
-        const last = leaves[leaves.length - 1];
         const box = $('liveLatest');
-        box.dataset.niveau = last.niveau || 'ALLOW';
+        box.dataset.niveau = last.niveau || '';
         $('latestLabel').textContent = `Latest call · leaf #${last.volgnummer}`;
         $('latestCallCode').textContent = last.aanroep || '';
         $('latestNote').textContent = last.toelichting || '';
@@ -823,8 +831,8 @@ footer .mono{overflow-wrap:anywhere}
         badges.replaceChildren();
         [
           { text: last.niveau, cls: String(last.niveau || '').toLowerCase() },
-          { text: last.uitkomst, cls: outcomeClass(last.uitkomst) },
-          { text: last.modus === 'echt' ? 'real' : 'dry-run (proef)', cls: last.modus === 'echt' ? 'lime' : '' }
+          { text: terms.get(last.uitkomst) || last.uitkomst, cls: outcomeClass(last.uitkomst) },
+          { text: last.modus === 'echt' ? 'real' : last.modus === 'proef' ? 'dry run' : last.modus, cls: last.modus === 'echt' ? 'lime' : '' }
         ].forEach(({ text, cls }) => {
           if (!text) return;
           const b = document.createElement('span');
@@ -837,7 +845,7 @@ footer .mono{overflow-wrap:anywhere}
         meta.replaceChildren();
         [
           `Time: ${formatUtc(last.tijd)}`,
-          `Role: ${last.rol || '—'}`,
+          `Role: ${terms.get(last.rol) || last.rol || '—'}`,
           `Leaf hash: ${String(last.hash || '').slice(0, 12)}`
         ].forEach((txt) => {
           const span = document.createElement('span');
@@ -851,6 +859,8 @@ footer .mono{overflow-wrap:anywhere}
       }
     } catch (_) {
       showFallback();
+    } finally {
+      clearTimeout(timeout);
     }
   }
 
