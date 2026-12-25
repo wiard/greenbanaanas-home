@@ -354,6 +354,7 @@ footer{padding:34px 0;border-top:1px solid var(--line);font-size:14px;gap:14px;f
         <div class="worlds" role="group" aria-label="Kies een World of perceel"></div>
         <div aria-live="polite" aria-atomic="true">
           <p id="description">In het spel zet The Wanderer geluiden op een synthesizer. De World iridium is de eerste die we echt willen aansluiten.</p>
+          <p id="worldLink" hidden style="margin-top:12px"><a href="/studio.html" style="color:var(--lime);font-weight:550">Bekijk het dagboek van de Studio →</a></p>
           <div class="rule"><strong id="verdict">Allow · Mag direct</strong><p id="example">Bekijk welke plekken op de synthesizer nog vrij zijn.</p></div>
         </div>
         <noscript>Schakel JavaScript in om de andere districten te verkennen.</noscript>
@@ -485,7 +486,7 @@ const districts = [
     ['Laadpaal','geclaimd','Buren delen een laadpaal. Een reservering maakt de plek voor anderen tijdelijk onbeschikbaar.','ASK','Vraag toestemming voordat je een tijdvak reserveert.']
   ],
   [
-    ['Iridium','bewoond','In het spel zet The Wanderer geluiden op een synthesizer. De World iridium is de eerste die we echt willen aansluiten. Zo zou het bewoonde perceel eruitzien.','ALLOW','Bekijk welke plekken op de synthesizer nog vrij zijn.']
+    ['Iridium','bewoond, in proefmodus','De eerste bewoonde World van Greenbanaanas: een lokale MCP-server toetst elke stap aan de regels van iridium en legt elk blad met een RFC 6962-hash vast in het openbare dagboek.','ALLOW','Bekijk welke plekken op de synthesizer nog vrij zijn.','/studio.html']
   ],
   [
     ['Afspraken','geclaimd','Een afspraak voorbereiden kan in je eigen agenda. Een uitnodiging komt bij iemand anders terecht.','ASK','Laat een mens de uitnodiging goedkeuren vóór verzending.'],
@@ -505,10 +506,17 @@ const buttons = [...document.querySelectorAll('.district')];
 const worlds = document.querySelector('.worlds');
 const byId = id => document.getElementById(id);
 function chooseWorld(data, active) {
-  const [, state, description, verdict, rule] = data;
+  const [, state, description, verdict, rule, href] = data;
   for (const button of worlds.children) button.setAttribute('aria-pressed', button === active);
-  byId('plotState').textContent = 'Spelvoorbeeld · ' + state;
+  byId('plotState').textContent = href ? 'District Studio · ' + state : 'Spelvoorbeeld · ' + state;
   byId('description').textContent = description;
+  const linkWrap = byId('worldLink');
+  if (href) {
+    linkWrap.hidden = false;
+    linkWrap.firstElementChild.setAttribute('href', href);
+  } else {
+    linkWrap.hidden = true;
+  }
   byId('verdict').textContent = verdict + ' · ' + labels[verdict];
   byId('example').textContent = rule;
 }
@@ -520,7 +528,7 @@ function chooseDistrict(index) {
     const [name, state] = data;
     const button = document.createElement('button');
     const mark = document.createElement('i');
-    mark.className = 'mark ' + state;
+    mark.className = 'mark ' + state.split(/[,\s]/)[0];
     button.setAttribute('aria-label', name + ', ' + state);
     button.append(mark, name);
     button.addEventListener('click', () => {

@@ -2,50 +2,71 @@
 
 ## Wat af is
 
-De opdracht in `opdrachten/bouwgrond.md` ("De Bouwgrond") is volledig uitgevoerd en getest in een browser (headless Google Chrome via lokale HTTP-server):
+De opdracht in `opdrachten/studio.md` (**Fase 1: De Studio wordt echt**) is volledig uitgevoerd, getest, gecommit en gepusht naar `main`:
 
-- **World-formaat en grondwet (`site/worlds/`)**:
-  - `site/worlds/schema.md`: volledige beschrijving van het `world/0.1`-formaat, alle velden, de zeven keuringsregels, de exacte berekening van canonieke JSON (sleutels alfabetisch gesorteerd, geen witruimte, UTF-8 zonder onnodige `\uXXXX`-escapes) en SHA-256-hash, inclusief de geverifieerde hashes van de drie voorbeelden.
-  - `site/worlds/grondwet.json`: machineleesbare versie van de zeven grondwetregels (`greenbanaanas/grondwet/1`), inclusief toegestane en verboden velden.
-  - `site/worlds/iridium.json`: echt World-bestand voor de World `iridium` (district `studio`, 2 rollen, 6 transities). Geverifieerde SHA-256-hash: `4b9135f4f7bcb8574a59d20ff3fabf9ec99839893a0a81106f4371f6233c0d76` (kort: `4b9135f4f7bc`).
-  - `site/worlds/wifi.json`: voorbeeld-World voor district `thuis` (4 transities). SHA-256: `50587b897467f78b94ea40c23e16443a924fad765e1a0a547eaf182ff5cb39ca` (kort: `50587b897467`).
-  - `site/worlds/tesla.json`: voorbeeld-World voor district `onderweg` (5 transities). SHA-256: `f2e9f4101e3fbb31543108cd66fb8e4ec85bfaaeb9a608efbef12bfbeccdaed2` (kort: `f2e9f4101e3f`).
-- **De Bouwgrond (`site/bouw.html`)**:
-  - Eén zelfstandig Nederlands HTML-bestand in de stijl van de homepage en `site/land.html` (`#0b110f`, `#f4f6ed`, `#caf880`, Georgia + system-ui + monospace, ALLOW groen, ASK amber, BLOCK rood, mobielvriendelijk, toetsenbordtoegankelijk, `prefers-reduced-motion`).
-  - Startkeuze: leeg perceel of voorbeelden (`iridium`, `wifi`, `tesla`) geladen uit `site/worlds/`, plus knop "Opnieuw beginnen".
-  - Bouwtafel met links het formulier (basisgegevens, rollen toevoegen/verwijderen, transities toevoegen/verwijderen/omhoog/omlaag, niveau ALLOW/ASK/BLOCK, rollen, `raakt`-labels, reden, live aanroepnotatie `greenbanaanas::BANANA-0001.<world>.<transitie>()`) en rechts live het huisreglement met uitklapbare JSON en korte hash.
-  - Live keuring aan alle 7 regels uit `grondwet.json` met per overtreding de transitie, uitleg, voorstel en een werkende knop "Herstel".
-  - Perceelkaart met de 6 districten waarop het perceel omlijnd als geclaimd verschijnt; knop "Claim perceel" alleen actief bij geslaagde keuring; na claimen worden korte en volledige SHA-256-hash, claimtekst en tijd getoond, met eerlijke vermelding dat de claim lokaal in de browser blijft.
-  - Uitvoer met "Kopieer World-bestand" en "Kopieer claim" via het klembord met handmatige tekstvak-terugval (zonder automatische downloads) en uitklapbare technische details.
-  - Korte uitleg onderaan over ALLOW/ASK/BLOCK, waarom regels bij de World horen, en de stap van "geclaimd" naar "bewoond" via een MCP-server, met links naar `/play.html` en `/land.html`.
-  - Automatisch bewaren van ontwerp en claim in `localStorage` (met `try/catch`).
-- **Homepage (`site/index.html`)**:
-  - Eén link `"Bouw een World"` naar `/bouw.html` toegevoegd in `<nav aria-label="The Wanderer">`. Verder niets gewijzigd.
+- **MCP-server en RFC 6962-dagboek (`mcp/`)**:
+  - `mcp/package.json` en `mcp/package-lock.json`: Node.js ≥ 20, officiële MCP SDK (`@modelcontextprotocol/sdk`), `zod`, stdio-transport.
+  - `mcp/src/crypto.js`: canonieke JSON (gelijk aan `site/worlds/schema.md`), World-hash (`4b9135f4f7bcb8574a59d20ff3fabf9ec99839893a0a81106f4371f6233c0d76`), RFC 6962-bladhashes (`SHA-256(0x00 || d)`), knooppunthashes (`SHA-256(0x01 || L || R)`), RFC 6962 Merkle-root en ketenverificatie.
+  - `mcp/src/grondwet.js`: leest `site/worlds/grondwet.json` en `site/worlds/iridium.json`, keurt de World op alle zeven grondwetregels en weigert te starten bij elke overtreding.
+  - `mcp/src/dagboek.js`: append-only JSONL-dagboek (`mcp/data/dagboek-iridium.jsonl`, gitignored), wachtrij voor ASK-verzoeken (`mcp/data/wachtrij-iridium.json`, gitignored), proefmodus standaard (echte modus alleen voor `importmapMaken` met `IRIDIUM_MODE=echt` en `IRIDIUM_IMPORT_SCRIPT`), en publicatie naar `site/dagboek/iridium.json`.
+  - `mcp/src/server.js`: MCP stdio-server die elke transitie van `iridium.json` registreert als tool `iridium.<transitie>` zonder zelfgoedkeur-tool.
+  - `mcp/src/goedkeuren.js`, `mcp/src/afwijzen.js`, `mcp/src/publiceer.js`: CLI-scripts buiten de agent om (`npm run goedkeuren -- <id>`, `npm run afwijzen -- <id>`, `npm run publiceer`).
+  - `mcp/src/sessie.js`: MCP stdio-client waarmee de eerste proefsessie via het echte MCP-protocol is gedraaid.
+  - `mcp/test/studio.test.js`: 7 `node --test`-tests (grondwetweigering, ALLOW/ASK/BLOCK/rolweigering, menselijke goedkeuring en dubbel-goedkeur-beveiliging, RFC 6962-testvectoren, ketenbreukdetectie, iridium-hash en end-to-end MCP stdio-test).
+  - `mcp/README.md`: documentatie van de canonieke JSON, RFC 6962-hashberekening, en aansluitinstructies voor Claude Desktop, Codex, Antigravity en MCP Inspector.
+  - `.gitignore`: sluit `mcp/node_modules/`, `mcp/data/` en `.DS_Store` uit.
+- **Eerste gepubliceerde dagboek (`site/dagboek/iridium.json`)**:
+  - 7 bladen uit een echte MCP-sessie in proefmodus: `samplesNormaliseren` (ALLOW), `importmapMaken` (ALLOW), `importeren` (ASK → wacht, goedgekeurd, uitgevoerd via `npm run goedkeuren`), `importerenMetOverschrijven` (BLOCK → geweigerd), `testen` (ALLOW).
+  - **World-hash (`iridium.json`)**: `4b9135f4f7bcb8574a59d20ff3fabf9ec99839893a0a81106f4371f6233c0d76` (kort: `4b9135f4f7bc`)
+  - **Gepubliceerde Merkle-root (RFC 6962)**: `39011a108211a45d60f0d4726bfef8b2ee41e1f779d95162e88624047b636702` (kort: `39011a108211`)
+- **De Studio-pagina (`site/studio.html`)**:
+  - Zelfstandige Nederlandse pagina in de stijl van de site: kop *"De Studio is bewoond"*, stroomschema (SVG), knop *"Verifieer zelf"* (Web Crypto RFC 6962 in de browser), *"Sabotagetest: verander 1 letter"* + *"Herstel"*, tijdlijn van alle bladen, overzicht van `iridium.json`, eerlijke vermelding van proefmodus en Bitcoin-verankering als volgende fase, en links naar `/land.html`, `/bouw.html`, `/worlds/` en `/play.html`.
+- **Koppelingen op de site**:
+  - `site/worlds/index.html`: link *"Bekijk het dagboek"* naar `/studio.html` bij `iridium.json`.
+  - `site/land.html`: bij district Studio de status gewijzigd naar *"bewoond, in proefmodus"* met link naar `/studio.html`.
+  - `site/index.html`: ongewijzigd.
 
-## Gecontroleerd
+## Hoe je de server start
 
-- `index.html` en `bouw.html` geopend in headless Chrome via lokale webserver (`python3 -m http.server`): 0 consolefouten, 0 netwerkfouten, alle interne links (`/`, `/land.html`, `/play.html`, `/bouw.html`, `worlds/schema.md`) leveren HTTP 200.
-- Alle drie voorbeelden (`iridium`, `wifi`, `tesla`) laden zonder fouten uit `site/worlds/` en slagen voor alle 7 grondwetregels.
-- De SHA-256-hash van `iridium.json` is getest in Python, Node.js en Web Crypto (`crypto.subtle`) in Chrome en geeft telkens exact `4b9135f4f7bcb8574a59d20ff3fabf9ec99839893a0a81106f4371f6233c0d76` (`4b9135f4f7bc`).
-- Alle 7 grondwetregels (inclusief 0 transities, onbekende rol, gewijzigde `grondwet` en uitschakelend veld `negeerGrondwet`) getest met foute Worlds: elk werd geweigerd in de UI, blokkeerde "Claim perceel" en werd met de knop "Herstel" gerepareerd.
-- `localStorage`-herstel na herladen, "Opnieuw beginnen" en mobiele weergave (375px, geen horizontale overflow) gecontroleerd.
+```bash
+cd mcp
+npm install        # eenmalig
+npm test           # alle 7 tests draaien
+npm start          # start de MCP-server op stdio (proefmodus)
+```
 
-## Gemaakte en gewijzigde bestanden
+Menselijke goedkeuring en publicatie (in een aparte terminal, buiten de agent om):
 
-- Nieuw: `site/bouw.html`
-- Nieuw: `site/worlds/schema.md`
-- Nieuw: `site/worlds/grondwet.json`
-- Nieuw: `site/worlds/iridium.json`
-- Nieuw: `site/worlds/wifi.json`
-- Nieuw: `site/worlds/tesla.json`
-- Nieuw: `HANDOFF.md`
-- Gewijzigd: `site/index.html` (alleen 1 link "Bouw een World" naar `/bouw.html` toegevoegd)
+```bash
+cd mcp
+npm run goedkeuren -- ask-0001
+npm run afwijzen -- ask-0001 "Reden"
+npm run publiceer
+```
 
-## Wat half af is / openstaat
+Uitproberen met de MCP Inspector:
 
-- Niets half af. Niet gecommit en niet gepusht (conform `AGENTS.md`).
+```bash
+cd mcp
+npx @modelcontextprotocol/inspector node src/server.js
+```
 
-## Volgende stap
+## Gemaakte en gewijzigde bestanden (deze opdracht)
 
-- Eigenaar kan de wijzigingen nakijken, eventueel lokaal bekijken via `python3 -m http.server 8203 --bind 127.0.0.1 --directory site` en committen/pushen.
-- Voorgestelde commit-boodschap: `Voeg Bouwgrond en World-schema met grondwet en voorbeelden toe`
+- Nieuw: `.gitignore`
+- Nieuw: `mcp/package.json`, `mcp/package-lock.json`
+- Nieuw: `mcp/src/crypto.js`, `mcp/src/grondwet.js`, `mcp/src/dagboek.js`, `mcp/src/server.js`, `mcp/src/goedkeuren.js`, `mcp/src/afwijzen.js`, `mcp/src/publiceer.js`, `mcp/src/sessie.js`
+- Nieuw: `mcp/test/studio.test.js`
+- Nieuw: `mcp/README.md`
+- Nieuw: `site/dagboek/iridium.json`
+- Nieuw: `site/studio.html`
+- Gewijzigd: `site/worlds/index.html`
+- Gewijzigd: `site/land.html`
+- Gewijzigd: `HANDOFF.md`
+
+## Volgende stap (fase 2: naar de cloud)
+
+- De MCP-server of API online brengen zodat externe agents kunnen aanmelden.
+- Een webinterface voor mensen om openstaande ASK-verzoeken buiten de agent om te beoordelen.
+- Periodieke verankering van de RFC 6962 Merkle-root op Bitcoin, met controlebewijzen op `/studio.html`.
+- Eventueel de eerste echte (`IRIDIUM_MODE=echt`) run op de lokale synthesizer koppelen via `IRIDIUM_IMPORT_SCRIPT`.
