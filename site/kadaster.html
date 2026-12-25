@@ -1,0 +1,1041 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b110f">
+<meta name="description" content="Ontwerp: Bitmap bepaalt wie de grond bezit, Greenbanaanas wat er op die grond mag gebeuren. Kadaster, district 736113.bitmap, controle met Bitronaut en fasering.">
+<title>Kadaster · Greenbanaanas</title>
+<link rel="icon" href="banana.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{
+  color-scheme:dark;
+  --bg:#0b110f;
+  --fg:#f4f6ed;
+  --lime:#caf880;
+  --cyan:#6ff3ff;
+  --line:#ffffff21;
+  --panel:#121c16;
+  --panel2:#0e1712;
+  --edge:#3c4b40;
+  --soft:#b6c1ba;
+  --mut:#8e9e94;
+  --allow:#86ef8d;
+  --allow-bg:#142b19;
+  --allow-bd:#3d844c;
+  --ask:#ffd166;
+  --ask-bg:#2a210e;
+  --ask-bd:#997524;
+  --block:#ff7a6b;
+  --block-bg:#2d1514;
+  --block-bd:#a14239;
+}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.64 system-ui,-apple-system,sans-serif;overflow-x:clip}
+.wrap{width:min(90%,1200px);margin:0 auto}
+a{color:inherit;text-underline-offset:4px}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+a:hover,button:hover{color:var(--lime)}
+:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+:target{scroll-margin-top:20px}
+.skip{position:absolute;left:16px;top:-200px;z-index:20;background:var(--lime);color:#15200f;padding:10px 16px;border-radius:10px;font-weight:600;text-decoration:none}
+.skip:focus{top:12px}
+
+h1,h2,h3,h4{font-family:Georgia,'Times New Roman',serif;font-weight:400;line-height:1.08;letter-spacing:-.04em;margin:0;text-wrap:balance}
+h1{font-size:clamp(42px,5.4vw,80px);margin:16px 0 18px}
+h2{font-size:clamp(29px,3.2vw,44px)}
+h3{font-size:clamp(21px,2vw,27px)}
+p{margin:0;color:var(--soft);text-wrap:pretty}
+p+p{margin-top:.85em}
+em{color:var(--lime);font-style:normal}
+strong,b{color:var(--fg);font-weight:600}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;color:var(--cyan)}
+
+.tag,.mono-label{font:500 12px/1.35 ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase;letter-spacing:1.5px;color:var(--lime)}
+.tag{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+.tag:before{content:"";width:24px;height:1px;background:currentColor}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+
+header,footer,.brand,nav{display:flex;align-items:center}
+header,footer{justify-content:space-between;gap:16px}
+header{min-height:clamp(74px,10svh,96px);border-bottom:1px solid var(--line);position:relative;z-index:2}
+.brand{font-size:20px;font-weight:620;letter-spacing:-.7px;gap:10px;text-decoration:none}
+nav{gap:clamp(12px,2vw,26px);font-size:15px;flex-wrap:wrap}
+nav a{text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 22px;border-radius:50px;border:1px solid #ffffff45;background:transparent;color:var(--fg);font-size:15px;font-weight:550;text-decoration:none;transition:border-color .15s,background .15s,color .15s}
+.pill:hover{border-color:var(--lime);color:var(--lime)}
+.pill.primary{background:var(--lime);border-color:var(--lime);color:#15200f;min-height:50px;padding:0 26px}
+.pill.primary:hover{background:#e1ffab;border-color:#e1ffab;color:#101a0e;box-shadow:0 0 24px #caf88030}
+.pill.sm{min-height:38px;padding:0 15px;font-size:13.5px}
+nav .pill{min-height:42px;padding:0 18px;font-size:14px}
+
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font:600 11px/1.3 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:1.1px;border:1px solid var(--edge);color:var(--soft);background:var(--bg);white-space:nowrap}
+.badge.allow{color:var(--allow);background:var(--allow-bg);border-color:var(--allow-bd)}
+.badge.ask{color:var(--ask);background:var(--ask-bg);border-color:var(--ask-bd)}
+.badge.block{color:var(--block);background:var(--block-bg);border-color:var(--block-bd)}
+.badge.lime{color:var(--lime);background:#172718;border-color:#537345}
+.badge.cyan{color:var(--cyan);background:#0f2428;border-color:#2a6069}
+
+/* Hero */
+.hero{position:relative;isolation:isolate;padding:clamp(36px,4.5vw,66px) 0 clamp(28px,3.5vw,44px);overflow:hidden}
+.hero-bg{position:absolute;inset:0 -8% 0 -8%;z-index:-1;pointer-events:none;mask-image:linear-gradient(to bottom,#000 62%,transparent)}
+.hero-bg svg{width:100%;height:100%;display:block;opacity:.6}
+.hero-lead{max-width:56ch;font-size:clamp(19px,1.7vw,24px);line-height:1.48;color:var(--fg)}
+.hero-sub{max-width:62ch;margin-top:14px;font-size:clamp(15.5px,1.15vw,17.5px);color:#c2cdc5}
+.hero-badges{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+
+section{padding:clamp(32px,4.2vw,58px) 0;border-top:1px solid var(--line)}
+.sec-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 36px;align-items:end;margin-bottom:24px}
+.sec-head p{max-width:58ch}
+
+.panel{background:var(--panel);border:1px solid var(--edge);border-radius:20px;padding:clamp(18px,2.5vw,28px)}
+.panel-soft{background:var(--panel2);border:1px solid var(--edge);border-radius:16px;padding:16px 18px}
+
+/* Citaat en callouts */
+.quote-box{margin-top:18px;padding:14px 18px;border-left:3px solid var(--lime);background:var(--panel2);border-radius:0 14px 14px 0}
+.quote-box p{color:var(--fg);font-family:Georgia,'Times New Roman',serif;font-size:18px}
+.quote-box small{display:block;margin-top:4px;font:500 12px ui-monospace,Menlo,monospace;color:var(--mut);letter-spacing:1px;text-transform:uppercase}
+
+.notice-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:13px 16px;border-radius:14px;border:1px solid var(--ask-bd);background:var(--ask-bg);color:#f2dfac;font-size:14.5px;margin-bottom:20px}
+.notice-bar strong{color:var(--ask)}
+
+/* Tabellen */
+.table-wrap{overflow-x:auto;border:1px solid var(--edge);border-radius:16px;background:var(--panel2);margin-top:16px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font:600 11.5px/1.3 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:1.2px;color:var(--mut);background:#0c1410}
+td{color:var(--soft)}
+td strong{color:var(--fg)}
+
+/* Vier begrippen */
+.concepts-stack{display:flex;flex-direction:column;gap:20px}
+.concept-card{background:var(--panel);border:1px solid var(--edge);border-radius:20px;padding:clamp(20px,2.6vw,30px)}
+.concept-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px 18px;margin-bottom:14px}
+.concept-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:16px}
+.concept-option{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.concept-option h4{font-size:20px}
+.code-snippet{margin:14px 0;padding:13px 16px;border-radius:12px;background:var(--bg);border:1px solid var(--edge);font:13.5px/1.55 ui-monospace,Menlo,monospace;color:var(--lime);overflow-x:auto}
+.rule-note{margin-top:16px;padding:14px 16px;border-left:3px solid var(--block);background:var(--block-bg);border-radius:0 12px 12px 0;color:#ffd5d0;font-size:14.5px}
+.rule-note strong{color:var(--block)}
+
+/* Notatie */
+.notation-panel{background:radial-gradient(ellipse at top left,#caf8800c,transparent 65%),var(--panel);border:1px solid var(--edge);border-radius:20px;padding:clamp(20px,3vw,34px)}
+.notation-line{padding:18px 20px;border-radius:14px;background:var(--bg);border:1px solid var(--edge);font:500 clamp(14px,1.5vw,19px)/1.55 ui-monospace,Menlo,monospace;word-break:break-all;color:var(--fg)}
+.n-parcel{color:var(--lime)}
+.n-sep{color:var(--mut)}
+.n-ns{color:var(--cyan)}
+.n-av{color:var(--ask)}
+.n-wd{color:var(--allow)}
+.n-tr{color:#e6f9c8}
+.notation-parts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:16px}
+.notation-part{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 13px;display:flex;flex-direction:column;gap:4px}
+.notation-part code{font-size:12.5px;word-break:break-all}
+.notation-part span{font-size:13px;color:var(--soft)}
+
+/* Visuele kaart district 736113 */
+.district-atlas{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,.95fr);gap:20px;align-items:start}
+.map-shell{background:var(--panel);border:1px solid var(--edge);border-radius:20px;padding:clamp(16px,2vw,24px)}
+.map-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-bottom:14px}
+.map-title{font:600 13px/1.3 ui-monospace,Menlo,monospace;letter-spacing:1px;text-transform:uppercase;color:var(--fg)}
+.map-legend{display:flex;flex-wrap:wrap;gap:8px 16px;font:500 11.5px/1.3 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.9px;color:var(--soft);margin-bottom:14px}
+.map-legend span{display:inline-flex;align-items:center;gap:7px}
+.swatch{width:12px;height:12px;border-radius:3px;display:inline-block;flex-shrink:0}
+.swatch.world{background:#233d1f;border:1.5px solid var(--lime)}
+.swatch.own{background:#12251c;border:1.5px solid var(--cyan)}
+.swatch.other{background:#0d1512;border:1px solid #25332b}
+
+.parcel-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+.parcel-cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;padding:4px 2px;border-radius:8px;border:1px solid #223028;background:#0d1512;color:#6f8076;font:500 11.5px/1.1 ui-monospace,Menlo,monospace;transition:border-color .15s,background .15s,color .15s,transform .1s}
+.parcel-cell:hover{border-color:#5b7464;color:var(--fg)}
+.parcel-cell.own{background:#11231b;border:1.5px solid #498d96;color:var(--fg)}
+.parcel-cell.own:hover{border-color:var(--cyan);background:#153026;color:var(--cyan)}
+.parcel-cell.world{background:#1b3119;border:1.5px solid var(--lime);color:var(--lime);box-shadow:inset 0 0 0 1px #caf88022}
+.parcel-cell.world:hover{background:#244220;color:#e6ffba}
+.parcel-cell[aria-pressed="true"]{outline:2px solid var(--fg);outline-offset:1px;box-shadow:0 0 0 3px #caf88038;color:var(--fg)}
+.parcel-cell.world[aria-pressed="true"]{background:var(--lime);color:#15200f;border-color:var(--lime)}
+.parcel-cell.own[aria-pressed="true"]{background:#183a36;border-color:var(--cyan);color:var(--cyan)}
+.parcel-num{font-weight:600;letter-spacing:.2px}
+.parcel-tag{font:600 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.3px;text-transform:lowercase;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.parcel-cell.own .parcel-tag{color:#88cfd7;font-size:8.5px;text-transform:uppercase}
+.parcel-cell.world .parcel-tag{color:#dfff9e}
+.parcel-cell.world[aria-pressed="true"] .parcel-tag{color:#15200f}
+
+.quick-parcels{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.quick-btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--edge);background:var(--panel2);color:var(--soft);font:500 12px ui-monospace,Menlo,monospace;transition:border-color .15s,color .15s,background .15s}
+.quick-btn:hover{border-color:var(--lime);color:var(--lime)}
+.quick-btn.is-world{border-color:#537345;color:var(--lime)}
+.quick-btn[aria-pressed="true"]{background:var(--lime);border-color:var(--lime);color:#15200f}
+.map-caption{margin-top:12px;font-size:13px;color:var(--mut)}
+
+.detail-panel{background:var(--panel);border:1px solid var(--edge);border-radius:20px;padding:clamp(18px,2.4vw,26px);display:flex;flex-direction:column;gap:14px;position:sticky;top:20px}
+.detail-addr{font:600 clamp(17px,1.5vw,21px)/1.3 ui-monospace,Menlo,monospace;color:var(--fg);word-break:break-all}
+.detail-kv{display:grid;grid-template-columns:1fr;gap:10px;margin:4px 0}
+.detail-row{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px 13px;display:flex;flex-direction:column;gap:3px}
+.detail-row span{font:500 11px/1.2 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:1.1px;color:var(--mut)}
+.detail-row strong,.detail-row code{font-size:14px;word-break:break-all}
+.detail-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+
+/* Vijf controlestappen */
+.check-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.check-list li{display:grid;grid-template-columns:46px minmax(0,1fr);gap:16px;align-items:start;background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:16px 20px}
+.check-num{width:46px;height:46px;border-radius:50%;border:1px solid #537345;background:#172718;display:grid;place-items:center;font:600 13px ui-monospace,Menlo,monospace;color:var(--lime)}
+.check-list p{color:var(--fg);font-size:15.5px;margin-top:3px}
+
+/* Woordbotsing */
+.collision-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
+.collision-card{background:var(--panel2);border:1px solid var(--edge);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:8px}
+
+/* Fasering A tot D */
+.phase-list{list-style:none;margin:0;padding:0;position:relative;display:flex;flex-direction:column;gap:14px}
+.phase-list:before{content:"";position:absolute;left:22px;top:24px;bottom:24px;width:1px;background:var(--edge)}
+.phase-item{position:relative;display:grid;grid-template-columns:46px minmax(0,1fr);gap:16px;align-items:start}
+.phase-letter{width:46px;height:46px;border-radius:50%;border:1px solid var(--edge);background:var(--bg);display:grid;place-items:center;font:600 15px ui-monospace,Menlo,monospace;color:var(--lime);position:relative;z-index:1}
+.phase-card{background:var(--panel);border:1px solid var(--edge);border-radius:18px;padding:18px 22px;display:flex;flex-direction:column;gap:10px}
+.phase-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px}
+.phase-badges{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.phase-card.costs{border-left:4px solid var(--ask)}
+
+/* Open vragen */
+.questions-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.q-card{background:var(--panel);border:1px solid var(--edge);border-radius:18px;padding:20px 22px;display:flex;flex-direction:column;gap:8px}
+.q-card h3{font-size:22px}
+
+.next-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+
+footer{padding:30px 0 42px;border-top:1px solid var(--line);font-size:14px;color:var(--soft);flex-wrap:wrap}
+footer .mono{overflow-wrap:anywhere}
+
+@media(max-width:980px){
+  .sec-head,.district-atlas,.concept-grid,.collision-grid,.questions-grid{grid-template-columns:1fr}
+  .detail-panel{position:static}
+  .notation-parts{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:680px){
+  .wrap{width:92%}
+  nav a:not(.pill){display:none}
+  .parcel-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  .parcel-cell{min-height:46px}
+  .notation-parts{grid-template-columns:1fr}
+  .check-list li{grid-template-columns:38px minmax(0,1fr);gap:12px;padding:14px 16px}
+  .check-num{width:38px;height:38px;font-size:12px}
+  .phase-item{grid-template-columns:38px minmax(0,1fr);gap:12px}
+  .phase-letter{width:38px;height:38px;font-size:13px}
+  .phase-list:before{left:18px}
+  .phase-card{padding:16px}
+}
+@media(max-width:520px){
+  header{padding:10px 0;gap:10px}
+  .brand{font-size:16px;gap:7px}
+  .brand svg{width:26px;height:26px}
+  nav{gap:8px;justify-content:flex-end}
+  nav .pill{min-height:38px;padding:0 12px;font-size:13px}
+  .badge{white-space:normal;line-height:1.35}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#idee">Naar de inhoud</a>
+
+<header class="wrap">
+  <a class="brand" href="/">
+    <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><path fill="#caf880" d="M3 9Q14 24 27 9L29 3L33 4L31 10Q32 26 18 30Q4 32 2 11ZM5 14Q16 31 28 13Q14 27 5 14Z" fill-rule="evenodd"/></svg>
+    Greenbanaanas
+  </a>
+  <nav aria-label="Navigatie">
+    <a href="#begrippen">Begrippen</a>
+    <a href="#district">District 736113</a>
+    <a href="#controle">Controle</a>
+    <a href="#fasering">Fasering</a>
+    <a class="pill" href="/land.html">Het land</a>
+    <a class="pill" href="/worlds/">Worlds</a>
+  </nav>
+</header>
+
+<main class="wrap">
+  <!-- 1. Kop en het idee in één zin -->
+  <div class="hero" id="idee">
+    <div class="hero-bg" aria-hidden="true">
+      <svg viewBox="0 0 1200 320" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="kglow" cx="78%" cy="40%" r="48%">
+            <stop stop-color="#caf880" stop-opacity=".22"/>
+            <stop offset="1" stop-color="#caf880" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="1200" height="320" fill="url(#kglow)"/>
+        <g id="heroStars" fill="#f4f6ed"></g>
+        <g id="heroGrid" stroke="#caf880" stroke-width=".75" opacity=".24" fill="none"></g>
+        <path d="M0 206H1200" stroke="#caf880" stroke-width="1" opacity=".42"/>
+        <!-- Subtiel perceelraster-silhouet rechts -->
+        <g transform="translate(920 144)" fill="none" stroke="#caf880" stroke-width="1.15" opacity=".48">
+          <path d="M-110 22L0 -30L110 22L0 74Z" fill="#0d1812"/>
+          <path d="M-74 5L36 57M-36 -13L74 39M-74 39L36 -13M-36 57L74 5" stroke-opacity=".55"/>
+          <path d="M-36 5L0 -12L36 5L0 22Z" fill="#1b3119" stroke="#caf880" stroke-width="1.5"/>
+          <path d="M0 22L36 5L72 22L36 39Z" fill="#0f2428" stroke="#6ff3ff" stroke-width="1.3"/>
+        </g>
+      </svg>
+    </div>
+    <p class="tag">Ontwerp, versie 0.1 · 25 december 2026 · Nog niets hiervan is gebouwd</p>
+    <h1>Bitmap als kadaster<em>.</em></h1>
+    <p class="hero-lead">Bitmap bepaalt <strong>wie de grond bezit</strong>, Greenbanaanas bepaalt <strong>wat er op die grond mag gebeuren</strong>.</p>
+    <p class="hero-sub">Zoals in Nederland het Kadaster eigendom vastlegt en de gemeente het bestemmingsplan: twee lagen, elk met eigen regels, die naar elkaar verwijzen.</p>
+    <div class="hero-badges">
+      <span class="badge ask">Ontwerp · nog niet gebouwd</span>
+      <span class="badge lime">District 736113.bitmap (Hood 365)</span>
+      <span class="badge cyan">Kadaster tegenover bestemmingsplan</span>
+    </div>
+  </div>
+
+  <!-- 2. Bitmap in het kort -->
+  <section id="bitmap" aria-labelledby="bitmapTitel">
+    <div class="sec-head">
+      <div>
+        <p class="tag">De onderlaag</p>
+        <h2 id="bitmapTitel">Bitmap in het kort<em>.</em></h2>
+      </div>
+      <p>Een kaart die niemand heeft verzonnen, maar die rechtstreeks volgt uit de blokken en transacties van Bitcoin zelf.</p>
+    </div>
+
+    <div class="panel">
+      <p>Bitmap (Bitoshi Blockamoto, juni 2023) ziet elk Bitcoin-blok als een <strong>district</strong> en elke transactie in dat blok als een <strong>parcel</strong>. Wie als eerste <code>{bloknummer}.bitmap</code> inscribeert op een sat, bezit dat district. Parcels zijn kinderen van het district en worden genoteerd als <code>{n}.{bloknummer}.bitmap</code>.</p>
+      <p>De kaart is <em>non-arbitrary</em>: niemand heeft hem verzonnen, hij volgt uit de data van Bitcoin zelf.</p>
+      <div class="quote-box">
+        <p>“Some inventions are more like discoveries.”</p>
+        <small>Bitoshi Blockamoto · juni 2023</small>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. De vier begrippen -->
+  <section id="begrippen" aria-labelledby="begrippenTitel">
+    <div class="sec-head">
+      <div>
+        <p class="tag">Ontologie in twee lagen</p>
+        <h2 id="begrippenTitel">Bitmap in de vier begrippen<em>.</em></h2>
+      </div>
+      <p>Hoe Namespace, Avatar, World en Transitie op Bitmap aansluiten zonder de bestaande regels van Greenbanaanas te veranderen.</p>
+    </div>
+
+    <div class="concepts-stack">
+      <!-- Namespace -->
+      <article class="concept-card">
+        <div class="concept-head">
+          <div>
+            <p class="mono-label">1 · Namespace</p>
+            <h3>Namespace <code>bitmap</code>: het land onder het land</h3>
+          </div>
+          <span class="badge cyan">Fysieke adresruimte</span>
+        </div>
+        <p>Bitmap is zelf een Namespace, met een grondwet die niemand heeft geschreven maar die uit Bitcoin volgt:</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Grondwetregel van <code>bitmap</code></th>
+                <th>Bron</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Een district bestaat voor elk gemijnd blok.</td>
+                <td><strong>Bitcoin-blokhoogte</strong></td>
+              </tr>
+              <tr>
+                <td>De eerste geldige inscriptie <code>{hoogte}.bitmap</code> is eigenaar. Latere zijn ongeldig.</td>
+                <td><strong>District-ruleset</strong></td>
+              </tr>
+              <tr>
+                <td>Een parcel is een transactie in dat blok, genoteerd als <code>{n}.{hoogte}.bitmap</code>, en hoort bij het district.</td>
+                <td><strong>Parcel-ruleset</strong></td>
+              </tr>
+              <tr>
+                <td>Eigendom volgt de sat: wie de sat met de inscriptie beheert, bezit de grond.</td>
+                <td><strong>Ordinal-theorie</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin-top:16px">In de analogie van von Neumann is dit nog vaster dan firmware: het is de <strong>fysieke adresruimte</strong>. Bloknummer en transactie-index zijn adressen die de hardware oplevert, niet adressen die een besturingssysteem uitdeelt.</p>
+      </article>
+
+      <!-- Avatar -->
+      <article class="concept-card">
+        <div class="concept-head">
+          <div>
+            <p class="mono-label">2 · Avatar</p>
+            <h3>Identiteit is een sat</h3>
+          </div>
+          <span class="badge lime">Identiteit = sat</span>
+        </div>
+        <p>Een Avatar bewijst grondbezit door de sat te beheren waarop de district- of parcelinscriptie staat. Daarmee valt grondbezit samen met het principe dat al in de ontologie zit: <strong>identiteit = sat</strong>.</p>
+        <p>De eigenaar van <code>736113.bitmap</code> is wie die sat beheert, ongeacht welk GitHub-account of AI-model er op dat moment aan zit.</p>
+      </article>
+
+      <!-- World -->
+      <article class="concept-card">
+        <div class="concept-head">
+          <div>
+            <p class="mono-label">3 · World</p>
+            <h3>Een gebouw op een parcel</h3>
+          </div>
+          <span class="badge ask">Ontwerpveld · perceel</span>
+        </div>
+        <p>Een World krijgt in het ontwerp een nieuw veld:</p>
+        <pre class="code-snippet">"perceel": "800.736113.bitmap"</pre>
+        <p>Een World is pas <strong>gevestigd</strong> als de beheerder van dat parcel de World-hash erkent. Dat kan op twee manieren, van licht naar zwaar:</p>
+        <div class="concept-grid">
+          <div class="concept-option">
+            <span class="badge allow" style="align-self:flex-start">1 · Licht · Gratis</span>
+            <h4>Ondertekend</h4>
+            <p>De beheerder van de parcel-sat tekent de World-hash met de sleutel van die sat. Gratis, maar alleen buiten Bitcoin te controleren.</p>
+          </div>
+          <div class="concept-option">
+            <span class="badge ask" style="align-self:flex-start">2 · Zwaar · Transactiekosten</span>
+            <h4>Geïnscribeerd</h4>
+            <p>De World-hash wordt als kind-inscriptie op de parcel-sat gezet. Dat kost transactiekosten, maar staat dan voor altijd op Bitcoin: een <strong>bouwvergunning</strong> in steen.</p>
+          </div>
+        </div>
+        <p style="margin-top:16px">Een nieuwe versie van een World is een nieuwe hash, en dus een nieuwe erkenning. De geschiedenis van het gebouw staat zo op de grond zelf.</p>
+      </article>
+
+      <!-- Transitie -->
+      <article class="concept-card">
+        <div class="concept-head">
+          <div>
+            <p class="mono-label">4 · Transitie</p>
+            <h3>Twee soorten: kadaster en leven</h3>
+          </div>
+          <span class="badge block">Kadaster: alleen eigenaar</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Laag</th>
+                <th>Transitie</th>
+                <th>Wie beslist</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Kadaster</strong> (<code>bitmap</code>)</td>
+                <td><code>claimen</code>: een district inscriberen</td>
+                <td>Bitcoin-consensus: wie het eerst is</td>
+              </tr>
+              <tr>
+                <td><strong>Kadaster</strong></td>
+                <td><code>verdelen</code>: een parcel inscriberen</td>
+                <td>Eigenaar van het district</td>
+              </tr>
+              <tr>
+                <td><strong>Kadaster</strong></td>
+                <td><code>overdragen</code>: de sat verplaatsen</td>
+                <td>Eigenaar van de sat</td>
+              </tr>
+              <tr>
+                <td><strong>Kadaster</strong></td>
+                <td><code>vestigen</code>: World-hash erkennen op een parcel</td>
+                <td>Eigenaar van het parcel</td>
+              </tr>
+              <tr>
+                <td><strong>Kadaster</strong></td>
+                <td><code>verankeren</code>: Merkle-root van het dagboek op de parcel-sat zetten</td>
+                <td>Eigenaar van het parcel</td>
+              </tr>
+              <tr>
+                <td><strong>Leven</strong> (<code>greenbanaanas</code>)</td>
+                <td>Alle transities van een World, zoals <code>iridium.samplesNormaliseren()</code></td>
+                <td>De poortwachter, volgens World en grondwet</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin-top:16px">Voor kadastertransities is <strong>Bitcoin zelf de poortwachter</strong>. Voor transities in een World is dat de Greenbanaanas-server.</p>
+        <div class="rule-note">
+          <strong>Geen agent beweegt geld:</strong> kadastertransities kosten geld, dus geen agent voert ze uit. Dat doet alleen de eigenaar, met de hand. Dit sluit aan op de bestaande grondwetregel dat agents nooit geld bewegen.
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- 4. De notatie -->
+  <section id="notatie" aria-labelledby="notatieTitel">
+    <div class="sec-head">
+      <div>
+        <p class="tag">Volledig adres</p>
+        <h2 id="notatieTitel">De notatie<em>.</em></h2>
+      </div>
+      <p>Grondadres en handeling naast elkaar, gescheiden door een schuine streep.</p>
+    </div>
+
+    <div class="notation-panel">
+      <div class="notation-line" aria-label="Voorbeeld van de volledige notatie">
+        <span class="n-parcel">800.736113.bitmap</span> <span class="n-sep">/</span> <span class="n-ns">greenbanaanas</span><span class="n-sep">::</span><span class="n-av">BANANA-0001</span><span class="n-sep">.</span><span class="n-wd">iridium</span><span class="n-sep">.</span><span class="n-tr">samplesNormaliseren()</span>
+      </div>
+      <p style="margin-top:16px;color:var(--fg)"><strong>Lees:</strong> op parcel 800 van district 736113, in Namespace greenbanaanas, doet Avatar BANANA-0001 in World iridium de transitie samplesNormaliseren.</p>
+      <div class="notation-parts">
+        <div class="notation-part">
+          <code class="n-parcel">800.736113.bitmap</code>
+          <span>Parcel 800 in district 736113</span>
+        </div>
+        <div class="notation-part">
+          <code class="n-ns">greenbanaanas</code>
+          <span>Namespace (het land)</span>
+        </div>
+        <div class="notation-part">
+          <code class="n-av">BANANA-0001</code>
+          <span>Avatar (The Wanderer)</span>
+        </div>
+        <div class="notation-part">
+          <code class="n-wd">iridium</code>
+          <span>World (het gebouw)</span>
+        </div>
+        <div class="notation-part">
+          <code class="n-tr">samplesNormaliseren()</code>
+          <span>Transitie (de handeling)</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Visuele kaart van district 736113.bitmap -->
+  <section id="district" aria-labelledby="districtTitel">
+    <div class="sec-head">
+      <div>
+        <p class="tag">Eerste kadaster · Voorstel</p>
+        <h2 id="districtTitel">District 736113.bitmap<em>.</em></h2>
+      </div>
+      <p>Het eigen district <code>736113.bitmap</code> (Hood 365) heeft negen eigen parcels. Klik op een parcel in het raster om het adres, de status en een eventuele voorgestelde World te bekijken.</p>
+    </div>
+
+    <div class="notice-bar" role="note">
+      <span class="badge ask">VOORSTEL · NOG NIET GEVESTIGD</span>
+      <span>De indeling van <strong>iridium</strong> (800), <strong>wifi</strong> (821) en <strong>tesla</strong> (844) is een ontwerpvoorstel. Geen van deze Worlds heeft al een veld <code>perceel</code> of een Bitcoin-erkenning.</span>
+    </div>
+
+    <div class="district-atlas">
+      <div class="map-shell">
+        <div class="map-top">
+          <span class="map-title">736113.bitmap · Hood 365 · Parcels 800–899</span>
+          <span class="badge ask">Voorstel</span>
+        </div>
+        <div class="map-legend" aria-label="Legenda van de parcelkaart">
+          <span><i class="swatch world" aria-hidden="true"></i>Eigen parcel · voorgestelde World (3)</span>
+          <span><i class="swatch own" aria-hidden="true"></i>Eigen parcel · vrij (6)</span>
+          <span><i class="swatch other" aria-hidden="true"></i>Overig parcel in uitsnede 800–899</span>
+        </div>
+        <div class="parcel-grid" id="parcelGrid" role="group" aria-label="Parcels 800 tot en met 899 in district 736113.bitmap"></div>
+        <div class="quick-parcels" id="quickParcels" aria-label="Direct naar de negen eigen parcels"></div>
+        <p class="map-caption">Visuele uitsnede van transactie-index 800 t/m 899 binnen district <code>736113.bitmap</code>. De zes overige eigen parcels (858, 867, 868, 871, 876, 888) blijven vrij voor nieuwe Worlds. Of 800 t/m 888 binnen het aantal transacties van blok 736113 vallen, staat nog open voor controle (zie <a href="#vragen">open vragen</a>).</p>
+      </div>
+
+      <aside class="detail-panel" id="parcelDetail" aria-live="polite" aria-atomic="true">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
+          <span class="mono-label">Geselecteerd parcel</span>
+          <span class="badge ask" id="detailBadge">Voorstel · nog niet gevestigd</span>
+        </div>
+        <div class="detail-addr" id="detailAddr">800.736113.bitmap</div>
+        <p id="detailDesc">Voorgestelde vestiging voor World iridium in wijk studio. Nog niet gevestigd in het World-bestand of op Bitcoin.</p>
+        <div class="detail-kv" id="detailKv"></div>
+        <div class="detail-links" id="detailLinks"></div>
+      </aside>
+    </div>
+
+    <div class="table-wrap" style="margin-top:22px">
+      <table>
+        <thead>
+          <tr>
+            <th>Parcel</th>
+            <th>Voorgestelde World</th>
+            <th>Voorgestelde wijk</th>
+            <th>World-hash (kort)</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>800.736113.bitmap</code></td>
+            <td><a href="/worlds/iridium.json"><code>iridium</code></a></td>
+            <td>studio</td>
+            <td><code id="hash-iridium">4b9135f4f7bc</code></td>
+            <td><span class="badge ask">Voorstel</span></td>
+          </tr>
+          <tr>
+            <td><code>821.736113.bitmap</code></td>
+            <td><a href="/worlds/wifi.json"><code>wifi</code></a></td>
+            <td>thuis</td>
+            <td><code id="hash-wifi">50587b897467</code></td>
+            <td><span class="badge ask">Voorstel</span></td>
+          </tr>
+          <tr>
+            <td><code>844.736113.bitmap</code></td>
+            <td><a href="/worlds/tesla.json"><code>tesla</code></a></td>
+            <td>onderweg</td>
+            <td><code id="hash-tesla">f2e9f4101e3f</code></td>
+            <td><span class="badge ask">Voorstel</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="map-caption" id="hashSourceNote">De korte World-hashes horen bij de huidige, ongewijzigde bestanden in <a href="/worlds/"><code>/worlds/</code></a>.</p>
+  </section>
+
+  <!-- 6. De vijf controlestappen met Bitronaut -->
+  <section id="controle" aria-labelledby="controleTitel">
+    <div class="sec-head">
+      <div>
+        <p class="tag">Verificatie · Bitronaut</p>
+        <h2 id="controleTitel">“If something is claimed, it can be checked”<em>.</em></h2>
+      </div>
+      <p>Bitronaut leest inscripties rechtstreeks uit de witness-data van Bitcoin Core, zonder afhankelijkheid van <code>ord</code>. Daarmee controleert hij vijf stappen:</p>
+    </div>
+
+    <ol class="check-list">
+      <li>
+        <span class="check-num" aria-hidden="true">01</span>
+        <div>
+          <span class="mono-label">District</span>
+          <p>Is <code>{hoogte}.bitmap</code> de eerste geldige districtinscriptie?</p>
+        </div>
+      </li>
+      <li>
+        <span class="check-num" aria-hidden="true">02</span>
+        <div>
+          <span class="mono-label">Parcel</span>
+          <p>Is <code>{n}.{hoogte}.bitmap</code> een geldig kind van dat district, met <code>n</code> kleiner dan het aantal transacties in het blok?</p>
+        </div>
+      </li>
+      <li>
+        <span class="check-num" aria-hidden="true">03</span>
+        <div>
+          <span class="mono-label">Eigendom</span>
+          <p>Wie beheert nu de sat van het parcel?</p>
+        </div>
+      </li>
+      <li>
+        <span class="check-num" aria-hidden="true">04</span>
+        <div>
+          <span class="mono-label">Vestiging</span>
+          <p>Staat de World-hash ondertekend of geïnscribeerd op die sat, door die beheerder?</p>
+        </div>
+      </li>
+      <li>
+        <span class="check-num" aria-hidden="true">05</span>
+        <div>
+          <span class="mono-label">Verankering</span>
+          <p>Komt de Merkle-root in het dagboek overeen met de laatste verankering op de parcel-sat?</p>
+        </div>
+      </li>
+    </ol>
+
+    <p style="margin-top:18px;max-width:68ch">Elke stap is openbaar na te rekenen, zoals nu al met het dagboek in de browser op <a href="/studio.html"><code>/studio.html</code></a>.</p>
+  </section>
+
+  <!-- 7. De woordbotsing district / wijk -->
+  <section id="woorden" aria-labelledby="woordenTitel">
+    <div class="sec-head">
+      <div>
+        <p class="tag">Naamgeving · Voorstel</p>
+        <h2 id="woordenTitel">Een botsing in de woorden<em>.</em></h2>
+      </div>
+      <p>Twee betekenissen voor één woord gaan mis. Dit voorstel is nog niet doorgevoerd in <code>grondwet.json</code>.</p>
+    </div>
+
+    <div class="panel">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px">
+        <span class="badge ask">Voorstel · niet doorgevoerd in grondwet.json</span>
+      </div>
+      <p>De grondwet van Greenbanaanas noemt zijn zes zones al <strong>districten</strong> (studio, thuis, onderweg, marktplein, archief, bouwgrond). In Bitmap is een <strong>district</strong> een Bitcoin-blok.</p>
+      <div class="collision-grid">
+        <div class="collision-card">
+          <span class="mono-label">Voorstel voor Bitmap</span>
+          <h3>District = Bitcoin-blok</h3>
+          <p>Het woord <strong>district</strong> blijft voorbehouden aan Bitmap, zoals <code>736113.bitmap</code>.</p>
+        </div>
+        <div class="collision-card">
+          <span class="mono-label">Voorstel voor Greenbanaanas</span>
+          <h3>Wijk = zone in Greenbanaanas</h3>
+          <p>De zes zones van Greenbanaanas heten voortaan <strong>wijken</strong>. Een World ligt dan in de wijk <em>studio</em>, op parcel <code>800.736113.bitmap</code>.</p>
+        </div>
+      </div>
+      <p style="margin-top:16px;font-size:14.5px">Zolang dit een voorstel is, blijven <a href="/worlds/grondwet.json"><code>grondwet.json</code></a> en de World-bestanden in <a href="/worlds/"><code>/worlds/</code></a> ongewijzigd zodat alle hashes exact gelijk blijven.</p>
+    </div>
+  </section>
+
+  <!-- 8. De fasering A tot D -->
+  <section id="fasering" aria-labelledby="faseringTitel">
+    <div class="sec-head">
+      <div>
+        <p class="tag">Routekaart · Alles in ontwerp</p>
+        <h2 id="faseringTitel">Fasering A tot D<em>.</em></h2>
+      </div>
+      <p>Van lezen en controleren tot ondertekenen, inscriberen en verankeren. Alle vier fasen staan op <strong>Ontwerp</strong>; niets hiervan is nog gebouwd of gehaald.</p>
+    </div>
+
+    <ol class="phase-list">
+      <li class="phase-item">
+        <span class="phase-letter" aria-hidden="true">A</span>
+        <article class="phase-card">
+          <div class="phase-top">
+            <h3>Fase A · Lezen</h3>
+            <div class="phase-badges">
+              <span class="badge ask">Ontwerp</span>
+              <span class="badge allow">Kost geen geld</span>
+            </div>
+          </div>
+          <p>Veld <code>perceel</code> in World-JSON. Bitronaut controleert eigendom van het parcel. <code>bouw.html</code> en <code>studio.html</code> tonen “op parcel X, eigendom gecontroleerd”.</p>
+        </article>
+      </li>
+      <li class="phase-item">
+        <span class="phase-letter" aria-hidden="true">B</span>
+        <article class="phase-card">
+          <div class="phase-top">
+            <h3>Fase B · Ondertekenen</h3>
+            <div class="phase-badges">
+              <span class="badge ask">Ontwerp</span>
+              <span class="badge allow">Kost geen geld</span>
+            </div>
+          </div>
+          <p>De eigenaar tekent World-hashes met de sleutel van de parcel-sat. De server weigert een World zonder geldige handtekening.</p>
+        </article>
+      </li>
+      <li class="phase-item">
+        <span class="phase-letter" aria-hidden="true">C</span>
+        <article class="phase-card costs">
+          <div class="phase-top">
+            <h3>Fase C · Inscriberen</h3>
+            <div class="phase-badges">
+              <span class="badge ask">Ontwerp</span>
+              <span class="badge block">Kost geld · alleen eigenaar met de hand</span>
+            </div>
+          </div>
+          <p>World-hashes als kind-inscriptie op de parcel-sats. Dit kost Bitcoin-transactiekosten en gebeurt uitsluitend door de eigenaar met de hand, nooit door een agent.</p>
+        </article>
+      </li>
+      <li class="phase-item">
+        <span class="phase-letter" aria-hidden="true">D</span>
+        <article class="phase-card costs">
+          <div class="phase-top">
+            <h3>Fase D · Verankeren</h3>
+            <div class="phase-badges">
+              <span class="badge ask">Ontwerp</span>
+              <span class="badge block">Kost geld · alleen eigenaar met de hand</span>
+            </div>
+          </div>
+          <p>De Merkle-root van het dagboek periodiek op de parcel-sat zetten, naast of in plaats van OpenTimestamps. Dit kost Bitcoin-transactiekosten en gebeurt uitsluitend door de eigenaar met de hand, nooit door een agent.</p>
+        </article>
+      </li>
+    </ol>
+  </section>
+
+  <!-- 9. De open vragen -->
+  <section id="vragen" aria-labelledby="vragenTitel">
+    <div class="sec-head">
+      <div>
+        <p class="tag">Nog niet opgelost</p>
+        <h2 id="vragenTitel">Open vragen<em>.</em></h2>
+      </div>
+      <p>Vier vragen uit het ontwerp waarop nog een antwoord of controle nodig is voordat de eerste fase wordt gebouwd.</p>
+    </div>
+
+    <div class="questions-grid">
+      <article class="q-card">
+        <span class="mono-label">Vraag 01</span>
+        <h3>Concurrerende parcelstandaarden</h3>
+        <p>Naast de oorspronkelijke parcel-ruleset bestaan uitbreidingen zoals BLIS. Welke erkent de grondwet van <code>bitmap</code>?</p>
+      </article>
+      <article class="q-card">
+        <span class="mono-label">Vraag 02</span>
+        <h3>Sleutelbeheer</h3>
+        <p>Tekenen met de sleutel van een parcel-sat betekent dat die sleutel ergens beschikbaar is. Die hoort in een wallet van de eigenaar, nooit op een server en nooit bij een agent.</p>
+      </article>
+      <article class="q-card">
+        <span class="mono-label">Vraag 03</span>
+        <h3>Privacy</h3>
+        <p>De koppeling tussen een GitHub-login en een sat mag nergens publiek worden vastgelegd.</p>
+      </article>
+      <article class="q-card">
+        <span class="mono-label">Vraag 04</span>
+        <h3>Controle van de parcels</h3>
+        <p>Het is nog na te gaan of 800 tot en met 888 binnen het aantal transacties van blok 736113 vallen, en of ze correct als kind van het district zijn geïnscribeerd.</p>
+      </article>
+    </div>
+
+    <div class="next-links">
+      <a class="pill primary" href="/worlds/">Bekijk Worlds en grondwet <span aria-hidden="true">→</span></a>
+      <a class="pill" href="/land.html">Verken het land</a>
+      <a class="pill" href="/bouw.html">Bouwgrond</a>
+      <a class="pill" href="/studio.html">Live dagboek Studio</a>
+      <a class="pill" href="/uitleg.html">Hoe het werkt</a>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <a href="/">← Terug naar The Wanderer</a>
+  <span class="mono" style="font-size:12px;color:var(--mut)">800.736113.bitmap / greenbanaanas::BANANA-0001.iridium.samplesNormaliseren()</span>
+  <a href="#top">Naar boven ↑</a>
+</footer>
+
+<script>
+'use strict';
+
+(() => {
+  const DISTRICT = '736113.bitmap';
+  const OWN_PARCELS = [800, 821, 844, 858, 867, 868, 871, 876, 888];
+  const OWN_SET = new Set(OWN_PARCELS);
+
+  const PROPOSED_WORLDS = {
+    800: {
+      id: 'iridium',
+      naam: 'Iridium',
+      wijk: 'studio',
+      jsonPath: '/worlds/iridium.json',
+      extraLink: { href: '/studio.html', label: 'Open live dagboek Studio' },
+      hash: '4b9135f4f7bcb8574a59d20ff3fabf9ec99839893a0a81106f4371f6233c0d76',
+      shortHash: '4b9135f4f7bc',
+      liveVerified: false
+    },
+    821: {
+      id: 'wifi',
+      naam: 'Wifi',
+      wijk: 'thuis',
+      jsonPath: '/worlds/wifi.json',
+      extraLink: null,
+      hash: '50587b897467f78b94ea40c23e16443a924fad765e1a0a547eaf182ff5cb39ca',
+      shortHash: '50587b897467',
+      liveVerified: false
+    },
+    844: {
+      id: 'tesla',
+      naam: 'Tesla',
+      wijk: 'onderweg',
+      jsonPath: '/worlds/tesla.json',
+      extraLink: null,
+      hash: 'f2e9f4101e3fbb31543108cd66fb8e4ec85bfaaeb9a608efbef12bfbeccdaed2',
+      shortHash: 'f2e9f4101e3f',
+      liveVerified: false
+    }
+  };
+
+  let selectedParcel = 800;
+
+  /* --- Hero sterren en neonraster (statisch, geen animatie) --- */
+  function buildHeroBackdrop() {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const stars = document.getElementById('heroStars');
+    const grid = document.getElementById('heroGrid');
+    if (stars) {
+      let s = 736113;
+      const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+      for (let i = 0; i < 42; i++) {
+        const c = document.createElementNS(svgNS, 'circle');
+        c.setAttribute('cx', (rnd() * 1200).toFixed(1));
+        c.setAttribute('cy', (rnd() * 195).toFixed(1));
+        c.setAttribute('r', (0.7 + rnd() * 1.1).toFixed(2));
+        c.setAttribute('opacity', (0.2 + rnd() * 0.55).toFixed(2));
+        stars.appendChild(c);
+      }
+    }
+    if (grid) {
+      const yRows = [212, 224, 240, 262, 290, 320];
+      yRows.forEach((y) => {
+        const p = document.createElementNS(svgNS, 'path');
+        p.setAttribute('d', `M0 ${y}H1200`);
+        grid.appendChild(p);
+      });
+      for (let i = -8; i <= 8; i++) {
+        const xTop = 600 + i * 70;
+        const xBot = 600 + i * 165;
+        const p = document.createElementNS(svgNS, 'path');
+        p.setAttribute('d', `M${xTop} 206L${xBot} 320`);
+        grid.appendChild(p);
+      }
+    }
+  }
+
+  /* --- Canonieke JSON + SHA-256 (identiek aan core/crypto.js) --- */
+  function canonicalJson(value) {
+    if (value === null || typeof value !== 'object') return JSON.stringify(value);
+    if (Array.isArray(value)) return '[' + value.map(canonicalJson).join(',') + ']';
+    const keys = Object.keys(value).sort();
+    return '{' + keys.map((k) => JSON.stringify(k) + ':' + canonicalJson(value[k])).join(',') + '}';
+  }
+
+  async function sha256Hex(text) {
+    const bytes = new TextEncoder().encode(text);
+    const buf = await crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function refreshLiveWorldHashes() {
+    if (!window.crypto || !window.crypto.subtle || typeof fetch !== 'function') return;
+    let verifiedCount = 0;
+    const entries = Object.values(PROPOSED_WORLDS);
+    await Promise.all(entries.map(async (w) => {
+      try {
+        const res = await fetch(w.jsonPath, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const hex = await sha256Hex(canonicalJson(data));
+        w.hash = hex;
+        w.shortHash = hex.slice(0, 12);
+        w.liveVerified = true;
+        verifiedCount++;
+        const cell = document.getElementById(`hash-${w.id}`);
+        if (cell) cell.textContent = w.shortHash;
+      } catch (_) {
+        // Fallback op statische hash als bestand niet via HTTP geladen wordt.
+      }
+    }));
+    if (verifiedCount === entries.length) {
+      const note = document.getElementById('hashSourceNote');
+      if (note) {
+        note.innerHTML = 'De korte World-hashes zijn zojuist live in je browser berekend uit <a href="/worlds/"><code>/worlds/*.json</code></a> (canonieke JSON + SHA-256).';
+      }
+      renderDetail(selectedParcel);
+    }
+  }
+
+  /* --- Parcelkaart 800..899 --- */
+  function buildParcelGrid() {
+    const grid = document.getElementById('parcelGrid');
+    const quick = document.getElementById('quickParcels');
+    if (!grid || !quick) return;
+
+    const frag = document.createDocumentFragment();
+    for (let n = 800; n <= 899; n++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'parcel-cell';
+      btn.dataset.parcel = String(n);
+      const proposed = PROPOSED_WORLDS[n];
+      const isOwn = OWN_SET.has(n);
+
+      if (proposed) {
+        btn.classList.add('world');
+        btn.setAttribute('aria-label', `Parcel ${n}.${DISTRICT}, voorstel voor World ${proposed.id}, nog niet gevestigd`);
+        btn.innerHTML = `<span class="parcel-num">${n}</span><span class="parcel-tag">${proposed.id}</span>`;
+      } else if (isOwn) {
+        btn.classList.add('own');
+        btn.setAttribute('aria-label', `Parcel ${n}.${DISTRICT}, eigen parcel, vrij`);
+        btn.innerHTML = `<span class="parcel-num">${n}</span><span class="parcel-tag">vrij</span>`;
+      } else {
+        btn.setAttribute('aria-label', `Parcel ${n}.${DISTRICT}, overig parcel in uitsnede`);
+        btn.innerHTML = `<span class="parcel-num">${n}</span>`;
+      }
+
+      btn.setAttribute('aria-pressed', n === selectedParcel ? 'true' : 'false');
+      btn.setAttribute('aria-controls', 'parcelDetail');
+      btn.addEventListener('click', () => selectParcel(n));
+      frag.appendChild(btn);
+    }
+    grid.appendChild(frag);
+
+    const qFrag = document.createDocumentFragment();
+    OWN_PARCELS.forEach((n) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const proposed = PROPOSED_WORLDS[n];
+      btn.className = 'quick-btn' + (proposed ? ' is-world' : '');
+      btn.dataset.parcel = String(n);
+      btn.setAttribute('aria-pressed', n === selectedParcel ? 'true' : 'false');
+      btn.setAttribute('aria-controls', 'parcelDetail');
+      btn.textContent = proposed ? `${n} · ${proposed.id}` : `${n} · vrij`;
+      btn.addEventListener('click', () => selectParcel(n));
+      qFrag.appendChild(btn);
+    });
+    quick.appendChild(qFrag);
+  }
+
+  function selectParcel(n) {
+    selectedParcel = n;
+    document.querySelectorAll('#parcelGrid .parcel-cell, #quickParcels .quick-btn').forEach((el) => {
+      el.setAttribute('aria-pressed', Number(el.dataset.parcel) === n ? 'true' : 'false');
+    });
+    renderDetail(n);
+  }
+
+  function addRow(container, label, contentHtml) {
+    const row = document.createElement('div');
+    row.className = 'detail-row';
+    const span = document.createElement('span');
+    span.textContent = label;
+    const val = document.createElement('div');
+    val.innerHTML = contentHtml;
+    row.appendChild(span);
+    row.appendChild(val);
+    container.appendChild(row);
+  }
+
+  function renderDetail(n) {
+    const addr = `${n}.${DISTRICT}`;
+    const proposed = PROPOSED_WORLDS[n];
+    const isOwn = OWN_SET.has(n);
+
+    const badge = document.getElementById('detailBadge');
+    const addrEl = document.getElementById('detailAddr');
+    const descEl = document.getElementById('detailDesc');
+    const kv = document.getElementById('detailKv');
+    const links = document.getElementById('detailLinks');
+
+    addrEl.textContent = addr;
+    kv.innerHTML = '';
+    links.innerHTML = '';
+
+    if (proposed) {
+      badge.className = 'badge ask';
+      badge.textContent = 'Voorstel · nog niet gevestigd';
+      descEl.textContent = `Voorgestelde vestiging voor World ${proposed.id} (${proposed.naam}) in de voorgestelde wijk ${proposed.wijk}. Dit is nog een ontwerpvoorstel en staat nog niet in ${proposed.jsonPath} of op Bitcoin.`;
+
+      addRow(kv, 'Voorgestelde World', `<strong>${proposed.id}</strong> (voorgestelde wijk: ${proposed.wijk})`);
+      addRow(kv, 'Korte World-hash (huidig bestand)', `<code>${proposed.shortHash}</code>${proposed.liveVerified ? ' <small style="color:var(--mut)">(live berekend)</small>' : ''}`);
+      addRow(kv, 'Voorgesteld veld in World-JSON', `<code>"perceel": "${addr}"</code>`);
+
+      const jsonLink = document.createElement('a');
+      jsonLink.className = 'pill primary sm';
+      jsonLink.href = proposed.jsonPath;
+      jsonLink.textContent = `Open ${proposed.jsonPath}`;
+      links.appendChild(jsonLink);
+
+      if (proposed.extraLink) {
+        const extra = document.createElement('a');
+        extra.className = 'pill sm';
+        extra.href = proposed.extraLink.href;
+        extra.textContent = proposed.extraLink.label;
+        links.appendChild(extra);
+      }
+    } else if (isOwn) {
+      badge.className = 'badge cyan';
+      badge.textContent = 'Eigen parcel · vrij';
+      descEl.textContent = `Dit parcel hoort bij de negen eigen parcels van district ${DISTRICT} (Hood 365) en blijft in het voorstel vrij voor nieuwe Worlds.`;
+
+      addRow(kv, 'Parceladres', `<code>${addr}</code>`);
+      addRow(kv, 'Bestemming', '<strong>Vrij</strong> · nog geen World voorgesteld');
+      addRow(kv, 'Open controle', 'Transactiebereik en kind-inscriptie in blok 736113 nog na te gaan.');
+    } else {
+      badge.className = 'badge';
+      badge.textContent = 'Overig parcel in uitsnede';
+      descEl.textContent = `Parcel ${n} maakt deel uit van de visuele uitsnede 800–899 van district ${DISTRICT}, maar hoort niet bij de negen eigen parcels.`;
+
+      addRow(kv, 'Parceladres', `<code>${addr}</code>`);
+      addRow(kv, 'Status in dit ontwerp', 'Geen eigen parcel en geen voorgestelde World.');
+    }
+  }
+
+  buildHeroBackdrop();
+  buildParcelGrid();
+  renderDetail(selectedParcel);
+  refreshLiveWorldHashes();
+})();
+</script>
+</body>
+</html>

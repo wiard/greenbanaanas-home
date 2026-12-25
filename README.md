@@ -69,6 +69,7 @@ Elke aanroep is één transitie, krijgt één beslissing en levert één blad op
 | `mcp/` | De lokale MCP-server (fase 1), met goedkeuren en afwijzen via de terminal. |
 | `cloud/` | De MCP-server op `mcp.greenbanaanas.com` (fase 2): Cloudflare Worker, OAuth 2.1 met GitHub, Durable Object met append-only dagboek, dagelijkse OpenTimestamps-cron. |
 | `opdrachten/` | Opdrachten voor de AI-agents die aan deze repo werken. |
+| `ontwerp/` | Ontwerpdocumenten, waaronder Bitmap als kadaster (`ontwerp/bitmap-kadaster.md`, gepubliceerd op `site/kadaster.html`). |
 | `AGENTS.md`, `HANDOFF.md` | Werkafspraken en de actuele stand van zaken. |
 
 ## Stand van zaken
