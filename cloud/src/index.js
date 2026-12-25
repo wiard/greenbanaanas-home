@@ -54,42 +54,176 @@ function getWorldStub(env) {
   return env.STUDIO_WORLD.get(env.STUDIO_WORLD.idFromName(WORLD.id));
 }
 
-async function exchangeGithubCodeForNumericId({ code, redirectUri, env }) {
+const DEFAULT_BACKOFF_MS = [1000, 2000, 4000];
+const DEFAULT_MAX_RETRY_AFTER_MS = 10000;
+
+function defaultSleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export function parseRetryAfterMs(headerValue) {
+  if (!headerValue) return null;
+  const trimmed = String(headerValue).trim();
+  if (!trimmed) return null;
+  if (/^\d+(\.\d+)?$/.test(trimmed)) {
+    return Math.max(0, Math.round(Number(trimmed) * 1000));
+  }
+  const parsedDate = Date.parse(trimmed);
+  if (Number.isFinite(parsedDate)) {
+    return Math.max(0, parsedDate - Date.now());
+  }
+  return null;
+}
+
+function extractGithubErrorMessage(rawText) {
+  if (!rawText) return '';
+  const trimmed = String(rawText).trim();
+  if (!trimmed) return '';
+  try {
+    const json = JSON.parse(trimmed);
+    const parts = [json?.error, json?.error_description, json?.message]
+      .map((v) => String(v || '').trim())
+      .filter(Boolean);
+    if (parts.length > 0) {
+      return parts.join(': ').slice(0, 240);
+    }
+  } catch {
+    // Geen JSON (bijv. HTML- of tekstmelding bij 429)
+  }
+  return trimmed
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 240);
+}
+
+/**
+ * Wisselt een GitHub OAuth-code in voor een toegangstoken via /login/oauth/access_token.
+ * Probeert bij HTTP 429 of 5xx tot 3 keer opnieuw met Retry-After (anders 1s, 2s, 4s).
+ * Logt alleen status en Retry-After via console.log — nooit geheimen of tokens.
+ */
+export async function exchangeCode({
+  code,
+  redirectUri,
+  env,
+  fetchFn = fetch,
+  sleepFn = defaultSleep,
+  maxRetries = 3,
+  backoffMs = DEFAULT_BACKOFF_MS,
+  maxRetryAfterMs = DEFAULT_MAX_RETRY_AFTER_MS
+}) {
   if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET) {
     throw new Error('GitHub OAuth-geheimen zijn nog niet geconfigureerd op deze Worker.');
   }
 
-  const tokenResp = await fetch('https://github.com/login/oauth/access_token', {
-    method: 'POST',
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/x-www-form-urlencoded',
-      'User-Agent': 'greenbanaanas-mcp/0.1'
-    },
-    body: new URLSearchParams({
-      client_id: env.GITHUB_CLIENT_ID,
-      client_secret: env.GITHUB_CLIENT_SECRET,
-      code,
-      redirect_uri: redirectUri
-    })
-  });
-  if (!tokenResp.ok) {
-    throw new Error(`GitHub tokenuitwisseling mislukt (HTTP ${tokenResp.status}).`);
-  }
-  const tokenJson = await tokenResp.json();
-  if (!tokenJson.access_token) {
-    throw new Error(tokenJson.error_description || 'Geen toegangstoken ontvangen van GitHub.');
+  let lastStatus = 0;
+  let lastRetryAfter = null;
+  let lastGithubMessage = '';
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const tokenResp = await fetchFn('https://github.com/login/oauth/access_token', {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'User-Agent': 'greenbanaanas-mcp/0.1'
+      },
+      body: new URLSearchParams({
+        client_id: env.GITHUB_CLIENT_ID,
+        client_secret: env.GITHUB_CLIENT_SECRET,
+        code,
+        redirect_uri: redirectUri
+      })
+    });
+
+    const status = tokenResp.status;
+    const retryAfter = tokenResp.headers.get('Retry-After');
+    const rawBody = await tokenResp.text();
+
+    console.log(
+      JSON.stringify({
+        event: 'github_token_exchange',
+        attempt: attempt + 1,
+        maxAttempts: maxRetries + 1,
+        status,
+        retryAfter: retryAfter || null
+      })
+    );
+
+    if (tokenResp.ok) {
+      let tokenJson = null;
+      try {
+        tokenJson = JSON.parse(rawBody);
+      } catch {
+        throw new Error('Ongeldige JSON-respons van GitHub bij tokenuitwisseling.');
+      }
+      if (!tokenJson?.access_token) {
+        const ghMsg = extractGithubErrorMessage(rawBody) || 'Geen toegangstoken ontvangen van GitHub.';
+        throw new Error(`GitHub tokenuitwisseling mislukt: ${ghMsg}`);
+      }
+      return tokenJson.access_token;
+    }
+
+    lastStatus = status;
+    lastRetryAfter = retryAfter || null;
+    lastGithubMessage = extractGithubErrorMessage(rawBody);
+
+    const isRetryable = status === 429 || (status >= 500 && status <= 599);
+    if (isRetryable && attempt < maxRetries) {
+      const parsedMs = parseRetryAfterMs(retryAfter);
+      const fallbackMs = backoffMs[attempt] ?? backoffMs[backoffMs.length - 1] ?? 4000;
+      const waitMs = parsedMs !== null ? Math.min(parsedMs, maxRetryAfterMs) : fallbackMs;
+      console.log(
+        JSON.stringify({
+          event: 'github_token_exchange_retry',
+          attempt: attempt + 1,
+          status,
+          retryAfter: retryAfter || null,
+          waitMs
+        })
+      );
+      await sleepFn(waitMs);
+      continue;
+    }
+
+    break;
   }
 
-  const userResp = await fetch('https://api.github.com/user', {
+  const retryTekst = lastRetryAfter ? `Retry-After: ${lastRetryAfter}` : 'Retry-After: niet opgegeven';
+  const meldingTekst = lastGithubMessage ? `GitHub-melding: ${lastGithubMessage}` : 'GitHub-melding: geen details ontvangen';
+  const err = new Error(
+    `GitHub tokenuitwisseling mislukt na herpogingen (HTTP ${lastStatus}). ${retryTekst}. ${meldingTekst}.`
+  );
+  err.status = lastStatus;
+  err.retryAfter = lastRetryAfter;
+  err.githubMessage = lastGithubMessage;
+  throw err;
+}
+
+async function exchangeGithubCodeForNumericId({
+  code,
+  redirectUri,
+  env,
+  fetchFn = fetch,
+  sleepFn = defaultSleep
+}) {
+  const accessToken = await exchangeCode({ code, redirectUri, env, fetchFn, sleepFn });
+
+  const userResp = await fetchFn('https://api.github.com/user', {
     headers: {
-      Authorization: `Bearer ${tokenJson.access_token}`,
+      Authorization: `Bearer ${accessToken}`,
       Accept: 'application/vnd.github+json',
       'User-Agent': 'greenbanaanas-mcp/0.1'
     }
   });
   if (!userResp.ok) {
-    throw new Error(`Ophalen van GitHub-account mislukt (HTTP ${userResp.status}).`);
+    const rawUser = await userResp.text();
+    const ghMsg = extractGithubErrorMessage(rawUser);
+    throw new Error(
+      `Ophalen van GitHub-account mislukt (HTTP ${userResp.status})${ghMsg ? `: ${ghMsg}` : ''}.`
+    );
   }
   const userJson = await userResp.json();
   const numericId = String(userJson?.id ?? '').trim();
@@ -340,6 +474,7 @@ const defaultHandler = {
           );
           return new Response(null, { status: 302, headers });
         } catch (err) {
+          const errStatus = err?.status === 429 ? 429 : 500;
           return new Response(
             renderErrorPage({
               title: 'Login mislukt',
@@ -347,7 +482,7 @@ const defaultHandler = {
               message: err?.message || 'Kon het GitHub-account niet controleren.',
               siteOrigin
             }),
-            { status: 500, headers: htmlHeaders() }
+            { status: errStatus, headers: htmlHeaders() }
           );
         }
       }
@@ -380,6 +515,7 @@ const defaultHandler = {
         clear.set('Location', redirectTo);
         return new Response(null, { status: 302, headers: clear });
       } catch (err) {
+        const errStatus = err?.status === 429 ? 429 : 400;
         return new Response(
           renderErrorPage({
             title: 'Callback mislukt',
@@ -387,7 +523,7 @@ const defaultHandler = {
             message: err?.message || 'Probeer opnieuw verbinding te maken vanuit je MCP-client.',
             siteOrigin
           }),
-          { status: 400, headers: htmlHeaders() }
+          { status: errStatus, headers: htmlHeaders() }
         );
       }
     }

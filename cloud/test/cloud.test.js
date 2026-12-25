@@ -1,6 +1,6 @@
 import { SELF, env } from 'cloudflare:test';
 import crypto from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { rfc6962MerkleRoot, verifieerDagboek } from '../../core/crypto.js';
 import { sealPayload } from '../src/auth-cookie.js';
 import { handleMcpRequest } from '../src/mcp-handler.js';
@@ -13,7 +13,7 @@ import {
   bouwOtsBestand,
   parseOtsBestand
 } from '../src/ots.js';
-import { verankerDagboek } from '../src/index.js';
+import { exchangeCode, verankerDagboek } from '../src/index.js';
 import { VERWACHTE_IRIDIUM_HASH, WORLD_HASH } from '../src/world.js';
 
 function mcpCallRequest(method, params = {}, id = 1) {
@@ -371,5 +371,94 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
     expect(html).toContain('https://greenbanaanas.com/studio.html');
     expect(html).toContain('https://greenbanaanas.com/uitleg.html');
     expect(html).toContain('4b9135f4f7bc');
+  });
+
+  it('probeert exchangeCode tot 3 keer opnieuw bij 429/5xx met Retry-After of 1/2/4s backoff en lekt geen geheimen', async () => {
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      // 1. 429 met Retry-After gevolgd door 200 -> slaagt bij poging 2
+      const waits1 = [];
+      let calls1 = 0;
+      const token = await exchangeCode({
+        code: 'geheime-oauth-code',
+        redirectUri: 'http://localhost:8788/callback',
+        env,
+        sleepFn: async (ms) => {
+          waits1.push(ms);
+        },
+        fetchFn: async () => {
+          calls1 += 1;
+          if (calls1 === 1) {
+            return new Response(JSON.stringify({ message: 'You have exceeded a secondary rate limit' }), {
+              status: 429,
+              headers: { 'Retry-After': '3', 'Content-Type': 'application/json' }
+            });
+          }
+          return new Response(JSON.stringify({ access_token: 'gho_geheim_token_123' }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          });
+        }
+      });
+      expect(token).toBe('gho_geheim_token_123');
+      expect(calls1).toBe(2);
+      expect(waits1).toEqual([3000]);
+
+      // 2. Blijvende 503 zonder Retry-After -> backoff 1s, 2s, 4s (4 pogingen totaal) en duidelijke foutmelding
+      const waits2 = [];
+      let calls2 = 0;
+      await expect(
+        exchangeCode({
+          code: 'geheime-oauth-code',
+          redirectUri: 'http://localhost:8788/callback',
+          env,
+          sleepFn: async (ms) => {
+            waits2.push(ms);
+          },
+          fetchFn: async () => {
+            calls2 += 1;
+            return new Response(JSON.stringify({ message: 'Service Unavailable' }), {
+              status: 503,
+              headers: { 'Content-Type': 'application/json' }
+            });
+          }
+        })
+      ).rejects.toThrow(/HTTP 503.*Retry-After: niet opgegeven.*Service Unavailable/);
+      expect(calls2).toBe(4);
+      expect(waits2).toEqual([1000, 2000, 4000]);
+
+      // 3. Blijvende 429 met Retry-After -> foutmelding bevat Retry-After en GitHub-melding
+      const waits3 = [];
+      let calls3 = 0;
+      await expect(
+        exchangeCode({
+          code: 'geheime-oauth-code',
+          redirectUri: 'http://localhost:8788/callback',
+          env,
+          sleepFn: async (ms) => {
+            waits3.push(ms);
+          },
+          fetchFn: async () => {
+            calls3 += 1;
+            return new Response('Too many requests from this IP', {
+              status: 429,
+              headers: { 'Retry-After': '60' }
+            });
+          }
+        })
+      ).rejects.toThrow(/HTTP 429.*Retry-After: 60.*Too many requests from this IP/);
+      expect(calls3).toBe(4);
+      expect(waits3).toEqual([10000, 10000, 10000]);
+
+      // Controleer dat console.log status en Retry-After logt maar nooit geheimen of tokens
+      const logged = logSpy.mock.calls.map((c) => c.join(' ')).join('\n');
+      expect(logged).toContain('"status":429');
+      expect(logged).toContain('"retryAfter":"60"');
+      expect(logged).not.toContain('test-gh-secret');
+      expect(logged).not.toContain('geheime-oauth-code');
+      expect(logged).not.toContain('gho_geheim_token_123');
+    } finally {
+      logSpy.mockRestore();
+    }
   });
 });
