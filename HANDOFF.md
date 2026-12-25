@@ -2,6 +2,32 @@
 
 ## Wat af is
 
+### Kadasterpagina: Bitmap als kadaster (`opdrachten/kadaster.md`) — Afgerond, getest en gepusht naar `main`
+
+- **URL**: https://greenbanaanas.com/kadaster.html
+- **Commit (inhoud & links)**: `d0c892b4ffc6580db9fc91e0666bf602da7ad791` (`d0c892b`)
+- **Nieuwe pagina (`site/kadaster.html`)**:
+  - Volledig gebouwd op basis van `ontwerp/bitmap-kadaster.md` in de bestaande huisstijl (`#0b110f`, `#f4f6ed`, `#caf880`, Georgia-koppen, monospace-eyebrows, responsive voor mobiel en desktop, toetsenbord-bedienbaar, `prefers-reduced-motion`).
+  - Bevat in gevraagde volgorde: het idee in één zin (Kadaster tegenover bestemmingsplan), Bitmap in het kort, de vier begrippen (Namespace `bitmap` met tabel, Avatar, World met `"perceel"`, Transitie in twee lagen met tabel), de notatie `800.736113.bitmap / greenbanaanas::BANANA-0001.iridium.samplesNormaliseren()`, de interactieve parcelkaart van district `736113.bitmap` (Hood 365, uitsnede 800–899 met de negen eigen parcels `800, 821, 844, 858, 867, 868, 871, 876, 888` uitgelicht en voorgestelde vestiging `800 iridium`, `821 wifi`, `844 tesla` duidelijk als `VOORSTEL · nog niet gevestigd`), de vijf controlestappen met Bitronaut, het voorstel rond de woordbotsing `district`/`wijk` (niet doorgevoerd in `grondwet.json`), fasering A t/m D als routekaart (alle vier op `Ontwerp`, bij C en D vermeld dat dit geld kost en alleen door de eigenaar met de hand gebeurt), en de vier open vragen.
+  - Statische pagina zonder externe netwerkaanroepen; korte World-hashes worden live berekend uit `/worlds/*.json` (met statische fallback `4b9135f4f7bc`, `50587b897467`, `f2e9f4101e3f`).
+- **Links en documentatie**:
+  - Links naar `/kadaster.html` toegevoegd op `site/land.html`, `site/bouw.html`, `site/worlds/index.html` en `site/uitleg.html` (zonder bestaande inhoud weg te halen).
+  - `README.md` bijgewerkt met één extra regel voor `ontwerp/` en `site/kadaster.html`; de von Neumann-sectie is volledig intact gelaten.
+- **Voorzichtige keuzes (bij twijfel)**:
+  - `site/index.html` is bewust niet gewijzigd: de bestaande navigatie op de homepage bevat al 6 links (ook `studio.html` en `uitleg.html` staan daar niet direct in).
+  - `site/worlds/*.json` en `site/worlds/grondwet.json` zijn niet aangeraakt; alle hashes zijn ongewijzigd gebleven.
+  - De visuele kaart toont uitsnede `800–899` van blok `736113` en verwijst expliciet naar open vraag 4 (of 800 t/m 888 binnen het aantal transacties van blok 736113 vallen).
+  - `opdrachten/kadaster.md` is meegecommit, gelijk aan eerdere opdrachtbestanden in `opdrachten/`.
+- **Testuitslag (headless Chrome tegen lokale server op `site/` en hashcontrole via `core/crypto.js`)**:
+  - `site/kadaster.html` op desktop (`1280px`) en mobiel (`390px`): **0** console-, runtime- of netwerkfouten, geen horizontale overflow (`scrollWidth === innerWidth`).
+  - Live World-hashes berekend en geverifieerd: `iridium` **`4b9135f4f7bc`**, `wifi` **`50587b897467`**, `tesla` **`f2e9f4101e3f`**, `grondwet` **`6d97f853c9e9`** (alle vier ongewijzigd).
+  - Alle 25 lokale links en ankers op `kadaster.html` geverifieerd (`HTTP 200` / bestaand element).
+  - Parcel-klik getest op `800`, `821`, `844` (tonen adres, `VOORSTEL`-badge, link naar `/worlds/<world>.json` en korte hash), `858` & `888` (vrij eigen parcel) en `801` (overig parcel in uitsnede).
+  - `land.html`, `bouw.html`, `worlds/` en `uitleg.html` op `1280px` en `390px`: **0** fouten, zichtbare en werkende link naar `/kadaster.html`, geen horizontale overflow.
+- **Nieuwe en gewijzigde bestanden (kadasterpagina)**:
+  - Nieuw: `site/kadaster.html`, `opdrachten/kadaster.md`
+  - Gewijzigd: `site/land.html`, `site/bouw.html`, `site/worlds/index.html`, `site/uitleg.html`, `README.md`, `HANDOFF.md`
+
 ### Fase 2c: De eigenaarsnotitie naar de grondwet (`opdrachten/fase2c.md`) — Code, tests, browsercontrole en push afgerond; Worker-deploy wacht op `wrangler login`
 
 - **Grondwet versie 2 (`site/worlds/grondwet.json`)**:
