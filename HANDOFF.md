@@ -2,7 +2,7 @@
 
 ## Wat af is
 
-### Fase 2: Naar de cloud (`opdrachten/cloud.md`) — online, wacht op geheimen + eerste externe login (poort)
+### Fase 2: Naar de cloud (`opdrachten/cloud.md`) — Gehaald (proefmodus)
 
 - **Gedeelde kern (`core/`)**:
   - `core/crypto.js`: canonieke JSON (`site/worlds/schema.md`), World-hash (`4b9135f4f7bcb8574a59d20ff3fabf9ec99839893a0a81106f4371f6233c0d76`), RFC 6962-bladhashes (`0x00`), knooppunthashes (`0x01`), Merkle-root en ketenverificatie.
@@ -28,44 +28,21 @@
   - Verankeringen (JSON + `.ots`): `https://mcp.greenbanaanas.com/dagboek/iridium/verankeringen.json`
   - OAuth discovery: `https://mcp.greenbanaanas.com/.well-known/oauth-protected-resource/mcp` en `https://mcp.greenbanaanas.com/.well-known/oauth-authorization-server`
 - **Site bijgewerkt**:
-  - `site/studio.html`: twee tabbladen (**Live (cloud)** en **Fase 1 (lokaal gepubliceerd)**), beide met *Verifieer zelf* en *Sabotagetest*, plus OpenTimestamps-verankeringen bij Live en nette foutmelding als Live niet laadt.
-  - `site/uitleg.html` en `site/land.html`: routekaart bijgewerkt naar Fase 2 = *Bezig* (met MCP-URL op `uitleg.html`).
+  - `site/studio.html`: kop bijgewerkt naar *Fase 2 · De Studio in de cloud / World iridium*, *Eerlijke status* bijgewerkt naar fase 2 gehaald (OAuth-login van buiten, eerste getoetste transitie, proefmodus; Bitcoin-verankering via OpenTimestamps als volgende stap), twee tabbladen (**Live (cloud)** en **Fase 1 (lokaal gepubliceerd)**), beide met *Verifieer zelf* en *Sabotagetest*.
+  - `site/uitleg.html` en `site/land.html`: routekaart bijgewerkt naar Fase 2 = *Gehaald · proefmodus* en Fase 3 als volgende stap.
   - `site/worlds/index.html`: link *Live dagboek* naar `/studio.html` bij `iridium.json`.
   - `site/index.html`: ongewijzigd.
 
 ## Status van poort (fase 2) en verankering
 
-- **Poort naar fase 3 (`De eerste agent van buiten`)**: **nog niet gehaald**. De server staat live en geeft zonder token correct `401` + `WWW-Authenticate` + discovery-metadata, maar de eigenaar moet nog de drie Cloudflare-geheimen instellen en de eerste login + proefaanroep (`iridium.samplesNormaliseren` als `agent`) uitvoeren.
-- **OpenTimestamps-verankering**: code, cron-trigger (`0 4 * * *`), opslag en `.ots`-download zijn live en getest. Omdat het live dagboek nog `0` bladen bevat, is er nog geen eerste root ingediend; zodra het eerste blad er staat, dient de dagelijkse cron-taak de Merkle-root in.
-
-## Wat de eigenaar nog moet doen
-
-### 1. GitHub OAuth App (als nog niet gedaan) en geheimen instellen
-Maak op **github.com → Settings → Developer settings → OAuth Apps** de productie-app aan met callback `https://mcp.greenbanaanas.com/callback`, en stel de drie geheimen in vanuit je eigen terminal:
-
-```bash
-cd ~/greenbanaanas-home/cloud
-npx wrangler secret put GITHUB_CLIENT_ID
-npx wrangler secret put GITHUB_CLIENT_SECRET
-# Genereer eerst een willekeurige sleutel met: openssl rand -hex 32
-npx wrangler secret put COOKIE_ENCRYPTION_KEY
-```
-
-### 2. Eerste login en aanroep als externe agent (poort fase 2)
-
-**In Claude (`claude.ai`):**
-1. Ga naar **Instellingen → Connectors → Aangepaste connector toevoegen**.
-2. Vul als URL in: `https://mcp.greenbanaanas.com/mcp`.
-3. Rond de OAuth-login met GitHub af (je krijgt avatar `BANANA-0001`).
-4. Vraag Claude om `iridium.samplesNormaliseren` aan te roepen met `rol: "agent"`.
-
-**Of met de MCP Inspector:**
-```bash
-npx @modelcontextprotocol/inspector
-```
-Kies transport **Streamable HTTP**, URL `https://mcp.greenbanaanas.com/mcp`, doorloop OAuth met GitHub en roep `iridium.samplesNormaliseren` aan met `rol: "agent"`.
-
-Controleer daarna `https://greenbanaanas.com/studio.html` (tabblad **Live (cloud)**) en klik op **Verifieer zelf**. Zodra dat eerste blad er staat, is de poort van fase 2 gehaald (en kunnen `site/uitleg.html` en `site/land.html` voor fase 2 op *Gehaald* worden gezet).
+- **Poort naar fase 3 (`De eerste agent van buiten`)**: **Gehaald** op 25 dec 2026 16:02:28 CET (`2026-12-25T15:02:28.235Z`).
+  - Blad #1 in `https://mcp.greenbanaanas.com/dagboek/iridium.json`:
+    - Aanroep: `greenbanaanas::BANANA-0001.iridium.samplesNormaliseren()` (`rol: "agent"`, `niveau: "ALLOW"`, `uitkomst: "uitgevoerd"`, `modus: "proef"`)
+    - Bladhash (RFC 6962 `SHA-256(0x00 || canonicalJSON)`): `c3be4ec2a94094168b77c7e18b271fbf98753d4b047e0c5cf9f4838383cf7ae3` (kort: `c3be4ec2a940`)
+    - Merkle-root: `c3be4ec2a94094168b77c7e18b271fbf98753d4b047e0c5cf9f4838383cf7ae3`
+    - World-hash: `4b9135f4f7bcb8574a59d20ff3fabf9ec99839893a0a81106f4371f6233c0d76`
+    - Zelf geverifieerd tegen `core/crypto.js` en `site/worlds/iridium.json`: geldig, 0 fouten.
+- **OpenTimestamps-verankering (volgende stap)**: `verankeringen.json` bevat nog `0` verankeringen. Nu blad #1 in het live dagboek staat, dient de dagelijkse cron-taak (`0 4 * * *` UTC) de Merkle-root in bij de gratis OpenTimestamps-kalenders en upgradet die zodra een Bitcoin-blok de kalender bevestigt.
 
 ## Hoe je de cloud-server test en deployt
 
@@ -75,17 +52,12 @@ cd ../cloud && npm test    # 6 cloud Worker-tests (Vitest + workerd)
 npx wrangler deploy        # deployt Worker naar mcp.greenbanaanas.com
 ```
 
-## Gemaakte en gewijzigde bestanden (opdracht fase 2: Naar de cloud)
+## Gewijzigde bestanden (fase 2 op Gehaald)
 
-- Nieuw: `core/crypto.js`, `core/grondwet.js`, `core/proef.js`
-- Nieuw: `cloud/package.json`, `cloud/package-lock.json`, `cloud/wrangler.jsonc`, `cloud/vitest.config.js`
-- Nieuw: `cloud/src/world.js`, `cloud/src/studio-do.js`, `cloud/src/mcp-handler.js`, `cloud/src/ots.js`, `cloud/src/auth-cookie.js`, `cloud/src/ui.js`, `cloud/src/index.js`
-- Nieuw: `cloud/test/cloud.test.js`
-- Toegevoegd aan git: `opdrachten/cloud.md`
-- Gewijzigd: `.gitignore`, `mcp/src/crypto.js`, `mcp/src/grondwet.js`, `site/studio.html`, `site/uitleg.html`, `site/land.html`, `site/worlds/index.html`, `HANDOFF.md`
+- Gewijzigd: `site/studio.html`, `site/land.html`, `site/uitleg.html`, `HANDOFF.md`
 
-## Volgende stap (fase 3: bewoners en Thuis)
+## Volgende stap (verankering & fase 3: bewoners en Thuis)
 
-- Na het halen van de fase-2-poort (eerste externe login + blad in live dagboek + eerste OpenTimestamps-bevestiging): fase 2 op `uitleg.html` en `land.html` op *Gehaald* zetten.
+- Eerste Bitcoin-verankering van de live Merkle-root via OpenTimestamps afwachten en controleren op `https://mcp.greenbanaanas.com/dagboek/iridium/verankeringen.json` en `https://greenbanaanas.com/studio.html`.
 - Paspoorten op een Bitcoin-sat koppelen aan bewoners (Avatars).
 - Eerste echte apparaat in het district Thuis (bijvoorbeeld `wifi.json` of `iridium.json` in echte modus) veilig aansluiten.

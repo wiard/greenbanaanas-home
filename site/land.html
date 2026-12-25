@@ -458,12 +458,12 @@ footer{padding:34px 0;border-top:1px solid var(--line);font-size:14px;gap:14px;f
         <div class="phase"><span class="number">1</span><div><h3>Studio wordt echt</h3><span class="tag">Gehaald · proefmodus</span></div><p>De lokale MCP-server past de regels van iridium toe en publiceert het dagboek met RFC 6962-hashes.</p></div>
         <p class="gate"><b>Poort naar fase 2</b><span>De eerste transities via de lokale server staan in het dagboek.</span></p>
       </li>
-      <li aria-current="step">
-        <div class="phase"><span class="number">2</span><div><h3>Naar de cloud</h3><span class="tag">Bezig</span></div><p>De server staat online op mcp.greenbanaanas.com (proefmodus), met goedkeurpagina voor de eigenaar en OpenTimestamps-verankering.</p></div>
+      <li>
+        <div class="phase"><span class="number">2</span><div><h3>Naar de cloud</h3><span class="tag">Gehaald · proefmodus</span></div><p>De server draait op mcp.greenbanaanas.com (proefmodus). De eerste agent van buiten logde in via OAuth en legde een getoetste transitie vast in het live dagboek; Bitcoin-verankering via OpenTimestamps is de volgende stap.</p></div>
         <p class="gate"><b>Poort naar fase 3</b><span>De eerste agent van buiten logt in en legt een transitie vast.</span></p>
       </li>
-      <li>
-        <div class="phase"><span class="number">3</span><h3>Bewoners en Thuis</h3><p>Bewoners krijgen een paspoort op een sat. In Thuis kunnen zij hun apparaten aansluiten.</p></div>
+      <li aria-current="step">
+        <div class="phase"><span class="number">3</span><div><h3>Bewoners en Thuis</h3><span class="tag">Volgende stap</span></div><p>Bewoners krijgen een paspoort op een sat. In Thuis kunnen zij hun apparaten aansluiten.</p></div>
         <p class="gate"><b>Poort naar fase 4</b><span>Het eerste apparaat van iemand anders volgt de regels van een World.</span></p>
       </li>
       <li><div class="phase"><span class="number">4</span><h3>Open land</h3><p>Bouwers kunnen percelen claimen, grenswachters keuren Worlds en buurlanden sluiten de eerste verdragen.</p></div></li>
@@ -486,7 +486,7 @@ const districts = [
     ['Laadpaal','geclaimd','Buren delen een laadpaal. Een reservering maakt de plek voor anderen tijdelijk onbeschikbaar.','ASK','Vraag toestemming voordat je een tijdvak reserveert.']
   ],
   [
-    ['Iridium','bewoond, in proefmodus','De eerste bewoonde World van Greenbanaanas: een lokale MCP-server toetst elke stap aan de regels van iridium en legt elk blad met een RFC 6962-hash vast in het openbare dagboek.','ALLOW','Bekijk welke plekken op de synthesizer nog vrij zijn.','/studio.html']
+    ['Iridium','bewoond, in proefmodus','De eerste bewoonde World van Greenbanaanas: de MCP-server op mcp.greenbanaanas.com toetst elke stap aan de regels van iridium en legt elk blad met een RFC 6962-hash vast in het openbare dagboek.','ALLOW','Bekijk welke plekken op de synthesizer nog vrij zijn.','/studio.html']
   ],
   [
     ['Afspraken','geclaimd','Een afspraak voorbereiden kan in je eigen agenda. Een uitnodiging komt bij iemand anders terecht.','ASK','Laat een mens de uitnodiging goedkeuren vóór verzending.'],
