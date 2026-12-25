@@ -102,6 +102,13 @@ section{padding:clamp(30px,4vw,54px) 0;border-top:1px solid var(--line)}
 .flow-card p{font-size:13.5px;color:var(--soft)}
 
 /* Verificatie & Sabotage */
+.source-tabs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.source-tab{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:50px;border:1px solid var(--edge);background:var(--panel2);color:var(--soft);font:550 14px/1 system-ui,sans-serif;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.source-tab:hover{border-color:var(--lime);color:var(--lime)}
+.source-tab[aria-selected="true"]{background:var(--lime);border-color:var(--lime);color:#15200f}
+.anchor-list{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.anchor-item{background:var(--panel2);border:1px solid var(--edge);border-radius:14px;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
+.anchor-item code{font-family:ui-monospace,Menlo,monospace;color:var(--cyan);font-size:12.5px;word-break:break-all}
 .verify-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-bottom:18px}
 .verify-grid>*{min-width:0}
 .verify-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:18px}
@@ -350,7 +357,12 @@ footer .mono{overflow-wrap:anywhere}
         <p class="tag">Controle in jouw browser</p>
         <h2 id="verTitel">Verifieer zelf<em>.</em></h2>
       </div>
-      <p>Je hoeft Greenbanaanas niet op zijn woord te geloven. Met één klik rekent je eigen browser via Web Crypto elk blad, de keten en de RFC 6962 Merkle-root volledig opnieuw uit op de openbare JSON.</p>
+      <p>Je hoeft Greenbanaanas niet op zijn woord te geloven. Kies een bron (het live cloud-dagboek of het lokaal gepubliceerde dagboek uit fase 1) en laat je browser via Web Crypto elk blad en de RFC 6962 Merkle-root opnieuw uitrekenen.</p>
+    </div>
+
+    <div class="source-tabs" role="tablist" aria-label="Kies dagboekbron">
+      <button type="button" class="source-tab" role="tab" id="tabLive" aria-selected="true" data-source="live">Live (cloud)</button>
+      <button type="button" class="source-tab" role="tab" id="tabFase1" aria-selected="false" data-source="fase1">Fase 1 (lokaal gepubliceerd)</button>
     </div>
 
     <div class="panel">
@@ -380,8 +392,20 @@ footer .mono{overflow-wrap:anywhere}
       </div>
 
       <p style="font-size:14.5px">
-        De berekening draait volledig lokaal in je browser op het openbare bestand <a href="/dagboek/iridium.json" class="mono">/dagboek/iridium.json</a>, zonder een server van Greenbanaanas om bevestiging te vragen. Verandert iemand achteraf ook maar één letter in een enkel blad, dan wijken zowel dat blad als de Merkle-root direct af.
+        De berekening draait volledig lokaal in je browser op het openbare bestand <a id="sourceJsonLink" href="https://mcp.greenbanaanas.com/dagboek/iridium.json" class="mono">https://mcp.greenbanaanas.com/dagboek/iridium.json</a>, zonder een server van Greenbanaanas om bevestiging te vragen. Verandert iemand achteraf ook maar één letter in een enkel blad, dan wijken zowel dat blad als de Merkle-root direct af.
       </p>
+    </div>
+
+    <div class="panel" id="anchorsPanel" style="margin-top:18px">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
+        <div>
+          <p class="mono-label">OpenTimestamps · Bitcoin-verankeringen</p>
+          <h3 style="margin-top:4px">Verankeringen van de live Merkle-root</h3>
+        </div>
+        <a class="pill" style="min-height:38px;padding:0 14px;font-size:13px" href="https://mcp.greenbanaanas.com/dagboek/iridium/verankeringen.json">verankeringen.json ↗</a>
+      </div>
+      <p id="anchorsStatus" style="margin-top:10px;font-size:14.5px">Verankeringen laden…</p>
+      <ul class="anchor-list" id="anchorsList"></ul>
     </div>
   </section>
 
@@ -389,7 +413,7 @@ footer .mono{overflow-wrap:anywhere}
   <section id="tijdlijn" aria-labelledby="tijdTitel">
     <div class="sec-head">
       <div>
-        <p class="tag">Openbaar dagboek · /dagboek/iridium.json</p>
+        <p class="tag" id="timelineTag">Live dagboek · https://mcp.greenbanaanas.com/dagboek/iridium.json</p>
         <h2 id="tijdTitel">Tijdlijn van de Studio<em>.</em></h2>
       </div>
       <p id="timelineIntro">Alle bladen die de MCP-server heeft vastgelegd. Een ASK-stap met goedkeuring verschijnt als afzonderlijke, aan elkaar gekoppelde bladen.</p>
@@ -877,41 +901,174 @@ footer .mono{overflow-wrap:anywhere}
     }
   }
 
-  /* --- Gegevens laden --- */
+  /* --- Gegevens laden (twee bronnen: Live cloud en Fase 1 lokaal) --- */
+  const BRONNEN = {
+    live: {
+      naam: 'Live (cloud)',
+      url: 'https://mcp.greenbanaanas.com/dagboek/iridium.json',
+      verankeringenUrl: 'https://mcp.greenbanaanas.com/dagboek/iridium/verankeringen.json',
+      tag: 'Live dagboek (cloud) · https://mcp.greenbanaanas.com/dagboek/iridium.json'
+    },
+    fase1: {
+      naam: 'Fase 1 (lokaal gepubliceerd)',
+      url: 'dagboek/iridium.json',
+      verankeringenUrl: null,
+      tag: 'Fase 1 (lokaal gepubliceerd) · /dagboek/iridium.json'
+    }
+  };
+
+  let huidigeBron = 'live';
+
+  function resetVerificatieUI() {
+    laatsteVerificatie = null;
+    sabotageInfo = null;
+    $('restoreBtn').hidden = true;
+    $('verifyBanner').className = 'verify-banner';
+    $('verifyHeadline').textContent = 'Klaar om te verifiëren';
+    $('verifySub').textContent =
+      'Klik op “Verifieer zelf” om elk blad met SHA-256 (0x00) en elke knoop (0x01) opnieuw door te rekenen.';
+    $('verifyBadge').className = 'badge';
+    $('verifyBadge').textContent = 'Niet gecontroleerd';
+    $('pubRootBox').className = 'hash-box';
+    $('calcRootBox').className = 'hash-box';
+    $('calcRootVal').textContent = 'Klik op “Verifieer zelf”';
+  }
+
+  async function laadVerankeringen(url) {
+    const panel = $('anchorsPanel');
+    const status = $('anchorsStatus');
+    const list = $('anchorsList');
+    if (!url) {
+      panel.hidden = true;
+      return;
+    }
+    panel.hidden = false;
+    status.textContent = 'Verankeringen laden…';
+    list.replaceChildren();
+
+    try {
+      const res = await fetch(url, { cache: 'no-cache' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const items = Array.isArray(data.verankeringen) ? data.verankeringen : [];
+      if (items.length === 0) {
+        status.textContent =
+          'Nog geen OpenTimestamps-verankeringen: de dagelijkse cron-taak dient de eerste Merkle-root in zodra het live dagboek bladen bevat.';
+        return;
+      }
+      status.textContent = `${items.length} ${items.length === 1 ? 'verankering' : 'verankeringen'} via gratis OpenTimestamps-kalenders.`;
+      for (const item of items) {
+        const li = document.createElement('li');
+        li.className = 'anchor-item';
+
+        const left = document.createElement('div');
+        left.innerHTML =
+          `<div><strong>Merkle-root:</strong> <code>${item.root.slice(0, 16)}…</code> (${item.aantalBladen} bladen)</div>` +
+          `<div style="font-size:13px;color:var(--mut);margin-top:4px">Ingediend: ${formatTijd(item.ingediendOp)}</div>`;
+
+        const right = document.createElement('div');
+        right.style.display = 'flex';
+        right.style.flexWrap = 'wrap';
+        right.style.gap = '8px';
+        right.style.alignItems = 'center';
+
+        const badge = document.createElement('span');
+        badge.className = 'badge ' + (item.status === 'bevestigd' ? 'allow' : 'ask');
+        badge.textContent = item.statusTekst || item.status;
+
+        const dl = document.createElement('a');
+        dl.className = 'pill';
+        dl.style.minHeight = '36px';
+        dl.style.padding = '0 14px';
+        dl.style.fontSize = '13px';
+        dl.href = item.otsUrl;
+        dl.textContent = 'Download .ots ↓';
+
+        right.append(badge, dl);
+        li.append(left, right);
+        list.append(li);
+      }
+    } catch (err) {
+      status.textContent = `Verankeringen zijn tijdelijk niet bereikbaar (${err.message}).`;
+    }
+  }
+
+  async function laadBron(bronSleutel) {
+    huidigeBron = bronSleutel;
+    const bron = BRONNEN[bronSleutel];
+
+    $('tabLive').setAttribute('aria-selected', String(bronSleutel === 'live'));
+    $('tabFase1').setAttribute('aria-selected', String(bronSleutel === 'fase1'));
+
+    const srcLink = $('sourceJsonLink');
+    srcLink.href = bron.url;
+    srcLink.textContent = bronSleutel === 'fase1' ? '/dagboek/iridium.json' : bron.url;
+    $('timelineTag').textContent = bron.tag;
+    $('loadError').hidden = true;
+    resetVerificatieUI();
+    laadVerankeringen(bron.verankeringenUrl);
+
+    try {
+      const dagRes = await fetch(bron.url, { cache: 'no-cache' });
+      if (!dagRes.ok) throw new Error(`HTTP ${dagRes.status}`);
+      origineelDagboek = await dagRes.json();
+      actiefDagboek = JSON.parse(JSON.stringify(origineelDagboek));
+
+      const n = origineelDagboek.aantalBladen;
+      $('heroCount').textContent = `${bron.naam}: ${n} ${n === 1 ? 'blad' : 'bladen'}`;
+      $('heroRoot').textContent = `Merkle-root: ${origineelDagboek.merkleRoot.slice(0, 12)}`;
+      $('pubRootVal').textContent = `${origineelDagboek.merkleRoot} (kort: ${origineelDagboek.merkleRoot.slice(0, 12)})`;
+      $('verifyBtn').disabled = false;
+      $('sabotageBtn').disabled = n === 0;
+      $('sabotageBtn').title = n === 0 ? 'Beschikbaar zodra het dagboek minstens één blad bevat.' : '';
+
+      if (n === 0) {
+        $('timelineIntro').textContent =
+          'Het live cloud-dagboek is actief maar bevat nog 0 bladen. Zodra de eerste agent via https://mcp.greenbanaanas.com/mcp een transitie aanroept, verschijnt die hier direct.';
+      } else {
+        $('timelineIntro').textContent =
+          `${n} ${n === 1 ? 'blad' : 'bladen'} (${bron.naam}, bijgewerkt op ${formatTijd(origineelDagboek.gepubliceerdOp)}). ` +
+          `Een ASK-stap met menselijke goedkeuring verschijnt als afzonderlijke, aan elkaar gekoppelde bladen.`;
+      }
+
+      renderTijdlijn();
+      if (wereldData) renderWorld(wereldData, origineelDagboek.worldHash);
+    } catch (err) {
+      origineelDagboek = null;
+      actiefDagboek = null;
+      $('timelineList').replaceChildren();
+      $('verifyBtn').disabled = true;
+      $('sabotageBtn').disabled = true;
+      $('pubRootVal').textContent = 'Niet bereikbaar';
+      const box = $('loadError');
+      box.hidden = false;
+      box.textContent =
+        bronSleutel === 'live'
+          ? `Het live cloud-dagboek (${bron.url}) kon nu niet worden geladen (${err.message}). Kies het tabblad “Fase 1 (lokaal gepubliceerd)” om het lokale dagboek te bekijken en te verifiëren.`
+          : `Kon het dagboek niet laden (${err.message}).`;
+    }
+  }
+
+  $('tabLive').addEventListener('click', () => laadBron('live'));
+  $('tabFase1').addEventListener('click', () => laadBron('fase1'));
+
   async function init() {
     drawHeroBackdrop();
     try {
-      const [dagRes, worldRes] = await Promise.all([
-        fetch('dagboek/iridium.json', { cache: 'no-cache' }),
-        fetch('worlds/iridium.json', { cache: 'no-cache' })
-      ]);
-      if (!dagRes.ok) throw new Error(`dagboek/iridium.json gaf HTTP ${dagRes.status}`);
-      if (!worldRes.ok) throw new Error(`worlds/iridium.json gaf HTTP ${worldRes.status}`);
-
-      origineelDagboek = await dagRes.json();
-      actiefDagboek = JSON.parse(JSON.stringify(origineelDagboek));
-      wereldData = await worldRes.json();
-
-      $('heroCount').textContent = `${origineelDagboek.aantalBladen} bladen vastgelegd`;
-      $('heroRoot').textContent = `Merkle-root: ${origineelDagboek.merkleRoot.slice(0, 12)}`;
-      $('pubRootVal').textContent = `${origineelDagboek.merkleRoot} (kort: ${origineelDagboek.merkleRoot.slice(0, 12)})`;
-      $('timelineIntro').textContent =
-        `${origineelDagboek.aantalBladen} bladen gepubliceerd op ${formatTijd(origineelDagboek.gepubliceerdOp)}. ` +
-        `Een ASK-stap met menselijke goedkeuring verschijnt als afzonderlijke, aan elkaar gekoppelde bladen.`;
-
-      renderTijdlijn();
-      renderWorld(wereldData, origineelDagboek.worldHash);
-    } catch (err) {
-      const box = $('loadError');
-      box.hidden = false;
-      box.textContent = `Kon het dagboek niet laden (${err.message}). Open de site via een webserver of greenbanaanas.com.`;
-    }
+      const worldRes = await fetch('worlds/iridium.json', { cache: 'no-cache' });
+      if (worldRes.ok) {
+        wereldData = await worldRes.json();
+        renderWorld(wereldData, '4b9135f4f7bcb8574a59d20ff3fabf9ec99839893a0a81106f4371f6233c0d76');
+      }
+    } catch {}
+    await laadBron('live');
   }
 
   window.StudioPage = {
     canonicalize,
     verifieerDagboek,
-    getState: () => ({ actiefDagboek, sabotageInfo, laatsteVerificatie })
+    laadBron,
+    getState: () => ({ huidigeBron, actiefDagboek, sabotageInfo, laatsteVerificatie })
   };
 
   init();

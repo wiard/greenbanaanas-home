@@ -450,17 +450,17 @@ footer{padding:34px 0;border-top:1px solid var(--line);font-size:14px;gap:14px;f
       <p>Elke fase heeft een poort. Pas als we aan de voorwaarde voldoen, gaat de volgende fase open.</p>
     </div>
     <ol class="route" start="0" role="list">
-      <li aria-current="step">
-        <div class="phase"><span class="number">0</span><div><h3>Spel en verhaal</h3><span class="tag">Nu</span></div><p>Ontmoet The Wanderer op de homepage en probeer de missies in het Veldspel. De spelacties blijven in je browser.</p></div>
+      <li>
+        <div class="phase"><span class="number">0</span><div><h3>Spel en verhaal</h3><span class="tag">Gehaald</span></div><p>Ontmoet The Wanderer op de homepage en probeer de missies in het Veldspel. De spelacties blijven in je browser.</p></div>
         <p class="gate"><b>Poort naar fase 1</b><span>Het World-bestand voor iridium staat in de repository.</span></p>
       </li>
       <li>
-        <div class="phase"><span class="number">1</span><div><h3>Studio wordt echt</h3><span class="tag">Volgende stap</span></div><p>Een lokale MCP-server gaat de regels van iridium toepassen en het dagboek op schijf bewaren.</p></div>
-        <p class="gate"><b>Poort naar fase 2</b><span>De eerste transitie via de lokale server staat in het dagboek.</span></p>
+        <div class="phase"><span class="number">1</span><div><h3>Studio wordt echt</h3><span class="tag">Gehaald · proefmodus</span></div><p>De lokale MCP-server past de regels van iridium toe en publiceert het dagboek met RFC 6962-hashes.</p></div>
+        <p class="gate"><b>Poort naar fase 2</b><span>De eerste transities via de lokale server staan in het dagboek.</span></p>
       </li>
-      <li>
-        <div class="phase"><span class="number">2</span><h3>Naar de cloud</h3><p>De server gaat online. Mensen kunnen openstaande verzoeken beoordelen. Het plan is om het dagboek per ronde op Bitcoin te verankeren.</p></div>
-        <p class="gate"><b>Poort naar fase 3</b><span>De eerste agent van buiten logt in.</span></p>
+      <li aria-current="step">
+        <div class="phase"><span class="number">2</span><div><h3>Naar de cloud</h3><span class="tag">Bezig</span></div><p>De server staat online op mcp.greenbanaanas.com (proefmodus), met goedkeurpagina voor de eigenaar en OpenTimestamps-verankering.</p></div>
+        <p class="gate"><b>Poort naar fase 3</b><span>De eerste agent van buiten logt in en legt een transitie vast.</span></p>
       </li>
       <li>
         <div class="phase"><span class="number">3</span><h3>Bewoners en Thuis</h3><p>Bewoners krijgen een paspoort op een sat. In Thuis kunnen zij hun apparaten aansluiten.</p></div>

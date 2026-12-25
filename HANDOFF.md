@@ -2,99 +2,90 @@
 
 ## Wat af is
 
-De opdracht in `opdrachten/uitleg.md` (**Hoe het werkt — uitlegpagina**) is volledig uitgevoerd, lokaal en live gecontroleerd, gecommit en gepusht naar `main`:
+### Fase 2: Naar de cloud (`opdrachten/cloud.md`) — online, wacht op geheimen + eerste externe login (poort)
 
-- **Uitlegpagina (`site/uitleg.html`)**:
-  - Zelfstandige, rustige en toegankelijke Nederlandse pagina in de huisstijl van de site, zonder jargon in de bovenste helft.
-  - **1. Opening**: kop *"Hoe het werkt."* met kernzin en korte uitleg waarom regels niet in het AI-brein horen.
-  - **2. Het verhaal van de Studio (6 stappen)**: interactieve stappenrij (één stap tegelijk in beeld, te bedienen met knoppen, horizontaal scrollen/swipen en pijltjestoetsen `←`/`→`/`Home`/`End`), elk met eigen SVG-tekening, echte transities uit `/worlds/iridium.json` (stap 2) en live gegevens uit `/dagboek/iridium.json` (stap 6: 7 bladen, World-hash `4b9135f4f7bc`, Merkle-root `39011a108211a45d60f0d4726bfef8b2ee41e1f779d95162e88624047b636702`).
-  - **3. De stroom in één tekening**: overzichtelijke links-naar-rechts SVG (`Agent → MCP-server → ALLOW / ASK + mens / BLOCK → Dagboek → Openbare controle`).
-  - **4. Probeer het zelf**: browser-oefening voor alle zes transities van `iridium.json` met knop *"Goedkeuren als eigenaar"* / *"Afwijzen"* bij ASK en een mini-dagboek met echte SHA-256-hashes via Web Crypto (`0x00 || canonieke JSON`), duidelijk gemarkeerd als oefening met link naar `/studio.html`.
-  - **5. De vier woorden & drie principes**: Namespace, World, Avatar, Transitie + aanroepnotatie + de drie principes.
-  - **6. De grondwet**: de zeven regels uit `site/worlds/grondwet.json` in gewone taal, met de opmerking dat een World alleen mag aanscherpen.
-  - **7. Rondleiding over de site**: kaarten in leervolgorde (`Veldspel`, `De kaart`, `Bouwgrond`, `Worlds`, `Studio`).
-  - **8. Routekaart**: vijf fasen zonder data (fase 0 en 1 gehaald, fase 1 in proefmodus, fase 2 "naar de cloud" als volgende stap / plan).
-  - **9. Voor wie meer wil weten**: uitklapbaar techniekblok (MCP, canonieke JSON, SHA-256, RFC 6962-bladen en knooppunten, Merkle-root) met links naar `/worlds/schema.md`, `/worlds/grondwet.json`, `/worlds/iridium.json` en `/dagboek/iridium.json`.
-- **Koppelingen op bestaande pagina's**:
-  - `site/index.html`: link *"Lees de volledige uitleg"* naar `/uitleg.html` onderaan het *"Hoe werkt het?"*-dialoogvenster; verder ongewijzigd.
-  - `site/studio.html`: link *"Hoe het werkt"* naar `/uitleg.html` bij de vervolglinks onderaan; verder ongewijzigd.
-  - `site/land.html`: link *"Hoe het werkt"* naar `/uitleg.html` in de navigatie en hero-acties; verder ongewijzigd.
-- **Opdrachtbestanden**: `opdrachten/uitleg.md` toegevoegd aan git (`opdrachten/studio.md` stond al in git).
-
-### Eerder afgerond: Fase 1 — De Studio wordt echt (`opdrachten/studio.md`)
-
-- **MCP-server en RFC 6962-dagboek (`mcp/`)**:
-  - `mcp/package.json` en `mcp/package-lock.json`: Node.js ≥ 20, officiële MCP SDK (`@modelcontextprotocol/sdk`), `zod`, stdio-transport.
-  - `mcp/src/crypto.js`: canonieke JSON (gelijk aan `site/worlds/schema.md`), World-hash (`4b9135f4f7bcb8574a59d20ff3fabf9ec99839893a0a81106f4371f6233c0d76`), RFC 6962-bladhashes (`SHA-256(0x00 || d)`), knooppunthashes (`SHA-256(0x01 || L || R)`), RFC 6962 Merkle-root en ketenverificatie.
-  - `mcp/src/grondwet.js`: leest `site/worlds/grondwet.json` en `site/worlds/iridium.json`, keurt de World op alle zeven grondwetregels en weigert te starten bij elke overtreding.
-  - `mcp/src/dagboek.js`: append-only JSONL-dagboek (`mcp/data/dagboek-iridium.jsonl`, gitignored), wachtrij voor ASK-verzoeken (`mcp/data/wachtrij-iridium.json`, gitignored), proefmodus standaard (echte modus alleen voor `importmapMaken` met `IRIDIUM_MODE=echt` en `IRIDIUM_IMPORT_SCRIPT`), en publicatie naar `site/dagboek/iridium.json`.
-  - `mcp/src/server.js`: MCP stdio-server die elke transitie van `iridium.json` registreert als tool `iridium.<transitie>` zonder zelfgoedkeur-tool.
-  - `mcp/src/goedkeuren.js`, `mcp/src/afwijzen.js`, `mcp/src/publiceer.js`: CLI-scripts buiten de agent om (`npm run goedkeuren -- <id>`, `npm run afwijzen -- <id>`, `npm run publiceer`).
-  - `mcp/src/sessie.js`: MCP stdio-client waarmee de eerste proefsessie via het echte MCP-protocol is gedraaid.
-  - `mcp/test/studio.test.js`: 7 `node --test`-tests (grondwetweigering, ALLOW/ASK/BLOCK/rolweigering, menselijke goedkeuring en dubbel-goedkeur-beveiliging, RFC 6962-testvectoren, ketenbreukdetectie, iridium-hash en end-to-end MCP stdio-test).
-  - `mcp/README.md`: documentatie van de canonieke JSON, RFC 6962-hashberekening, en aansluitinstructies voor Claude Desktop, Codex, Antigravity en MCP Inspector.
-  - `.gitignore`: sluit `mcp/node_modules/`, `mcp/data/` en `.DS_Store` uit.
-- **Eerste gepubliceerde dagboek (`site/dagboek/iridium.json`)**:
-  - 7 bladen uit een echte MCP-sessie in proefmodus: `samplesNormaliseren` (ALLOW), `importmapMaken` (ALLOW), `importeren` (ASK → wacht, goedgekeurd, uitgevoerd via `npm run goedkeuren`), `importerenMetOverschrijven` (BLOCK → geweigerd), `testen` (ALLOW).
-  - **World-hash (`iridium.json`)**: `4b9135f4f7bcb8574a59d20ff3fabf9ec99839893a0a81106f4371f6233c0d76` (kort: `4b9135f4f7bc`)
-  - **Gepubliceerde Merkle-root (RFC 6962)**: `39011a108211a45d60f0d4726bfef8b2ee41e1f779d95162e88624047b636702` (kort: `39011a108211`)
-- **De Studio-pagina (`site/studio.html`)**:
-  - Zelfstandige Nederlandse pagina in de stijl van de site: kop *"De Studio is bewoond"*, stroomschema (SVG), knop *"Verifieer zelf"* (Web Crypto RFC 6962 in de browser), *"Sabotagetest: verander 1 letter"* + *"Herstel"*, tijdlijn van alle bladen, overzicht van `iridium.json`, eerlijke vermelding van proefmodus en Bitcoin-verankering als volgende fase, en links naar `/land.html`, `/bouw.html`, `/worlds/` en `/play.html`.
-- **Koppelingen op de site**:
-  - `site/worlds/index.html`: link *"Bekijk het dagboek"* naar `/studio.html` bij `iridium.json`.
-  - `site/land.html`: bij district Studio de status gewijzigd naar *"bewoond, in proefmodus"* met link naar `/studio.html`.
+- **Gedeelde kern (`core/`)**:
+  - `core/crypto.js`: canonieke JSON (`site/worlds/schema.md`), World-hash (`4b9135f4f7bcb8574a59d20ff3fabf9ec99839893a0a81106f4371f6233c0d76`), RFC 6962-bladhashes (`0x00`), knooppunthashes (`0x01`), Merkle-root en ketenverificatie.
+  - `core/grondwet.js`: grondwetkeuring tegen `site/worlds/grondwet.json` zonder `fs`-afhankelijkheid, gedeeld tussen `mcp/` en `cloud/`.
+  - `core/proef.js`: gedeelde proefmodus-omschrijvingen, notitie-opschoning en aanroepnotatie.
+  - `mcp/src/crypto.js` en `mcp/src/grondwet.js` verwijzen nu naar `core/`. Alle 7 lokale tests in `mcp/` slagen.
+- **Cloudflare Worker (`cloud/`) — gedeployd op het gratis Workers-abonnement**:
+  - Worker-naam: `greenbanaanas-mcp-iridium`
+  - Custom Domain: `https://mcp.greenbanaanas.com`
+  - KV-namespace: `OAUTH_KV` (`995913ef51be4f3a8cd4dcedfcf1d930`)
+  - Durable Object (SQLite): `StudioWorldDO` (append-only `bladen` met SQLite-triggers tegen UPDATE/DELETE, `avatars` met uitsluitend numerieke GitHub-id, `wachtrij`, `rate_limits`, `verankeringen`)
+  - Cron Trigger: `0 4 * * *` (dagelijks OpenTimestamps indienen en upgraden via gratis kalenders)
+  - Instelling `OWNER_GITHUB_ID`: `900114` (niet-geheim in `cloud/wrangler.jsonc`)
+  - `cloud/src/index.js`: OAuth 2.1 via `@cloudflare/workers-oauth-provider@1.5.0` (inclusief `/.well-known/oauth-protected-resource/mcp`, `/.well-known/oauth-authorization-server`, `/authorize`, `/callback`, `/oauth/token`, `/oauth/register`, CIMD), eigenaar-goedkeurpagina `/goedkeuren`, openbare startpagina `/`, live dagboek `/dagboek/iridium.json` (CORS voor `https://greenbanaanas.com`), verankeringen `/dagboek/iridium/verankeringen.json` + `.ots`-download, en dagelijkse OpenTimestamps-cron.
+  - `cloud/src/mcp-handler.js`: stateless Streamable HTTP MCP-server (`WebStandardStreamableHTTPServerTransport`) op `/mcp` met de 6 `iridium.*`-tools in proefmodus, zonder zelfgoedkeur-tool en met strikte rolbinding vanuit het OAuth-token.
+  - `cloud/src/ots.js`: pure-JS OpenTimestamps (`.ots` v1) client, parser en upgrader voor de gratis openbare kalenders (`a.pool.opentimestamps.org`, `b.pool.opentimestamps.org`, `alice.btc.calendar.opentimestamps.org`).
+  - `cloud/test/cloud.test.js`: 6 Vitest Worker-tests (World-hash, 401 + `WWW-Authenticate` + discovery, rollen/ALLOW/ASK/BLOCK/eigenaar-goedkeuren/RFC 6962/privacy, rate limiting, OpenTimestamps indienen + upgraden naar Bitcoin-blok, openbare startpagina) — alle 6 slagen.
+- **Live URL's**:
+  - MCP-eindpunt (Streamable HTTP): `https://mcp.greenbanaanas.com/mcp`
+  - Startpagina MCP-server: `https://mcp.greenbanaanas.com/`
+  - Eigenaar-goedkeurpagina: `https://mcp.greenbanaanas.com/goedkeuren`
+  - Live dagboek (JSON + CORS): `https://mcp.greenbanaanas.com/dagboek/iridium.json`
+  - Verankeringen (JSON + `.ots`): `https://mcp.greenbanaanas.com/dagboek/iridium/verankeringen.json`
+  - OAuth discovery: `https://mcp.greenbanaanas.com/.well-known/oauth-protected-resource/mcp` en `https://mcp.greenbanaanas.com/.well-known/oauth-authorization-server`
+- **Site bijgewerkt**:
+  - `site/studio.html`: twee tabbladen (**Live (cloud)** en **Fase 1 (lokaal gepubliceerd)**), beide met *Verifieer zelf* en *Sabotagetest*, plus OpenTimestamps-verankeringen bij Live en nette foutmelding als Live niet laadt.
+  - `site/uitleg.html` en `site/land.html`: routekaart bijgewerkt naar Fase 2 = *Bezig* (met MCP-URL op `uitleg.html`).
+  - `site/worlds/index.html`: link *Live dagboek* naar `/studio.html` bij `iridium.json`.
   - `site/index.html`: ongewijzigd.
 
-## Hoe je de server start
+## Status van poort (fase 2) en verankering
+
+- **Poort naar fase 3 (`De eerste agent van buiten`)**: **nog niet gehaald**. De server staat live en geeft zonder token correct `401` + `WWW-Authenticate` + discovery-metadata, maar de eigenaar moet nog de drie Cloudflare-geheimen instellen en de eerste login + proefaanroep (`iridium.samplesNormaliseren` als `agent`) uitvoeren.
+- **OpenTimestamps-verankering**: code, cron-trigger (`0 4 * * *`), opslag en `.ots`-download zijn live en getest. Omdat het live dagboek nog `0` bladen bevat, is er nog geen eerste root ingediend; zodra het eerste blad er staat, dient de dagelijkse cron-taak de Merkle-root in.
+
+## Wat de eigenaar nog moet doen
+
+### 1. GitHub OAuth App (als nog niet gedaan) en geheimen instellen
+Maak op **github.com → Settings → Developer settings → OAuth Apps** de productie-app aan met callback `https://mcp.greenbanaanas.com/callback`, en stel de drie geheimen in vanuit je eigen terminal:
 
 ```bash
-cd mcp
-npm install        # eenmalig
-npm test           # alle 7 tests draaien
-npm start          # start de MCP-server op stdio (proefmodus)
+cd ~/greenbanaanas-home/cloud
+npx wrangler secret put GITHUB_CLIENT_ID
+npx wrangler secret put GITHUB_CLIENT_SECRET
+# Genereer eerst een willekeurige sleutel met: openssl rand -hex 32
+npx wrangler secret put COOKIE_ENCRYPTION_KEY
 ```
 
-Menselijke goedkeuring en publicatie (in een aparte terminal, buiten de agent om):
+### 2. Eerste login en aanroep als externe agent (poort fase 2)
+
+**In Claude (`claude.ai`):**
+1. Ga naar **Instellingen → Connectors → Aangepaste connector toevoegen**.
+2. Vul als URL in: `https://mcp.greenbanaanas.com/mcp`.
+3. Rond de OAuth-login met GitHub af (je krijgt avatar `BANANA-0001`).
+4. Vraag Claude om `iridium.samplesNormaliseren` aan te roepen met `rol: "agent"`.
+
+**Of met de MCP Inspector:**
+```bash
+npx @modelcontextprotocol/inspector
+```
+Kies transport **Streamable HTTP**, URL `https://mcp.greenbanaanas.com/mcp`, doorloop OAuth met GitHub en roep `iridium.samplesNormaliseren` aan met `rol: "agent"`.
+
+Controleer daarna `https://greenbanaanas.com/studio.html` (tabblad **Live (cloud)**) en klik op **Verifieer zelf**. Zodra dat eerste blad er staat, is de poort van fase 2 gehaald (en kunnen `site/uitleg.html` en `site/land.html` voor fase 2 op *Gehaald* worden gezet).
+
+## Hoe je de cloud-server test en deployt
 
 ```bash
-cd mcp
-npm run goedkeuren -- ask-0001
-npm run afwijzen -- ask-0001 "Reden"
-npm run publiceer
+cd mcp && npm test         # 7 lokale fase-1-tests (via core/)
+cd ../cloud && npm test    # 6 cloud Worker-tests (Vitest + workerd)
+npx wrangler deploy        # deployt Worker naar mcp.greenbanaanas.com
 ```
 
-Uitproberen met de MCP Inspector:
+## Gemaakte en gewijzigde bestanden (opdracht fase 2: Naar de cloud)
 
-```bash
-cd mcp
-npx @modelcontextprotocol/inspector node src/server.js
-```
+- Nieuw: `core/crypto.js`, `core/grondwet.js`, `core/proef.js`
+- Nieuw: `cloud/package.json`, `cloud/package-lock.json`, `cloud/wrangler.jsonc`, `cloud/vitest.config.js`
+- Nieuw: `cloud/src/world.js`, `cloud/src/studio-do.js`, `cloud/src/mcp-handler.js`, `cloud/src/ots.js`, `cloud/src/auth-cookie.js`, `cloud/src/ui.js`, `cloud/src/index.js`
+- Nieuw: `cloud/test/cloud.test.js`
+- Toegevoegd aan git: `opdrachten/cloud.md`
+- Gewijzigd: `.gitignore`, `mcp/src/crypto.js`, `mcp/src/grondwet.js`, `site/studio.html`, `site/uitleg.html`, `site/land.html`, `site/worlds/index.html`, `HANDOFF.md`
 
-## Gemaakte en gewijzigde bestanden (opdracht uitlegpagina)
+## Volgende stap (fase 3: bewoners en Thuis)
 
-- Nieuw: `site/uitleg.html`
-- Nieuw (toegevoegd aan git): `opdrachten/uitleg.md`
-- Gewijzigd: `site/index.html` (link *"Lees de volledige uitleg"* onderaan het dialoogvenster)
-- Gewijzigd: `site/studio.html` (link *"Hoe het werkt"* in `.next-links`)
-- Gewijzigd: `site/land.html` (link *"Hoe het werkt"* in navigatie en hero-acties)
-- Gewijzigd: `HANDOFF.md`
-
-### Eerdere bestanden (opdracht fase 1: Studio)
-
-- Nieuw: `.gitignore`
-- Nieuw: `mcp/package.json`, `mcp/package-lock.json`
-- Nieuw: `mcp/src/crypto.js`, `mcp/src/grondwet.js`, `mcp/src/dagboek.js`, `mcp/src/server.js`, `mcp/src/goedkeuren.js`, `mcp/src/afwijzen.js`, `mcp/src/publiceer.js`, `mcp/src/sessie.js`
-- Nieuw: `mcp/test/studio.test.js`
-- Nieuw: `mcp/README.md`
-- Nieuw: `site/dagboek/iridium.json`
-- Nieuw: `site/studio.html`
-- Gewijzigd: `site/worlds/index.html`
-- Gewijzigd: `site/land.html`
-- Gewijzigd: `HANDOFF.md`
-
-## Volgende stap (fase 2: naar de cloud)
-
-- De MCP-server of API online brengen zodat externe agents kunnen aanmelden.
-- Een webinterface voor mensen om openstaande ASK-verzoeken buiten de agent om te beoordelen.
-- Periodieke verankering van de RFC 6962 Merkle-root op Bitcoin, met controlebewijzen op `/studio.html`.
-- Eventueel de eerste echte (`IRIDIUM_MODE=echt`) run op de lokale synthesizer koppelen via `IRIDIUM_IMPORT_SCRIPT`.
+- Na het halen van de fase-2-poort (eerste externe login + blad in live dagboek + eerste OpenTimestamps-bevestiging): fase 2 op `uitleg.html` en `land.html` op *Gehaald* zetten.
+- Paspoorten op een Bitcoin-sat koppelen aan bewoners (Avatars).
+- Eerste echte apparaat in het district Thuis (bijvoorbeeld `wifi.json` of `iridium.json` in echte modus) veilig aansluiten.
