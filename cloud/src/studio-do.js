@@ -5,6 +5,7 @@ import {
   rfc6962MerkleRoot,
   verifieerEd25519Handtekening
 } from '../../core/crypto.js';
+import { vindTransitieInWorldOfGrondwet } from '../../core/grondwet.js';
 import { PROEF_OMSCHRIJVINGEN, maakAanroep, sanitizeNotitie } from '../../core/proef.js';
 import {
   DEFAULT_PASSPORT_CACHE_TTL_SECONDS,
@@ -12,15 +13,7 @@ import {
   WANDERER_PASSPORT_URL,
   haalWandererSleutelUitBron
 } from './wanderer.js';
-import { WORLD, WORLD_HASH } from './world.js';
-
-const EIGENAAR_DAGBOEK_NOTITIE_TRANSITIE = {
-  id: 'dagboekNotitie',
-  label: 'Plaats een eigenaarsnotitie of rechtzetting in het dagboek',
-  niveau: 'ALLOW',
-  rollen: ['eigenaar'],
-  raakt: ['lezen']
-};
+import { GRONDWET, GRONDWET_HASH, WORLD, WORLD_HASH } from './world.js';
 
 /**
  * Durable Object met SQLite voor de World iridium.
@@ -120,13 +113,16 @@ export class StudioWorldDO extends DurableObject {
       );
     `);
 
-    // Voeg optionele kolom publieke_sleutel_hash toe op bestaande databases zonder bestaande bladen te wijzigen.
+    // Voeg optionele kolommen toe op bestaande databases zonder bestaande bladen te wijzigen.
     const bladenKolommen = this.sql
       .exec('PRAGMA table_info(bladen)')
       .toArray()
       .map((r) => r.name);
     if (!bladenKolommen.includes('publieke_sleutel_hash')) {
       this.sql.exec('ALTER TABLE bladen ADD COLUMN publieke_sleutel_hash TEXT');
+    }
+    if (!bladenKolommen.includes('grondwet_hash')) {
+      this.sql.exec('ALTER TABLE bladen ADD COLUMN grondwet_hash TEXT');
     }
 
     // Zet een eventuele bestaande avatar-koppeling van de eigenaar (bijv. BANANA-0001) om naar 'eigenaar'
@@ -385,6 +381,7 @@ export class StudioWorldDO extends DurableObject {
       rol,
       world: WORLD.id,
       worldHash: WORLD_HASH,
+      grondwetHash: GRONDWET_HASH,
       transitie,
       aanroep,
       niveau,
@@ -403,10 +400,10 @@ export class StudioWorldDO extends DurableObject {
     const hash = hashBlad(bladZonderHash);
     this.sql.exec(
       `INSERT INTO bladen (
-        volgnummer, tijd, namespace, avatar, rol, world, world_hash,
+        volgnummer, tijd, namespace, avatar, rol, world, world_hash, grondwet_hash,
         transitie, aanroep, niveau, uitkomst, modus, toelichting,
         vorige_hash, verzoek_id, publieke_sleutel_hash, hash
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       volgnummer,
       tijd,
       WORLD.namespace,
@@ -414,6 +411,7 @@ export class StudioWorldDO extends DurableObject {
       rol,
       WORLD.id,
       WORLD_HASH,
+      GRONDWET_HASH,
       transitie,
       aanroep,
       niveau,
@@ -430,17 +428,15 @@ export class StudioWorldDO extends DurableObject {
   }
 
   vindTransitie(transitieId) {
-    const uitWorld = WORLD.transities.find((t) => t.id === transitieId);
-    if (uitWorld) return uitWorld;
-    if (transitieId === EIGENAAR_DAGBOEK_NOTITIE_TRANSITIE.id) {
-      return EIGENAAR_DAGBOEK_NOTITIE_TRANSITIE;
-    }
-    return null;
+    return vindTransitieInWorldOfGrondwet(WORLD, GRONDWET, transitieId);
   }
 
-  proefToelichting(transitieId, notitie) {
-    if (transitieId === EIGENAAR_DAGBOEK_NOTITIE_TRANSITIE.id) {
-      const schoon = sanitizeNotitie(notitie, 500);
+  proefToelichting(transitie, notitie) {
+    const t = typeof transitie === 'string' ? this.vindTransitie(transitie) : transitie;
+    const transitieId = t ? t.id : String(transitie);
+    if (t?.bron === 'grondwet' && transitieId === 'dagboekNotitie') {
+      const maxLengte = Number(t.maxLengte) || 500;
+      const schoon = sanitizeNotitie(notitie, maxLengte);
       return `Eigenaarsnotitie: ${schoon}`;
     }
     const schoon = sanitizeNotitie(notitie);
@@ -596,17 +592,21 @@ export class StudioWorldDO extends DurableObject {
       };
     }
 
-    // 2. Rolcontrole uit iridium.json (en eigenaar-only dagboekNotitie)
+    // 2. Rolcontrole uit iridium.json en grondwet.json (namespace-transities)
     if (!transitie.rollen.includes(schoonRol)) {
       const toegestaan = transitie.rollen.join(', ') || '(geen)';
+      const isGrondwetTransitie = transitie.bron === 'grondwet';
+      const weigerNiveau = isGrondwetTransitie ? 'BLOCK' : transitie.niveau;
       const blad = this.schrijfBlad({
         avatar: schoonAvatar,
         rol: schoonRol || 'agent',
         transitie: transitie.id,
-        niveau: transitie.niveau,
+        niveau: weigerNiveau,
         uitkomst: 'geweigerd',
         publiekeSleutelHash,
-        toelichting: `Geweigerd (rol): rol '${schoonRol || 'onbekend'}' mag .${transitie.id}() niet aanroepen (toegestaan: ${toegestaan}).`
+        toelichting: isGrondwetTransitie
+          ? `Geweigerd (BLOCK): rol '${schoonRol || 'onbekend'}' mag grondwet-transitie .${transitie.id}() niet aanroepen (toegestaan: ${toegestaan}).`
+          : `Geweigerd (rol): rol '${schoonRol || 'onbekend'}' mag .${transitie.id}() niet aanroepen (toegestaan: ${toegestaan}).`
       });
       return {
         ok: false,
@@ -617,10 +617,10 @@ export class StudioWorldDO extends DurableObject {
     }
 
     if (
-      transitie.id === EIGENAAR_DAGBOEK_NOTITIE_TRANSITIE.id &&
-      !sanitizeNotitie(notitie, 500)
+      transitie.notitieVerplicht &&
+      !sanitizeNotitie(notitie, Number(transitie.maxLengte) || 500)
     ) {
-      throw new Error('Notitie is verplicht voor dagboekNotitie.');
+      throw new Error(`Notitie is verplicht voor ${transitie.id}.`);
     }
 
     // 3. ASK -> in wachtrij, nooit direct uitvoeren
@@ -665,7 +665,7 @@ export class StudioWorldDO extends DurableObject {
     }
 
     // 4. ALLOW -> direct in proefmodus uitvoeren en vastleggen
-    const toelichting = this.proefToelichting(transitie.id, notitie);
+    const toelichting = this.proefToelichting(transitie, notitie);
     const blad = this.schrijfBlad({
       avatar: schoonAvatar,
       rol: schoonRol,
@@ -796,6 +796,7 @@ export class StudioWorldDO extends DurableObject {
         toelichting: r.toelichting,
         vorigeHash: r.vorige_hash ?? null
       };
+      if (r.grondwet_hash) b.grondwetHash = r.grondwet_hash;
       if (r.verzoek_id) b.verzoekId = r.verzoek_id;
       if (r.publieke_sleutel_hash) b.publiekeSleutelHash = r.publieke_sleutel_hash;
       b.hash = r.hash;
@@ -808,6 +809,8 @@ export class StudioWorldDO extends DurableObject {
       namespace: WORLD.namespace,
       world: WORLD.id,
       worldHash: WORLD_HASH,
+      grondwet: GRONDWET.id,
+      grondwetHash: GRONDWET_HASH,
       algoritme: 'RFC6962-SHA256',
       aantalBladen: bladen.length,
       merkleRoot,

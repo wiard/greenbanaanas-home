@@ -1,4 +1,29 @@
-import { hashWorld } from './crypto.js';
+import { hashGrondwet, hashWorld } from './crypto.js';
+
+/**
+ * Geeft de namespace-transities terug die in grondwet.json zijn vastgelegd en in elke World gelden.
+ */
+export function haalNamespaceTransities(grondwet) {
+  return Array.isArray(grondwet?.namespaceTransities) ? grondwet.namespaceTransities : [];
+}
+
+/**
+ * Zoekt een transitie in een World of in de namespace-transities van de grondwet.
+ * Namespace-transities uit de grondwet hebben voorrang en kunnen niet door een World worden overschreven.
+ */
+export function vindTransitieInWorldOfGrondwet(world, grondwet, transitieId) {
+  const uitGrondwet = haalNamespaceTransities(grondwet).find((t) => t.id === transitieId);
+  if (uitGrondwet) {
+    return { ...uitGrondwet, bron: 'grondwet' };
+  }
+  const uitWorld = Array.isArray(world?.transities)
+    ? world.transities.find((t) => t.id === transitieId)
+    : null;
+  if (uitWorld) {
+    return { ...uitWorld, bron: 'world' };
+  }
+  return null;
+}
 
 /**
  * Keurt een World-object aan de zeven regels uit grondwet.json en de veldeisen uit schema.md.
@@ -44,15 +69,19 @@ export function keurWorld(world, grondwet) {
         }
       }
     } else if (regel.type === 'grondwet_intact') {
-      const vereist = regel.vereisteGrondwet || 'greenbanaanas/grondwet/1';
+      const toegestaneGrondwetten =
+        Array.isArray(regel.toegestaneGrondwetten) && regel.toegestaneGrondwetten.length > 0
+          ? regel.toegestaneGrondwetten
+          : [regel.vereisteGrondwet || 'greenbanaanas/grondwet/1'];
       const allowedWorld = new Set(grondwet.toegestaneVelden.world);
       const allowedRol = new Set(grondwet.toegestaneVelden.rol);
       const allowedTrans = new Set(grondwet.toegestaneVelden.transitie);
       const verboden = new Set(grondwet.verbodenVelden || []);
+      const namespaceTransitieIds = new Set(haalNamespaceTransities(grondwet).map((t) => t.id));
 
-      if (w.grondwet !== vereist) {
+      if (!toegestaneGrondwetten.includes(w.grondwet)) {
         fouten.push(
-          `Regel ${regel.nummer} (${regel.id}): grondwet is '${String(w.grondwet)}' in plaats van '${vereist}'.`
+          `Regel ${regel.nummer} (${regel.id}): grondwet is '${String(w.grondwet)}' in plaats van ${toegestaneGrondwetten.map((g) => `'${g}'`).join(' of ')}.`
         );
       }
       const extraWorld = Object.keys(w).filter((k) => verboden.has(k) || !allowedWorld.has(k));
@@ -72,6 +101,11 @@ export function keurWorld(world, grondwet) {
       }
       for (const t of transities) {
         if (!t || typeof t !== 'object') continue;
+        if (namespaceTransitieIds.has(t.id)) {
+          fouten.push(
+            `Regel ${regel.nummer} (${regel.id}): transitie .${t.id}() is gereserveerd als namespace-transitie in de grondwet en mag niet door een World worden overschreven.`
+          );
+        }
         const extra = Object.keys(t).filter((k) => verboden.has(k) || !allowedTrans.has(k));
         if (extra.length > 0) {
           fouten.push(
@@ -117,5 +151,6 @@ export function valideerEnHashWorld(world, grondwet, label = '') {
     );
   }
   const worldHash = hashWorld(world);
-  return { grondwet, world, worldHash };
+  const grondwetHash = hashGrondwet(grondwet);
+  return { grondwet, grondwetHash, world, worldHash };
 }

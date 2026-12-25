@@ -3,11 +3,16 @@ import crypto from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import {
   hashBlad,
+  hashGrondwet,
   hashPubliekeSleutel,
+  hashWorld,
   maakCanoniekeAanroep,
   rfc6962MerkleRoot,
   verifieerDagboek
 } from '../../core/crypto.js';
+import { keurWorld } from '../../core/grondwet.js';
+import wifiWorld from '../../site/worlds/wifi.json' with { type: 'json' };
+import teslaWorld from '../../site/worlds/tesla.json' with { type: 'json' };
 import { sealPayload } from '../src/auth-cookie.js';
 import { handleMcpRequest } from '../src/mcp-handler.js';
 import {
@@ -20,7 +25,13 @@ import {
   parseOtsBestand
 } from '../src/ots.js';
 import { exchangeCode, verankerDagboek } from '../src/index.js';
-import { VERWACHTE_IRIDIUM_HASH, WORLD_HASH } from '../src/world.js';
+import {
+  GRONDWET,
+  GRONDWET_HASH,
+  NAMESPACE_TRANSITIES,
+  VERWACHTE_IRIDIUM_HASH,
+  WORLD_HASH
+} from '../src/world.js';
 
 function mcpCallRequest(method, params = {}, id = 1) {
   return new Request('http://localhost:8788/mcp', {
@@ -71,9 +82,26 @@ function maakNepBitcoinAttestation(blokNummer) {
 }
 
 describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
-  it('berekent exact de World-hash van iridium.json uit schema.md (4b9135f4f7bc…)', () => {
+  it('berekent exact de World-hashes (iridium, wifi, tesla) ongewijzigd en laadt dagboekNotitie uit grondwet versie 2', () => {
     expect(WORLD_HASH).toBe(VERWACHTE_IRIDIUM_HASH);
     expect(WORLD_HASH.slice(0, 12)).toBe('4b9135f4f7bc');
+    expect(hashWorld(wifiWorld).slice(0, 12)).toBe('50587b897467');
+    expect(hashWorld(teslaWorld).slice(0, 12)).toBe('f2e9f4101e3f');
+
+    expect(keurWorld(wifiWorld, GRONDWET).geslaagd).toBe(true);
+    expect(keurWorld(teslaWorld, GRONDWET).geslaagd).toBe(true);
+
+    expect(GRONDWET.versie).toBe(2);
+    expect(GRONDWET.id).toBe('greenbanaanas/grondwet/2');
+    expect(GRONDWET_HASH).toBe(hashGrondwet(GRONDWET));
+
+    const dagboekNotitie = NAMESPACE_TRANSITIES.find((t) => t.id === 'dagboekNotitie');
+    expect(dagboekNotitie).toBeDefined();
+    expect(dagboekNotitie.rollen).toEqual(['eigenaar']);
+    expect(dagboekNotitie.niveau).toBe('ALLOW');
+    expect(dagboekNotitie.raakt).toEqual(['dagboek']);
+    expect(dagboekNotitie.maxLengte).toBe(500);
+    expect(dagboekNotitie.wijzigtBestaandeBladen).toBe(false);
   });
 
   it('geeft 401 met WWW-Authenticate en discovery-metadata op /mcp zonder token', async () => {
@@ -642,12 +670,10 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
     }
   });
 
-  it('zet bestaande eigenaar-koppeling om zonder blad #1 te wijzigen (byte-identiek) en biedt eigenaar-only dagboekNotitie', async () => {
+  it('houdt live bladen #1 en #2 byte-identiek (root 4f48df02579f), laadt dagboekNotitie uit grondwet, geeft agent BLOCK + blad en zet grondwetHash op nieuwe bladen', async () => {
     const stub = env.STUDIO_WORLD.get(env.STUDIO_WORLD.idFromName('iridium'));
 
-    // Simuleer de exacte live-situatie voor fase 2b:
-    // - eigenaar (424242) stond nog gekoppeld als BANANA-0001
-    // - blad #1 is het exacte live blad met hash c3be4ec2a94094168b77c7e18b271fbf98753d4b047e0c5cf9f4838383cf7ae3
+    // Exacte live bladen #1 en #2 van vóór grondwetHash (root 4f48df02579f...)
     const liveBlad1 = {
       volgnummer: 1,
       tijd: '2026-12-25T15:02:28.235Z',
@@ -666,7 +692,28 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
       vorigeHash: null,
       hash: 'c3be4ec2a94094168b77c7e18b271fbf98753d4b047e0c5cf9f4838383cf7ae3'
     };
+    const liveBlad2 = {
+      volgnummer: 2,
+      tijd: '2026-12-25T15:34:56.530Z',
+      namespace: 'greenbanaanas',
+      avatar: 'eigenaar',
+      rol: 'eigenaar',
+      world: 'iridium',
+      worldHash: VERWACHTE_IRIDIUM_HASH,
+      transitie: 'dagboekNotitie',
+      aanroep: 'greenbanaanas::eigenaar.iridium.dagboekNotitie()',
+      niveau: 'ALLOW',
+      uitkomst: 'uitgevoerd',
+      modus: 'proef',
+      toelichting:
+        'Eigenaarsnotitie: Rechtzetting: blad #1 is op 25 dec 2026 tijdens de eerste test geschreven met het account van de eigenaar onder de naam BANANA-0001. BANANA-0001 is The Wanderer en vereist vanaf nu een Ed25519-handtekening van zijn paspoort. Blad #1 blijft ongewijzigd staan.',
+      vorigeHash: 'c3be4ec2a94094168b77c7e18b271fbf98753d4b047e0c5cf9f4838383cf7ae3',
+      hash: '940bf2482feab73f89e5aae1d7b15647e77bc10a20b117df619d3b574a711013'
+    };
+    const verwachteLiveRoot = '4f48df02579f754ca58755f3f053a0471b8585bfbf7c31d2f1de14163b128640';
     expect(hashBlad(liveBlad1)).toBe(liveBlad1.hash);
+    expect(hashBlad(liveBlad2)).toBe(liveBlad2.hash);
+    expect(rfc6962MerkleRoot([liveBlad1.hash, liveBlad2.hash])).toBe(verwachteLiveRoot);
 
     await runInDurableObject(stub, async (instance, state) => {
       state.storage.sql.exec(
@@ -675,34 +722,42 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
         'BANANA-0001',
         '2026-12-25T15:02:00.000Z'
       );
-      state.storage.sql.exec(
-        `INSERT INTO bladen (
-          volgnummer, tijd, namespace, avatar, rol, world, world_hash,
-          transitie, aanroep, niveau, uitkomst, modus, toelichting,
-          vorige_hash, verzoek_id, hash
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)`,
-        liveBlad1.volgnummer,
-        liveBlad1.tijd,
-        liveBlad1.namespace,
-        liveBlad1.avatar,
-        liveBlad1.rol,
-        liveBlad1.world,
-        liveBlad1.worldHash,
-        liveBlad1.transitie,
-        liveBlad1.aanroep,
-        liveBlad1.niveau,
-        liveBlad1.uitkomst,
-        liveBlad1.modus,
-        liveBlad1.toelichting,
-        liveBlad1.vorigeHash,
-        liveBlad1.hash
-      );
-      // Simuleer herstart/migratie van het Durable Object
+      for (const b of [liveBlad1, liveBlad2]) {
+        state.storage.sql.exec(
+          `INSERT INTO bladen (
+            volgnummer, tijd, namespace, avatar, rol, world, world_hash,
+            transitie, aanroep, niveau, uitkomst, modus, toelichting,
+            vorige_hash, verzoek_id, hash
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)`,
+          b.volgnummer,
+          b.tijd,
+          b.namespace,
+          b.avatar,
+          b.rol,
+          b.world,
+          b.worldHash,
+          b.transitie,
+          b.aanroep,
+          b.niveau,
+          b.uitkomst,
+          b.modus,
+          b.toelichting,
+          b.vorigeHash,
+          b.hash
+        );
+      }
+      // Simuleer herstart/migratie van het Durable Object (voegt grondwet_hash-kolom toe zonder bestaande bladen te raken)
       instance.initSchema();
     });
 
-    const blad1VoorafJson = JSON.stringify((await stub.haalDagboek()).bladen[0]);
+    const voorafDagboek = await stub.haalDagboek();
+    expect(voorafDagboek.merkleRoot).toBe(verwachteLiveRoot);
+    const blad1VoorafJson = JSON.stringify(voorafDagboek.bladen[0]);
+    const blad2VoorafJson = JSON.stringify(voorafDagboek.bladen[1]);
     expect(blad1VoorafJson).toBe(JSON.stringify(liveBlad1));
+    expect(blad2VoorafJson).toBe(JSON.stringify(liveBlad2));
+    expect(voorafDagboek.bladen[0].grondwetHash).toBeUndefined();
+    expect(voorafDagboek.bladen[1].grondwetHash).toBeUndefined();
 
     // Eigenaar-login levert 'eigenaar' op zonder BANANA-nummer
     const eigenaar = await stub.registreerOfHaalAvatar('424242', '424242');
@@ -712,7 +767,7 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
     const nieuweGebruiker = await stub.registreerOfHaalAvatar('777111', '424242');
     expect(nieuweGebruiker).toEqual({ avatarId: 'BANANA-0002', volgnummer: 2, rol: 'agent' });
 
-    // Eigenaar ziet iridium.dagboekNotitie in tools/list; agent ziet hem niet
+    // Eigenaar ziet iridium.dagboekNotitie (uit grondwet.json) in tools/list; agent ziet hem niet
     const eigenaarListResp = await handleMcpRequest(
       mcpCallRequest('tools/list', {}, 20),
       env,
@@ -722,14 +777,22 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
     expect(eigenaarTools).toContain('iridium.dagboekNotitie');
     expect(eigenaarTools.some((n) => /goedkeur|approve/i.test(n))).toBe(false);
 
-    // Ook met een oud OAuth-token (props.avatarId='BANANA-0001', githubId=OWNER) schrijft eigenaar als 'eigenaar'
+    const agentListResp = await handleMcpRequest(
+      mcpCallRequest('tools/list', {}, 22),
+      env,
+      { props: { avatarId: 'BANANA-0002', rol: 'agent', githubId: '777111' } }
+    );
+    const agentTools = (await agentListResp.json()).result.tools.map((t) => t.name);
+    expect(agentTools).not.toContain('iridium.dagboekNotitie');
+
+    // Eigenaar roept iridium.dagboekNotitie aan -> nieuw blad #3 bevat grondwetHash
     const notitieResp = await handleMcpRequest(
       mcpCallRequest(
         'tools/call',
         {
           name: 'iridium.dagboekNotitie',
           arguments: {
-            notitie: 'Rechtzetting: blad #1 werd tijdens de eerste test geschreven met het eigenaarsaccount.'
+            notitie: 'Vervolgnotitie onder grondwet versie 2.'
           }
         },
         21
@@ -743,9 +806,11 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
     expect(notitieData.avatar).toBe('eigenaar');
     expect(notitieData.rol).toBe('eigenaar');
     expect(notitieData.aanroep).toBe('greenbanaanas::eigenaar.iridium.dagboekNotitie()');
+    expect(notitieData.niveau).toBe('ALLOW');
     expect(notitieData.uitkomst).toBe('uitgevoerd');
+    expect(notitieData.grondwetHash).toBe(GRONDWET_HASH);
 
-    // Een agent mag dagboekNotitie nooit uitvoeren -> geweigerd op rol
+    // Een agent mag dagboekNotitie nooit uitvoeren -> BLOCK + blad in het dagboek (met grondwetHash)
     const agentNotitie = await stub.verwerkAanroep({
       avatar: 'BANANA-0002',
       rol: 'agent',
@@ -754,15 +819,29 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
     });
     expect(agentNotitie.ok).toBe(false);
     expect(agentNotitie.uitkomst).toBe('geweigerd');
+    expect(agentNotitie.blad).not.toBeNull();
+    expect(agentNotitie.blad.niveau).toBe('BLOCK');
+    expect(agentNotitie.blad.grondwetHash).toBe(GRONDWET_HASH);
 
-    // Blad #1 is nog steeds exact byte-identiek en de hele RFC 6962-keten klopt
+    // Bladen #1 en #2 zijn nog steeds exact byte-identiek en de hele RFC 6962-keten klopt
     const dagboek = await (await SELF.fetch('http://localhost:8788/dagboek/iridium.json')).json();
+    expect(dagboek.grondwet).toBe('greenbanaanas/grondwet/2');
+    expect(dagboek.grondwetHash).toBe(GRONDWET_HASH);
     expect(JSON.stringify(dagboek.bladen[0])).toBe(blad1VoorafJson);
-    expect(dagboek.bladen[0].hash).toBe(
-      'c3be4ec2a94094168b77c7e18b271fbf98753d4b047e0c5cf9f4838383cf7ae3'
-    );
-    expect(dagboek.bladen[1].vorigeHash).toBe(dagboek.bladen[0].hash);
+    expect(JSON.stringify(dagboek.bladen[1])).toBe(blad2VoorafJson);
+    expect(dagboek.bladen[0].hash).toBe(liveBlad1.hash);
+    expect(dagboek.bladen[1].hash).toBe(liveBlad2.hash);
+    expect(dagboek.bladen[2].vorigeHash).toBe(liveBlad2.hash);
+    expect(dagboek.bladen[2].grondwetHash).toBe(GRONDWET_HASH);
+    expect(dagboek.bladen[3].niveau).toBe('BLOCK');
+    expect(dagboek.bladen[3].grondwetHash).toBe(GRONDWET_HASH);
+
     const controle = verifieerDagboek(dagboek.bladen, dagboek.merkleRoot);
     expect(controle.geldig).toBe(true);
+    expect(controle.aantalZonderGrondwetHash).toBe(2);
+    expect(controle.grondwetStatus[0].label).toBe('van vóór grondwetHash');
+    expect(controle.grondwetStatus[1].label).toBe('van vóór grondwetHash');
+    expect(controle.grondwetStatus[2].heeftGrondwetHash).toBe(true);
+    expect(controle.grondwetStatus[3].heeftGrondwetHash).toBe(true);
   });
 });

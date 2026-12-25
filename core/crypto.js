@@ -39,6 +39,14 @@ export function hashWorld(world) {
 }
 
 /**
+ * Hash van grondwet.json volgens exact dezelfde canonieke JSON + SHA-256-regel.
+ */
+export function hashGrondwet(grondwet) {
+  const canonical = canonicalize(grondwet);
+  return sha256Hex(Buffer.from(canonical, 'utf8'));
+}
+
+/**
  * RFC 6962 sectie 2.1:
  * MTH({d(0)}) = SHA-256(0x00 || d(0))
  */
@@ -218,10 +226,14 @@ export async function verifieerEd25519Handtekening({
 
 /**
  * Verifieert alle bladen, ketenverwijzingen (vorigeHash) en RFC 6962 Merkle-root.
+ * Bladen zonder grondwetHash (van vóór grondwetHash) blijven geldig en worden
+ * eerlijk gerapporteerd in grondwetStatus.
  */
 export function verifieerDagboek(bladen, verwachteRoot = null) {
   const fouten = [];
   const berekendeBladHashes = [];
+  const grondwetStatus = [];
+  let aantalZonderGrondwetHash = 0;
 
   for (let i = 0; i < bladen.length; i++) {
     const blad = bladen[i];
@@ -244,6 +256,32 @@ export function verifieerDagboek(bladen, verwachteRoot = null) {
         type: 'vorigeHash',
         bericht: `Ketenbreuk bij blad #${verwachtVolgnummer}: vorigeHash komt niet overeen met blad #${verwachtVolgnummer - 1}.`
       });
+    }
+
+    if (blad.grondwetHash === undefined || blad.grondwetHash === null || blad.grondwetHash === '') {
+      aantalZonderGrondwetHash += 1;
+      grondwetStatus.push({
+        volgnummer: verwachtVolgnummer,
+        heeftGrondwetHash: false,
+        grondwetHash: null,
+        label: 'van vóór grondwetHash'
+      });
+    } else {
+      const gh = String(blad.grondwetHash);
+      grondwetStatus.push({
+        volgnummer: verwachtVolgnummer,
+        heeftGrondwetHash: true,
+        grondwetHash: gh,
+        label: gh.slice(0, 12)
+      });
+      if (!/^[0-9a-f]{64}$/.test(gh)) {
+        fouten.push({
+          volgnummer: verwachtVolgnummer,
+          index: i,
+          type: 'grondwetHash',
+          bericht: `Blad #${verwachtVolgnummer} heeft een ongeldige grondwetHash '${gh}'.`
+        });
+      }
     }
 
     const berekend = hashBlad(blad);
@@ -271,6 +309,8 @@ export function verifieerDagboek(bladen, verwachteRoot = null) {
   return {
     geldig: fouten.length === 0,
     aantalBladen: bladen.length,
+    aantalZonderGrondwetHash,
+    grondwetStatus,
     berekendeRoot,
     berekendeBladHashes,
     fouten

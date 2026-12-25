@@ -1,10 +1,10 @@
 {
   "pact": "grondwet/0.1",
-  "id": "greenbanaanas/grondwet/1",
+  "id": "greenbanaanas/grondwet/2",
   "namespace": "greenbanaanas",
-  "versie": 1,
+  "versie": 2,
   "naam": "Grondwet van Greenbanaanas",
-  "omschrijving": "Minimale regels die elke World in de namespace greenbanaanas erft. Een World mag ze aanscherpen, maar nooit versoepelen.",
+  "omschrijving": "Minimale regels en namespace-transities die elke World in de namespace greenbanaanas erft. Een World mag regels aanscherpen, maar nooit versoepelen of namespace-transities overschrijven.",
   "districten": [
     "thuis",
     "onderweg",
@@ -129,9 +129,30 @@
       "nummer": 7,
       "id": "grondwet-intact",
       "titel": "Grondwet mag niet worden uitgeschakeld",
-      "omschrijving": "Een World-bestand verwijst naar 'greenbanaanas/grondwet/1' en bevat geen velden die de grondwet uitschakelen of omzeilen.",
+      "omschrijving": "Een World-bestand verwijst naar 'greenbanaanas/grondwet/1' of 'greenbanaanas/grondwet/2' en bevat geen velden die de grondwet uitschakelen of omzeilen.",
       "type": "grondwet_intact",
-      "vereisteGrondwet": "greenbanaanas/grondwet/1"
+      "vereisteGrondwet": "greenbanaanas/grondwet/1",
+      "toegestaneGrondwetten": [
+        "greenbanaanas/grondwet/1",
+        "greenbanaanas/grondwet/2"
+      ]
+    }
+  ],
+  "namespaceTransities": [
+    {
+      "id": "dagboekNotitie",
+      "label": "Plaats een eigenaarsnotitie of rechtzetting in het dagboek",
+      "omschrijving": "Laat de eigenaar een notitie of rechtzetting toevoegen aan het append-only dagboek van een World. Raakt alleen het dagboek en wijzigt nooit bestaande bladen.",
+      "niveau": "ALLOW",
+      "rollen": [
+        "eigenaar"
+      ],
+      "raakt": [
+        "dagboek"
+      ],
+      "maxLengte": 500,
+      "notitieVerplicht": true,
+      "wijzigtBestaandeBladen": false
     }
   ]
 }

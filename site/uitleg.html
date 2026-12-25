@@ -858,10 +858,10 @@ footer{padding:30px 0 42px;border-top:1px solid var(--line);font-size:14px;color
   <section id="grondwet" aria-labelledby="grondwetTitel">
     <div class="law-box">
       <div>
-        <p class="tag">greenbanaanas/grondwet/1</p>
+        <p class="tag">greenbanaanas/grondwet/2</p>
         <h2 id="grondwetTitel">De grondwet<em>.</em></h2>
-        <p style="margin-top:14px">Boven elke World staan zeven vaste regels uit <a href="/worlds/grondwet.json"><code>grondwet.json</code></a>. De MCP-server controleert ze al bij het opstarten: voldoet een World niet, dan weigert de server te starten.</p>
-        <p class="law-note"><strong>Belangrijk:</strong> een World mag deze regels wel strenger maken (bijvoorbeeld van ASK naar BLOCK), maar nooit soepeler.</p>
+        <p style="margin-top:14px">Boven elke World staan zeven vaste regels uit <a href="/worlds/grondwet.json"><code>grondwet.json</code></a> (versie 2). De MCP-server controleert ze al bij het opstarten: voldoet een World niet, dan weigert de server te starten.</p>
+        <p class="law-note"><strong>Belangrijk:</strong> een World mag deze regels wel strenger maken (bijvoorbeeld van ASK naar BLOCK), maar nooit soepeler. Sinds versie 2 bevat de grondwet ook <strong>namespace-transities</strong> die in elke World gelden, zoals <code>dagboekNotitie</code> (alleen rol <code>eigenaar</code>, <code>ALLOW</code>, raakt alleen het dagboek, max. 500 tekens, wijzigt nooit bestaande bladen).</p>
       </div>
 
       <ol class="law-list" id="grondwetList">
@@ -1000,7 +1000,7 @@ footer{padding:30px 0 42px;border-top:1px solid var(--line);font-size:14px;color
             <h3>Fase 2 · Naar de cloud</h3>
             <span class="badge allow">Gehaald · proefmodus</span>
           </div>
-          <p>De remote MCP-server draait online op <a href="https://mcp.greenbanaanas.com/"><code>https://mcp.greenbanaanas.com/mcp</code></a> (proefmodus, met OAuth 2.1 via GitHub en goedkeurpagina op <code>/goedkeuren</code>). De eigenaar (<code>eigenaar</code>, zonder BANANA-nummer) en The Wanderer (<code>BANANA-0001</code>, met Ed25519-handtekening uit <code>001.json</code>) zijn gescheiden; andere GitHub-gebruikers starten bij <code>BANANA-0002</code>. De eerste transitie staat in het <a href="/studio.html">live dagboek</a>; Bitcoin-verankering van de Merkle-root via OpenTimestamps is de volgende stap.</p>
+          <p>De remote MCP-server draait online op <a href="https://mcp.greenbanaanas.com/"><code>https://mcp.greenbanaanas.com/mcp</code></a> (proefmodus, met OAuth 2.1 via GitHub en goedkeurpagina op <code>/goedkeuren</code>). De eigenaar (<code>eigenaar</code>, zonder BANANA-nummer) en The Wanderer (<code>BANANA-0001</code>, met Ed25519-handtekening uit <code>001.json</code>) zijn gescheiden; andere GitHub-gebruikers starten bij <code>BANANA-0002</code>. De eigenaarsnotitie <code>dagboekNotitie</code> staat in <code>grondwet.json</code> (versie 2) en nieuwe bladen bevatten naast <code>worldHash</code> ook <code>grondwetHash</code> (oudere bladen zonder <code>grondwetHash</code> blijven geldig als “van vóór grondwetHash”). Bitcoin-verankering van de Merkle-root via OpenTimestamps is de volgende stap.</p>
         </article>
       </li>
       <li class="phase next">
@@ -1046,14 +1046,16 @@ footer{padding:30px 0 42px;border-top:1px solid var(--line);font-size:14px;color
           <article class="tech-card">
             <span class="mono-label">Protocol &amp; identiteit</span>
             <h3>MCP, OAuth 2.1 &amp; Ed25519</h3>
-            <p>Zowel de lokale server (stdio) als de cloud-server (Streamable HTTP) registreren elke transitie uit <code>iridium.json</code> als <code>iridium.&lt;transitie&gt;</code>, zonder goedkeur-tool. In de cloud logt de eigenaar in als <code>eigenaar</code> (zonder BANANA-nummer), krijgen andere GitHub-gebruikers <code>BANANA-0002</code> en hoger, en wordt <code>BANANA-0001</code> (The Wanderer) alleen geaccepteerd met een geldige Ed25519-handtekening over de canonieke aanroep, getoetst tegen de gecachete publieke sleutel uit <code>001.json</code> (met SHA-256 van die sleutel in het blad).</p>
+            <p>Zowel de lokale server (stdio) als de cloud-server (Streamable HTTP) registreren elke transitie uit <code>iridium.json</code> als <code>iridium.&lt;transitie&gt;</code>, zonder goedkeur-tool. Namespace-transities uit <code>grondwet.json</code> (zoals <code>dagboekNotitie</code>) zijn alleen beschikbaar voor bevoegde rollen (<code>eigenaar</code>); een poging door een agent levert <code>BLOCK</code> plus een dagboekblad op. In de cloud logt de eigenaar in als <code>eigenaar</code> (zonder BANANA-nummer), krijgen andere GitHub-gebruikers <code>BANANA-0002</code> en hoger, en wordt <code>BANANA-0001</code> (The Wanderer) alleen geaccepteerd met een geldige Ed25519-handtekening over de canonieke aanroep, getoetst tegen de gecachete publieke sleutel uit <code>001.json</code> (met SHA-256 van die sleutel in het blad).</p>
           </article>
 
           <article class="tech-card">
             <span class="mono-label">Eenduidige bytes</span>
             <h3>Canonieke JSON &amp; SHA-256</h3>
-            <p>Voordat iets gehasht wordt, worden alle object-sleutels alfabetisch gesorteerd, zonder witruimte en in directe UTF-8. Zo geeft <code>iridium.json</code> in elke taal exact dezelfde World-hash:</p>
+            <p>Voordat iets gehasht wordt, worden alle object-sleutels alfabetisch gesorteerd, zonder witruimte en in directe UTF-8. Nieuwe bladen bevatten zowel <code>worldHash</code> als <code>grondwetHash</code>; oudere bladen zonder <code>grondwetHash</code> blijven geldig en worden eerlijk getoond als “van vóór grondwetHash”:</p>
             <pre class="tech-pre" id="techWorldHash">4b9135f4f7bcb8574a59d20ff3fabf9ec99839893a0a81106f4371f6233c0d76</pre>
+            <p style="margin-top:8px;font-size:13px">Grondwet-hash (<code>grondwet.json</code> versie 2):</p>
+            <pre class="tech-pre" id="techGrondwetHash">6d97f853c9e9315ec66df8bf6db56a7d6251fee3cb17555c5f5295e2069cdabb</pre>
           </article>
 
           <article class="tech-card">
@@ -1124,6 +1126,7 @@ nodeHash(L, R) = SHA-256(0x01 || L || R)</pre>
 
   const FALLBACK_DAGBOEK = {
     worldHash: '4b9135f4f7bcb8574a59d20ff3fabf9ec99839893a0a81106f4371f6233c0d76',
+    grondwetHash: '6d97f853c9e9315ec66df8bf6db56a7d6251fee3cb17555c5f5295e2069cdabb',
     aantalBladen: 7,
     merkleRoot: '39011a108211a45d60f0d4726bfef8b2ee41e1f779d95162e88624047b636702',
     bladen: []
@@ -1154,6 +1157,13 @@ nodeHash(L, R) = SHA-256(0x01 || L || R)</pre>
 
   function bytesNaarHex(bytes) {
     return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function sha256CanonicalHex(obj) {
+    const canonical = canonicalize(obj);
+    const data = new TextEncoder().encode(canonical);
+    const digest = await crypto.subtle.digest('SHA-256', data);
+    return bytesNaarHex(new Uint8Array(digest));
   }
 
   async function sha256LeafHex(obj) {
@@ -1272,6 +1282,7 @@ nodeHash(L, R) = SHA-256(0x01 || L || R)</pre>
   /* --- Render live gegevens uit iridium.json en dagboek/iridium.json --- */
   let activeWorld = FALLBACK_WORLD;
   let activeWorldHash = FALLBACK_DAGBOEK.worldHash;
+  let activeGrondwetHash = FALLBACK_DAGBOEK.grondwetHash;
 
   function renderStoryRules(world) {
     const list = $('storyRulesList');
@@ -1307,15 +1318,21 @@ nodeHash(L, R) = SHA-256(0x01 || L || R)</pre>
     const worldHash = dagboek.worldHash || FALLBACK_DAGBOEK.worldHash;
     const heeftEcht = Array.isArray(dagboek.bladen) && dagboek.bladen.some((b) => b.modus === 'echt');
     const modusTekst = heeftEcht ? 'echt + proefmodus' : 'proefmodus';
+    const zonderGrondwet = Array.isArray(dagboek.bladen)
+      ? dagboek.bladen.filter((b) => !b.grondwetHash).length
+      : 0;
+    const grondwetOpmerking =
+      zonderGrondwet > 0 ? ` · ${zonderGrondwet} van vóór grondwetHash` : '';
 
     activeWorldHash = worldHash;
-    $('liveLeafCount').textContent = `${count} bladen (${modusTekst})`;
+    $('liveLeafCount').textContent = `${count} bladen (${modusTekst}${grondwetOpmerking})`;
     $('liveWorldHash').textContent = `${worldHash.slice(0, 12)} (${worldHash})`;
     $('liveMerkleRoot').textContent = root;
     const svgRoot = $('svgRootShort');
     if (svgRoot) svgRoot.textContent = `${root.slice(0, 12)}…`;
 
     $('techWorldHash').textContent = worldHash;
+    if ($('techGrondwetHash')) $('techGrondwetHash').textContent = activeGrondwetHash;
     $('techLeafCount').textContent = String(count);
     $('techMerkleRoot').textContent = root;
   }
@@ -1367,6 +1384,7 @@ nodeHash(L, R) = SHA-256(0x01 || L || R)</pre>
       rol,
       world: activeWorld.id,
       worldHash: activeWorldHash,
+      grondwetHash: activeGrondwetHash,
       transitie: transitie.id,
       aanroep: `${activeWorld.namespace}::BANANA-0001.${activeWorld.id}.${transitie.id}()`,
       niveau,
@@ -1434,7 +1452,8 @@ nodeHash(L, R) = SHA-256(0x01 || L || R)</pre>
       const hashes = document.createElement('div');
       hashes.className = 'mini-leaf-hashes';
       const prevShort = b.vorigeHash ? `${b.vorigeHash.slice(0, 12)}…` : 'null (start van keten)';
-      hashes.innerHTML = `vorige: ${prevShort}<br>SHA-256: <b>${b.hash}</b>`;
+      const gwLabel = b.grondwetHash ? `${String(b.grondwetHash).slice(0, 12)}…` : 'van vóór grondwetHash';
+      hashes.innerHTML = `vorige: ${prevShort} · grondwet: ${gwLabel}<br>SHA-256: <b>${b.hash}</b>`;
 
       li.append(top, note, hashes);
       list.append(li);
@@ -1592,10 +1611,18 @@ nodeHash(L, R) = SHA-256(0x01 || L || R)</pre>
     renderLiveProof(FALLBACK_DAGBOEK);
 
     try {
-      const [worldRes, dagboekRes] = await Promise.all([
+      const [worldRes, dagboekRes, grondwetRes] = await Promise.all([
         fetch('/worlds/iridium.json', { cache: 'no-cache' }),
-        fetch('/dagboek/iridium.json', { cache: 'no-cache' })
+        fetch('/dagboek/iridium.json', { cache: 'no-cache' }),
+        fetch('/worlds/grondwet.json', { cache: 'no-cache' })
       ]);
+      if (grondwetRes.ok) {
+        const g = await grondwetRes.json();
+        if (g && Array.isArray(g.regels)) {
+          activeGrondwetHash = await sha256CanonicalHex(g);
+          if ($('techGrondwetHash')) $('techGrondwetHash').textContent = activeGrondwetHash;
+        }
+      }
       if (worldRes.ok) {
         const w = await worldRes.json();
         if (w && Array.isArray(w.transities) && w.transities.length > 0) {

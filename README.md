@@ -76,6 +76,7 @@ Elke aanroep is één transitie, krijgt één beslissing en levert één blad op
 - **Fase 1, de Studio bewoond (lokaal):** gehaald.
 - **Fase 2, de Studio in de cloud:** gehaald op 25 december 2026. Een agent van buiten logde in via OAuth en deed een getoetste transitie. Alles draait in proefmodus: er wordt niets op een echt apparaat uitgevoerd.
 - **Rollen:** de eigenaar logt in met GitHub en heeft geen BANANA-nummer. BANANA-0001 is gereserveerd voor The Wanderer en schrijft alleen met een geldige Ed25519-handtekening van zijn paspoort. Andere agents krijgen BANANA-0002 en hoger.
+- **Grondwet (versie 2):** namespace-transities die in elke World gelden (zoals de eigenaarsnotitie `dagboekNotitie`) staan in `site/worlds/grondwet.json`; nieuwe dagboekbladen bevatten naast `worldHash` ook `grondwetHash` (oudere bladen zonder `grondwetHash` blijven byte-identiek en geldig).
 - **Volgende stap:** de eerste Bitcoin-verankering van het live dagboek via OpenTimestamps.
 
 ## Lokaal bekijken

@@ -1,4 +1,4 @@
-import { WORLD, WORLD_HASH } from './world.js';
+import { GRONDWET, GRONDWET_HASH, WORLD, WORLD_HASH } from './world.js';
 
 function esc(str) {
   return String(str ?? '')
@@ -79,7 +79,7 @@ footer{padding:24px 0 36px;border-top:1px solid var(--line);font-size:14px;color
   ${bodyHtml}
 </main>
 <footer class="wrap">
-  <span>World ${esc(WORLD.id)} · hash ${esc(WORLD_HASH.slice(0, 12))}</span>
+  <span>World ${esc(WORLD.id)} · hash ${esc(WORLD_HASH.slice(0, 12))} · grondwet v${esc(GRONDWET.versie)} (${esc(GRONDWET_HASH.slice(0, 12))})</span>
   <a href="${esc(siteOrigin)}/">greenbanaanas.com ↗</a>
 </footer>
 </body>

@@ -1,14 +1,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { keurWorld, valideerEnHashWorld } from '../../core/grondwet.js';
+import {
+  haalNamespaceTransities,
+  keurWorld,
+  valideerEnHashWorld,
+  vindTransitieInWorldOfGrondwet
+} from '../../core/grondwet.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(__dirname, '..', '..');
 export const STANDAARD_GRONDWET_PAD = path.join(REPO_ROOT, 'site', 'worlds', 'grondwet.json');
 export const STANDAARD_IRIDIUM_PAD = path.join(REPO_ROOT, 'site', 'worlds', 'iridium.json');
 
-export { keurWorld, valideerEnHashWorld };
+export { haalNamespaceTransities, keurWorld, valideerEnHashWorld, vindTransitieInWorldOfGrondwet };
 
 /**
  * Leest grondwet.json en het World-bestand, voert de keuring uit en berekent de World-hash.

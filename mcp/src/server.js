@@ -3,6 +3,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { StudioEngine } from './dagboek.js';
+import { haalNamespaceTransities } from './grondwet.js';
 
 /**
  * Bouwt de MCP-server voor de World iridium.
@@ -68,6 +69,76 @@ export function maakServer(options = {}) {
                   volgnummer: res.blad.volgnummer,
                   hash: res.blad.hash,
                   worldHash: engine.worldHash,
+                  grondwetHash: res.blad.grondwetHash || engine.grondwetHash,
+                  bericht: res.bericht
+                },
+                null,
+                2
+              )
+            }
+          ]
+        };
+      }
+    );
+  }
+
+  // Namespace-transities uit grondwet.json (zoals dagboekNotitie, gelden in elke World).
+  for (const transitie of haalNamespaceTransities(engine.grondwet)) {
+    const toolNaam = `${engine.world.id}.${transitie.id}`;
+    const toegestaneRollen = Array.isArray(transitie.rollen) ? transitie.rollen : [];
+    const maxLengte = Number(transitie.maxLengte) || 500;
+    const omschrijving = transitie.omschrijving ? ` ${transitie.omschrijving}` : '';
+    const description = `[${transitie.niveau}] ${transitie.label} (grondwet-transitie; toegestane rollen: ${toegestaneRollen.join(', ') || 'geen'}).${omschrijving}`;
+
+    const notitieSchema = transitie.notitieVerplicht
+      ? z
+          .string()
+          .min(1, 'Notitie mag niet leeg zijn.')
+          .max(maxLengte, `Notitie mag hooguit ${maxLengte} tekens zijn.`)
+      : z.string().max(maxLengte, `Notitie mag hooguit ${maxLengte} tekens zijn.`).optional();
+
+    server.registerTool(
+      toolNaam,
+      {
+        title: `${engine.world.naam}: ${transitie.label}`,
+        description,
+        inputSchema: {
+          avatar: z
+            .string()
+            .default('eigenaar')
+            .describe('Avatar-id binnen greenbanaanas (standaard eigenaar voor grondwet-notities).'),
+          rol: z
+            .string()
+            .describe(`Rol waarmee deze grondwet-transitie wordt aangeroepen (vereist: ${toegestaneRollen.join(', ')}).`),
+          notitie: notitieSchema.describe(
+            `Notitie of rechtzetting (max. ${maxLengte} tekens, zonder gevoelige gegevens of lokale paden).`
+          )
+        }
+      },
+      async ({ avatar, rol, notitie }) => {
+        const res = engine.verwerkAanroep({
+          avatar: avatar || 'eigenaar',
+          rol,
+          transitieId: transitie.id,
+          notitie: notitie || ''
+        });
+
+        return {
+          isError: !res.ok,
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify(
+                {
+                  aanroep: res.blad.aanroep,
+                  niveau: res.blad.niveau,
+                  uitkomst: res.uitkomst,
+                  modus: res.blad.modus,
+                  verzoekId: res.verzoekId || null,
+                  volgnummer: res.blad.volgnummer,
+                  hash: res.blad.hash,
+                  worldHash: engine.worldHash,
+                  grondwetHash: res.blad.grondwetHash || engine.grondwetHash,
                   bericht: res.bericht
                 },
                 null,
@@ -88,7 +159,7 @@ async function main() {
   const transport = new StdioServerTransport();
   await server.connect(transport);
   console.error(
-    `[greenbanaanas-mcp] World '${engine.world.id}' geladen (hash ${engine.worldHash.slice(0, 12)}, modus ${engine.modus}, ${engine.world.transities.length} tools).`
+    `[greenbanaanas-mcp] World '${engine.world.id}' geladen (worldHash ${engine.worldHash.slice(0, 12)}, grondwet v${engine.grondwet.versie} ${engine.grondwetHash.slice(0, 12)}, modus ${engine.modus}, ${engine.world.transities.length + haalNamespaceTransities(engine.grondwet).length} tools).`
   );
 }
 

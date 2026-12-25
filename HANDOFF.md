@@ -2,77 +2,77 @@
 
 ## Wat af is
 
-### Fase 2b: Scheid de eigenaar van The Wanderer (`opdrachten/fase2b.md`) — Afgerond (wacht op rechtzettingsblad van eigenaar)
+### Fase 2c: De eigenaarsnotitie naar de grondwet (`opdrachten/fase2c.md`) — Code, tests, browsercontrole en push afgerond; Worker-deploy wacht op `wrangler login`
 
-- **Gedeelde cryptografie (`core/crypto.js`)**:
-  - Uitgebreid met `decodeBase64Bytes`, `hashPubliekeSleutel` (SHA-256 over ruwe 32-byte Ed25519 publieke sleutel), `maakCanoniekeAanroep` (canonieke JSON: alfabetisch gesorteerde sleutels, geen witruimte, directe UTF-8) en `verifieerEd25519Handtekening` (Web Crypto Ed25519).
-  - Bestaande canonieke JSON, World-hash (`4b9135f4f7bcb8574a59d20ff3fabf9ec99839893a0a81106f4371f6233c0d76`), RFC 6962-bladhashes (`0x00`), knooppunthashes (`0x01`), Merkle-root en ketenverificatie ongewijzigd en gedeeld tussen `mcp/` en `cloud/`. Alle **7** lokale tests in `mcp/` slagen.
-- **Scheiding mens (`eigenaar`) vs. agent (`BANANA-0001` / `BANANA-0002+`) in `cloud/`**:
-  - `cloud/src/wanderer.js`: haalt het openbare paspoort van The Wanderer op van `https://wanderer.greenbanaanas.com/agents/001.json`, valideert de 32-byte Ed25519 publieke sleutel en berekent de SHA-256-vingerafdruk (`4065d5efa83782d943ed27e2c02f0e8427a5800387220a0868dbce8e65f24ce6`). De cloud kent nooit een privésleutel.
-  - `cloud/src/studio-do.js`:
-    - `OWNER_GITHUB_ID` (`900114`) krijgt geen `BANANA-`-nummer meer maar verschijnt als `eigenaar` met rol `eigenaar`. Bestaande avatar-koppelingen voor `OWNER_GITHUB_ID` worden automatisch omgezet naar `avatar_id = 'eigenaar'` (`volgnummer = 0`) zonder ooit een blad in `bladen` te wijzigen.
-    - Andere GitHub-gebruikers krijgen `BANANA-0002` en hoger met rol `agent`.
-    - `BANANA-0001` is gereserveerd voor The Wanderer (rol `agent`) en vereist een geldige Ed25519-handtekening over de canonieke aanroep, gecontroleerd tegen de in SQLite (`publieke_sleutels`, TTL 600s) gecachete publieke sleutel uit `001.json`. De SHA-256 van de publieke sleutel wordt vastgelegd in het bladveld `publiekeSleutelHash`. Zonder geldige handtekening volgt `BLOCK` (`uitkomst: "geweigerd"`), ook vastgelegd als blad.
-    - Nieuwe optionele kolom `publieke_sleutel_hash` op `bladen` wordt via `ALTER TABLE` toegevoegd zonder bestaande bladen aan te raken (blad #1 blijft byte-identiek).
-    - Nieuwe eigenaar-only transitie `dagboekNotitie` (uitsluitend rol `eigenaar`, `ALLOW`, max. 500 tekens) voor het plaatsen van rechtzettingen in het append-only dagboek.
-  - `cloud/src/mcp-handler.js`:
-    - Normaliseert ook bestaande eigenaar-OAuth-tokens naar `avatar: 'eigenaar'`, `rol: 'eigenaar'`.
-    - Ondersteunt optionele `avatar: "BANANA-0001"`, `handtekening`, `tijdstip` en `nonce` op de `iridium.*`-tools (altijd met rol `agent` en Ed25519-controle in `StudioWorldDO`).
-    - Registreert `iridium.dagboekNotitie` uitsluitend voor ingelogde eigenaar-sessies (alleen achter OAuth 2.1 op `/mcp`; geen schrijfroute buiten OAuth om, geen goedkeur-tool).
-  - `cloud/src/index.js`, `cloud/src/ui.js`, `cloud/wrangler.jsonc`: `/goedkeuren` genormaliseerd naar `eigenaar`, UI-teksten bijgewerkt, en niet-geheime vars `WANDERER_PASSPORT_URL` en `PASSPORT_CACHE_TTL_SECONDS` toegevoegd.
-  - `cloud/test/cloud.test.js`: **9** Vitest Worker-tests (World-hash, 401 + `WWW-Authenticate` + discovery, rollen/ALLOW/ASK/BLOCK/eigenaar-goedkeuren/RFC 6962/privacy, rate limiting, OpenTimestamps indienen + upgraden naar Bitcoin-blok, openbare startpagina, `exchangeCode`-retries + Retry-After, Ed25519-verificatie + caching + `publiekeSleutelHash` voor `BANANA-0001`, en eigenaar-migratie + byte-identiek blad #1 + eigenaar-only `dagboekNotitie`) — alle **9** slagen.
-- **Cloudflare Worker (`cloud/`) — gedeployd op het gratis Workers-abonnement**:
-  - Worker-naam: `greenbanaanas-mcp-iridium`
-  - Huidige deploy-versie: `1fd3f47f-0dad-4e6b-9130-80050e71a4b6`
-  - Custom Domain: `https://mcp.greenbanaanas.com`
-  - KV-namespace: `OAUTH_KV` (`995913ef51be4f3a8cd4dcedfcf1d930`)
-  - Durable Object (SQLite): `StudioWorldDO` (append-only `bladen` met SQLite-triggers tegen UPDATE/DELETE, `avatars` met uitsluitend numerieke GitHub-id, `publieke_sleutels`, `wachtrij`, `rate_limits`, `verankeringen`)
-  - Cron Trigger: `0 4 * * *` (dagelijks OpenTimestamps indienen en upgraden via gratis kalenders)
-  - Instellingen (niet-geheim in `cloud/wrangler.jsonc`): `OWNER_GITHUB_ID=900114`, `WANDERER_PASSPORT_URL=https://wanderer.greenbanaanas.com/agents/001.json`, `PASSPORT_CACHE_TTL_SECONDS=600`
-- **Live URL's**:
-  - MCP-eindpunt (Streamable HTTP): `https://mcp.greenbanaanas.com/mcp`
-  - Startpagina MCP-server: `https://mcp.greenbanaanas.com/`
-  - Eigenaar-goedkeurpagina: `https://mcp.greenbanaanas.com/goedkeuren`
-  - Live dagboek (JSON + CORS): `https://mcp.greenbanaanas.com/dagboek/iridium.json`
-  - Verankeringen (JSON + `.ots`): `https://mcp.greenbanaanas.com/dagboek/iridium/verankeringen.json`
-  - OAuth discovery: `https://mcp.greenbanaanas.com/.well-known/oauth-protected-resource/mcp` en `https://mcp.greenbanaanas.com/.well-known/oauth-authorization-server`
-- **Site en schema bijgewerkt**:
-  - `site/studio.html`: korte, eerlijke historische notitie toegevoegd bij live blad #1 (zonder het blad zelf te wijzigen), weergave van `publiekeSleutelHash` in meta en uitklapbare details, en *Eerlijke status* bijgewerkt met de scheiding tussen `eigenaar` en `BANANA-0001`.
-  - `site/uitleg.html`: Fase 2 en sectie *Techniek* bijgewerkt met de scheiding tussen `eigenaar`, `BANANA-0001` (Ed25519 via `001.json`) en `BANANA-0002+`.
-  - `site/worlds/schema.md`: ontologie/aanroepnotatie uitgebreid met `eigenaar` en nieuwe sectie *Identiteit en Ed25519-ondertekening in de cloud (`BANANA-0001`)* toegevoegd (het `world/0.1`-formaat en de World-hashes zijn ongewijzigd).
-  - `site/index.html`: ongewijzigd.
+- **Grondwet versie 2 (`site/worlds/grondwet.json`)**:
+  - Verhoogd naar versie **`2`** (`id: "greenbanaanas/grondwet/2"`).
+  - Canonieke SHA-256 `grondwetHash`: **`6d97f853c9e9315ec66df8bf6db56a7d6251fee3cb17555c5f5295e2069cdabb`** (kort: **`6d97f853c9e9`**).
+  - Nieuw onderdeel `namespaceTransities` met **`dagboekNotitie`**: `rollen: ["eigenaar"]`, `niveau: "ALLOW"`, `raakt: ["dagboek"]`, `maxLengte: 500`, `notitieVerplicht: true`, `wijzigtBestaandeBladen: false`.
+  - Geen van de 7 bestaande regels is versoepeld. Regel 7 (`grondwet-intact`) accepteert nu `toegestaneGrondwetten: ["greenbanaanas/grondwet/1", "greenbanaanas/grondwet/2"]` (met `vereisteGrondwet: "greenbanaanas/grondwet/1"` behouden voor oudere lezers) en weigert elke World die een gereserveerde namespace-transitie uit de grondwet probeert te overschrijven.
+  - **Drie World-hashes volledig ongewijzigd** en alle drie goedgekeurd tegen grondwet versie 2 (ook in `site/bouw.html`):
+    - `iridium`: **`4b9135f4f7bc`** (`4b9135f4f7bcb8574a59d20ff3fabf9ec99839893a0a81106f4371f6233c0d76`)
+    - `wifi`: **`50587b897467`** (`50587b897467f78b94ea40c23e16443a924fad765e1a0a547eaf182ff5cb39ca`)
+    - `tesla`: **`f2e9f4101e3f`** (`f2e9f4101e3fbb31543108cd66fb8e4ec85bfaaeb9a608efbef12bfbeccdaed2`)
+- **Gedeelde kern (`core/crypto.js`, `core/grondwet.js`)**:
+  - `hashGrondwet(grondwet)` toegevoegd (zelfde canonieke JSON + SHA-256 als `hashWorld`).
+  - `haalNamespaceTransities(grondwet)` en `vindTransitieInWorldOfGrondwet(world, grondwet, transitieId)` toegevoegd; `valideerEnHashWorld` geeft nu ook `grondwetHash` terug.
+  - `verifieerDagboek` accepteert bladen met én zonder `grondwetHash` en rapporteert oudere bladen eerlijk als `"van vóór grondwetHash"` (`aantalZonderGrondwetHash`, `grondwetStatus`).
+- **Cloud MCP-server (`cloud/src/world.js`, `cloud/src/studio-do.js`, `cloud/src/mcp-handler.js`, `cloud/src/ui.js`)**:
+  - Hardgecodeerde `EIGENAAR_DAGBOEK_NOTITIE_TRANSITIE` verwijderd uit `cloud/src/studio-do.js`; `dagboekNotitie` wordt nu rechtstreeks uit `grondwet.json` geladen in zowel `StudioWorldDO` als `mcp-handler.js`.
+  - Alleen een OAuth-sessie met rol `eigenaar` ziet `iridium.dagboekNotitie` in `tools/list`; `StudioWorldDO` controleert de rol opnieuw en legt een poging door een agent vast als **`BLOCK`** (`uitkomst: "geweigerd"`) plus nieuw blad. Geen schrijfroute buiten OAuth.
+  - Optionele kolom `grondwet_hash` via `ALTER TABLE` op `bladen` zonder bestaande bladen #1 en #2 aan te raken (beide blijven byte-identiek zonder `grondwetHash`); alle nieuwe bladen bevatten zowel `worldHash` als `grondwetHash`.
+  - `haalDagboek()` vermeldt op hoofdniveau `grondwet: "greenbanaanas/grondwet/2"` en `grondwetHash`, en laat `grondwetHash` weg op oude bladen waar `grondwet_hash` `NULL` is.
+- **Lokale MCP-server (`mcp/src/crypto.js`, `mcp/src/grondwet.js`, `mcp/src/dagboek.js`, `mcp/src/server.js`)**:
+  - Consistent gemaakt met `grondwet.json` versie 2: laadt `dagboekNotitie` uit `grondwet.namespaceTransities`, geeft een agent `BLOCK` + blad, schrijft `grondwetHash` op nieuwe bladen en publiceert `grondwet` + `grondwetHash` op dagboekniveau.
+- **Site en documentatie**:
+  - `site/studio.html`: toont `grondwetHash` bij nieuwe bladen (in meta en uitklapbare details) en `"van vóór grondwetHash"` bij oudere bladen; accepteert oudere bladen tijdens browser-verificatie en meldt dit eerlijk in de statusbalk.
+  - `site/bouw.html`: fallback-grondwet en `keurWorld` (regel 7) bijgewerkt naar versie 2; keurt `iridium`, `wifi` en `tesla` goed tegen `grondwet.json` versie 2 en blokkeert overschrijven van namespace-transities.
+  - `site/uitleg.html`: secties Grondwet, Fase 2 en Techniek bijgewerkt met versie 2, `dagboekNotitie` en `grondwetHash`; oefenketen legt `grondwetHash` vast en toont oudere bladen als `"van vóór grondwetHash"`.
+  - `site/worlds/schema.md` & `site/worlds/index.html`: `namespaceTransities`, `grondwet.json` versie 2 (hash `6d97f853c9e9`) en `grondwetHash` op bladen gedocumenteerd.
+  - `README.md`: alleen één korte regel in *Stand van zaken* toegevoegd; de volledige von Neumann-sectie is onaangeroerd gelaten.
 
-## Status van dagboek, rechtzettingsblad en verankering
+## Testuitslagen en controles (fase 2c)
 
-- **Poort naar fase 3 (`De eerste agent van buiten`)**: **Gehaald** op 25 dec 2026 16:02:28 CET (`2026-12-25T15:02:28.235Z`).
-- **Live dagboek (ongewijzigd na fase 2b-deploy)**:
-  - Blad #1 is byte-identiek gebleven (`aantalBladen: 1`):
-    - Aanroep: `greenbanaanas::BANANA-0001.iridium.samplesNormaliseren()`
-    - Bladhash & actuele Merkle-root: `c3be4ec2a94094168b77c7e18b271fbf98753d4b047e0c5cf9f4838383cf7ae3` (kort: `c3be4ec2a940`)
-    - World-hash: `4b9135f4f7bcb8574a59d20ff3fabf9ec99839893a0a81106f4371f6233c0d76`
-    - Zelf geverifieerd tegen `core/crypto.js` en `site/worlds/iridium.json`: geldig, 0 fouten.
-- **Wat de eigenaar nu kan doen (rechtzettingsblad als blad #2)**:
-  - Open de MCP-connector `https://mcp.greenbanaanas.com/mcp` in Claude (ingelogd via OAuth met GitHub-account `900114`, rol `eigenaar`).
-  - Roep de eigenaar-only tool **`iridium.dagboekNotitie`** aan met bijvoorbeeld:
-    > *"Rechtzetting: blad #1 (c3be4ec2a940) werd tijdens de eerste cloud-test geschreven met het eigenaarsaccount. Sinds fase 2b zijn mens (eigenaar) en The Wanderer (BANANA-0001, Ed25519) gescheiden; blad #1 blijft ongewijzigd (append-only)."*
-  - Dat voegt blad #2 (`greenbanaanas::eigenaar.iridium.dagboekNotitie()`, `avatar: "eigenaar"`, `rol: "eigenaar"`) toe en werkt de live Merkle-root bij.
-- **OpenTimestamps-verankering**: `verankeringen.json` bevat nog `0` verankeringen; de dagelijkse cron-taak (`0 4 * * *` UTC) dient de actuele Merkle-root in bij de gratis OpenTimestamps-kalenders en upgradet die zodra een Bitcoin-blok bevestigt.
+- **`cd mcp && npm test`**: **10 / 10** tests geslaagd (inclusief ongewijzigde World-hashes voor `iridium`/`wifi`/`tesla`, `dagboekNotitie` uit grondwet v2, agent -> `BLOCK` + blad, `bouw.html` `keurWorld`-validatie op alle drie Worlds, verificatie van byte-identieke live bladen #1 en #2 zonder `grondwetHash` met root `4f48df02579f`, en stdio end-to-end MCP-test).
+- **`cd cloud && npm test`**: **9 / 9** Vitest Worker-tests geslaagd (inclusief alle drie World-hashes, `dagboekNotitie` uit grondwet v2, eigenaar ziet tool / agent ziet tool niet, agent krijgt `BLOCK` + blad, nieuwe bladen bevatten `grondwetHash`, en live bladen #1 en #2 blijven byte-identiek met root `4f48df02579f`).
+- **Browsercontrole (headless Chrome tegen lokale server op `site/`)**:
+  - `bouw.html`, `studio.html`, `uitleg.html`, `worlds/`: **0** console- of runtime-fouten.
+  - `bouw.html` keurt `iridium` (`4b9135f4f7bc`), `wifi` (`50587b897467`) en `tesla` (`f2e9f4101e3f`) goed tegen `grondwet.json` versie 2.
+  - `studio.html` verifieert het live dagboek (2 bladen, root `4f48df02579f`, geldig, toont `"van vóór grondwetHash"`).
+- **Worker-bundelcontrole**: `cd cloud && npx wrangler deploy --dry-run` geslaagd (`1218.54 KiB / gzip 238.96 KiB`, alle bindings intact).
 
-## Hoe je de cloud-server test en deployt
+## Deploy-status en openstaande stap (Wrangler-authenticatie)
+
+- **Blokkade bij live Worker-deploy**: `npx wrangler whoami` meldt `You are not authenticated. Please run wrangler login.` (`~/Library/Preferences/.wrangler/config/` is leeg sinds 25 dec 16:37). Daarom kon de nieuwe Worker-versie **nog niet** gedeployd worden zonder interactieve Cloudflare-login van de eigenaar.
+- **Huidige live deploy-versie op `mcp.greenbanaanas.com`**: nog fase 2b (`1fd3f47f-0dad-4e6b-9130-80050e71a4b6`).
+- **Live eindpunten gecontroleerd (geen nieuw blad geschreven)**:
+  - `POST https://mcp.greenbanaanas.com/mcp` zonder token → **`HTTP/2 401`** met `WWW-Authenticate: Bearer ... resource_metadata="https://mcp.greenbanaanas.com/.well-known/oauth-protected-resource/mcp"`.
+  - `GET https://mcp.greenbanaanas.com/dagboek/iridium.json` → **geldig** volgens `core/crypto.js` (`aantalBladen: 2`, bladen #1 `c3be4ec2a940` en #2 `940bf2482fea` ongewijzigd, Merkle-root ongewijzigd **`4f48df02579f754ca58755f3f053a0471b8585bfbf7c31d2f1de14163b128640`**).
+- **Actie voor de eigenaar zodra terug**:
+  1. Log in en deploy de Worker:
+     ```bash
+     cd cloud && npx wrangler login && npx wrangler deploy
+     ```
+  2. Controleer na deploy:
+     - `curl -sS -i -X POST https://mcp.greenbanaanas.com/mcp -H "Content-Type: application/json" -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'` → `401`
+     - `curl -sS https://mcp.greenbanaanas.com/dagboek/iridium.json` → bevat nu `"grondwet": "greenbanaanas/grondwet/2"` en `"grondwetHash": "6d97f853c9e9315ec66df8bf6db56a7d6251fee3cb17555c5f5295e2069cdabb"`, met ongewijzigde root `4f48df02579f754ca58755f3f053a0471b8585bfbf7c31d2f1de14163b128640` en ongewijzigde bladen #1 en #2.
+     - Open de MCP-connector als eigenaar: `iridium.dagboekNotitie` staat in de tool-lijst (uit `grondwet.json`), en elk nieuw blad krijgt naast `worldHash` ook `grondwetHash`.
+
+## Hoe je test en deployt
 
 ```bash
-cd mcp && npm test         # 7 lokale fase-1-tests (via core/)
+cd mcp && npm test         # 10 lokale tests (via core/)
 cd ../cloud && npm test    # 9 cloud Worker-tests (Vitest + workerd)
-npx wrangler deploy        # deployt Worker naar mcp.greenbanaanas.com
+npx wrangler deploy        # deployt Worker naar mcp.greenbanaanas.com (vereist wrangler login)
 ```
 
-## Gewijzigde en nieuwe bestanden (fase 2b)
+## Gewijzigde en nieuwe bestanden (fase 2c)
 
-- Nieuw: `cloud/src/wanderer.js`
-- Gewijzigd: `core/crypto.js`, `cloud/src/studio-do.js`, `cloud/src/mcp-handler.js`, `cloud/src/index.js`, `cloud/src/ui.js`, `cloud/wrangler.jsonc`, `cloud/test/cloud.test.js`, `site/studio.html`, `site/uitleg.html`, `site/worlds/schema.md`, `HANDOFF.md`
+- Nieuw (opdracht): `opdrachten/fase2c.md`
+- Gewijzigd: `site/worlds/grondwet.json`, `core/crypto.js`, `core/grondwet.js`, `cloud/src/world.js`, `cloud/src/studio-do.js`, `cloud/src/mcp-handler.js`, `cloud/src/ui.js`, `cloud/test/cloud.test.js`, `mcp/src/crypto.js`, `mcp/src/grondwet.js`, `mcp/src/dagboek.js`, `mcp/src/server.js`, `mcp/test/studio.test.js`, `site/bouw.html`, `site/studio.html`, `site/uitleg.html`, `site/worlds/schema.md`, `site/worlds/index.html`, `README.md`, `HANDOFF.md`
 
-## Volgende stap (rechtzettingsblad, verankering & fase 3)
+## Volgende stap
 
-- Eigenaar plaatst het rechtzettingsblad (blad #2) via `iridium.dagboekNotitie` over de OAuth-connector en controleert de nieuwe Merkle-root op `https://greenbanaanas.com/studio.html`.
+- Eigenaar voert `cd cloud && npx wrangler login && npx wrangler deploy` uit om de fase-2c-Worker live te zetten.
 - Eerste Bitcoin-verankering van de live Merkle-root via OpenTimestamps afwachten en controleren op `https://mcp.greenbanaanas.com/dagboek/iridium/verankeringen.json` en `https://greenbanaanas.com/studio.html`.
 - Fase 3: paspoorten op een Bitcoin-sat koppelen aan bewoners (Avatars) en eerste echte apparaat in het district Thuis veilig aansluiten.

@@ -2,27 +2,13 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PROEF_OMSCHRIJVINGEN, sanitizeNotitie } from '../../core/proef.js';
 import { hashBlad, rfc6962MerkleRoot, verifieerDagboek } from './crypto.js';
-import { REPO_ROOT, laadEnKeurWorld } from './grondwet.js';
+import { REPO_ROOT, laadEnKeurWorld, vindTransitieInWorldOfGrondwet } from './grondwet.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const STANDAARD_DATA_MAP = path.resolve(__dirname, '..', 'data');
 export const STANDAARD_PUBLICATIE_PAD = path.join(REPO_ROOT, 'site', 'dagboek', 'iridium.json');
-
-const PROEF_OMSCHRIJVINGEN = {
-  samplesNormaliseren: 'Proefuitvoering: klankbestanden zouden worden genormaliseerd naar een gelijk geluidsniveau (geen lokale bestanden gewijzigd).',
-  sjabloonExporteren: 'Proefuitvoering: een sjabloonstructuur zou vanaf de synthesizer worden uitgelezen (geen apparaat aangeraakt).',
-  importmapMaken: 'Proefuitvoering: een importmap met klanken zou worden klaargezet voor de Iridium (geen lokale mappen aangemaakt).',
-  importeren: 'Proefuitvoering: na menselijke goedkeuring zou de importmap op de synthesizer worden gezet vanaf het gekozen startnummer.',
-  testen: 'Proefuitvoering: de geïmporteerde klanken zouden op de synthesizer worden nagelopen en getest.'
-};
-
-function sanitizeNotitie(text) {
-  if (!text) return '';
-  const cleaned = String(text).trim().slice(0, 240);
-  // Voorkom dat per ongeluk een lokaal thuispad in het openbare dagboek belandt.
-  return cleaned.replace(/\/Users\/[^\s"']+/g, '[pad]').replace(/\/home\/[^\s"']+/g, '[pad]');
-}
 
 export class StudioEngine {
   constructor({
@@ -35,6 +21,7 @@ export class StudioEngine {
   } = {}) {
     const geladen = laadEnKeurWorld({ grondwetPad, worldPad });
     this.grondwet = geladen.grondwet;
+    this.grondwetHash = geladen.grondwetHash;
     this.world = geladen.world;
     this.worldHash = geladen.worldHash;
     this.dataMap = dataMap;
@@ -72,6 +59,7 @@ export class StudioEngine {
       rol: velden.rol,
       world: this.world.id,
       worldHash: this.worldHash,
+      grondwetHash: this.grondwetHash,
       transitie: velden.transitie,
       aanroep: `${this.world.namespace}::${velden.avatar}.${this.world.id}.${velden.transitie}()`,
       niveau: velden.niveau,
@@ -105,10 +93,19 @@ export class StudioEngine {
   }
 
   vindTransitie(transitieId) {
-    return this.world.transities.find((t) => t.id === transitieId) || null;
+    return vindTransitieInWorldOfGrondwet(this.world, this.grondwet, transitieId);
   }
 
   voerActieUit(transitie, notitie) {
+    if (transitie.bron === 'grondwet' && transitie.id === 'dagboekNotitie') {
+      const maxLengte = Number(transitie.maxLengte) || 500;
+      const schoon = sanitizeNotitie(notitie, maxLengte);
+      return {
+        modus: 'proef',
+        toelichting: `Eigenaarsnotitie: ${schoon}`
+      };
+    }
+
     const schoon = sanitizeNotitie(notitie);
 
     if (this.modus === 'echt' && transitie.id === 'importmapMaken' && this.importScript) {
@@ -167,15 +164,16 @@ export class StudioEngine {
     // 2. Controleer of de opgegeven rol deze transitie mag aanroepen.
     const toegestaneRollen = Array.isArray(transitie.rollen) ? transitie.rollen : [];
     if (!schoonRol || !toegestaneRollen.includes(schoonRol)) {
+      const isGrondwetTransitie = transitie.bron === 'grondwet';
       const reden = `Rol '${schoonRol || '(leeg)'}' mag .${transitie.id}() niet aanroepen (toegestaan: ${toegestaneRollen.join(', ') || 'geen'}).`;
       const blad = this.schrijfBlad({
         avatar: schoonAvatar,
         rol: schoonRol || '(leeg)',
         transitie: transitie.id,
-        niveau: transitie.niveau,
+        niveau: isGrondwetTransitie ? 'BLOCK' : transitie.niveau,
         uitkomst: 'geweigerd',
         modus: 'proef',
-        toelichting: `Geweigerd op rol: ${reden}`
+        toelichting: isGrondwetTransitie ? `Geweigerd (BLOCK): ${reden}` : `Geweigerd op rol: ${reden}`
       });
       return {
         ok: false,
@@ -183,6 +181,13 @@ export class StudioEngine {
         blad,
         bericht: `GEWEIGERD (${blad.aanroep}): ${reden}`
       };
+    }
+
+    if (
+      transitie.notitieVerplicht &&
+      !sanitizeNotitie(notitie, Number(transitie.maxLengte) || 500)
+    ) {
+      throw new Error(`Notitie is verplicht voor ${transitie.id}.`);
     }
 
     // 3. ASK: niet uitvoeren, maar in wachtrij plaatsen voor menselijke goedkeuring.
@@ -351,6 +356,8 @@ export class StudioEngine {
       namespace: this.world.namespace,
       world: this.world.id,
       worldHash: this.worldHash,
+      grondwet: this.grondwet.id,
+      grondwetHash: this.grondwetHash,
       algoritme: 'RFC6962-SHA256',
       aantalBladen: bladen.length,
       merkleRoot,

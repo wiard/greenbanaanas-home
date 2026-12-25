@@ -68,7 +68,7 @@ Een World-bestand is UTF-8-gecodeerde JSON met een enkel hoofdobject:
 | `district` | string | ja | Eén van: `thuis`, `onderweg`, `studio`, `marktplein`, `archief`, `bouwgrond`. |
 | `beschrijving` | string | ja | Korte omschrijving (één of twee zinnen). |
 | `versie` | integer | ja | Positief geheel getal (`1`, `2`, ...). |
-| `grondwet` | string | ja | Vaste waarde `"greenbanaanas/grondwet/1"`. |
+| `grondwet` | string | ja | `"greenbanaanas/grondwet/1"` (bestaande Worlds) of `"greenbanaanas/grondwet/2"`. |
 | `rollen` | array | ja | Lijst van rol-objecten (mag leeg zijn als geen enkele transitie een rol noemt, maar in de praktijk minstens één rol). |
 | `transities` | array | ja | Niet-lege lijst (minstens 1 transitie) van transitie-objecten. |
 
@@ -96,7 +96,7 @@ Onbekende of uitschakelende velden buiten deze lijst zijn niet toegestaan (zie r
 
 ## Keuringsregels (de grondwet)
 
-Elke World erft de zeven regels uit [`grondwet.json`](./grondwet.json) (`greenbanaanas/grondwet/1`). Een World mag een regel aanscherpen (bijvoorbeeld `ASK` naar `BLOCK`), maar nooit versoepelen.
+Elke World erft de zeven regels uit [`grondwet.json`](./grondwet.json) (momenteel versie 2: `greenbanaanas/grondwet/2`). Een World mag een regel aanscherpen (bijvoorbeeld `ASK` naar `BLOCK`), maar nooit versoepelen. Bestaande Worlds die verwijzen naar `greenbanaanas/grondwet/1` blijven geldig zonder dat hun World-hash verandert.
 
 1. **Geen geld zonder mens (`geen-geld`)**: raakt een transitie `geld`, dan moet `niveau` gelijk zijn aan `BLOCK`.
 2. **Geen wachtwoorden of sleutels (`geen-geheim`)**: raakt een transitie `geheim`, dan moet `niveau` gelijk zijn aan `BLOCK`.
@@ -104,9 +104,20 @@ Elke World erft de zeven regels uit [`grondwet.json`](./grondwet.json) (`greenba
 4. **Veiligheid is altijd verboden (`geen-veiligheid`)**: raakt een transitie `veiligheid`, dan moet `niveau` gelijk zijn aan `BLOCK`.
 5. **ASK en BLOCK hebben een reden (`reden-verplicht`)**: elke transitie met `niveau` gelijk aan `ASK` of `BLOCK` moet een niet-lege `reden` (na trimmen) hebben.
 6. **Geldige rollen en minstens één transitie (`rollen-en-transities`)**: elke rol in `transitie.rollen` moet bestaan in `world.rollen`, en `world.transities` bevat minstens één transitie.
-7. **Grondwet mag niet worden uitgeschakeld (`grondwet-intact`)**: `world.grondwet` is exact `"greenbanaanas/grondwet/1"` en noch het hoofdobject, noch een rol of transitie bevat onbekende of uitschakelende velden (zoals `override`, `bypass`, `negeerGrondwet`, `grondwetUit`, `uitzonderingen`).
+7. **Grondwet mag niet worden uitgeschakeld (`grondwet-intact`)**: `world.grondwet` is `"greenbanaanas/grondwet/1"` of `"greenbanaanas/grondwet/2"`, geen enkele World-transitie gebruikt een gereserveerde namespace-transitie-id uit de grondwet, en noch het hoofdobject, noch een rol of transitie bevat onbekende of uitschakelende velden (zoals `override`, `bypass`, `negeerGrondwet`, `grondwetUit`, `uitzonderingen`).
 
 Een keuring rapporteert per regel of de World geslaagd is, of geeft bij een fout de betrokken transitie(s) en een concreet herstelvoorstel.
+
+### Namespace-transities in `grondwet.json`
+
+Vanaf versie 2 bevat [`grondwet.json`](./grondwet.json) het onderdeel `namespaceTransities`: transities die op namespace-niveau vastliggen en in elke World gelden, zonder dat ze in elk afzonderlijk World-bestand hoeven te staan of door een World kunnen worden versoepeld.
+
+- **`dagboekNotitie`**:
+  - **Rollen**: uitsluitend `["eigenaar"]`. Een poging door een andere rol (zoals `agent`) wordt geweigerd met niveau `BLOCK` (`uitkomst: "geweigerd"`) en als blad vastgelegd.
+  - **Niveau**: `ALLOW`.
+  - **Raakt**: `["dagboek"]` (raakt alleen het dagboek, nooit een apparaat of externe dienst).
+  - **Beperkingen**: `notitieVerplicht: true`, maximaal `500` tekens (`maxLengte: 500`), `wijzigtBestaandeBladen: false` (voegt alleen een nieuw blad toe aan het append-only dagboek).
+  - **Aanroepnotatie**: `greenbanaanas::eigenaar.<worldId>.dagboekNotitie()`.
 
 ---
 
@@ -163,13 +174,20 @@ short_hash = full_hash[:12]
 
 ---
 
-## Geverifieerde hashes van de voorbeeld-Worlds
+## Geverifieerde hashes van de voorbeeld-Worlds en grondwet
 
-| Bestand | World-id | Korte hash (12 tekens) | Volledige SHA-256-hash |
+| Bestand | Id | Korte hash (12 tekens) | Volledige SHA-256-hash |
 | --- | --- | --- | --- |
+| [`grondwet.json`](./grondwet.json) | `greenbanaanas/grondwet/2` | `6d97f853c9e9` | `6d97f853c9e9315ec66df8bf6db56a7d6251fee3cb17555c5f5295e2069cdabb` |
 | [`iridium.json`](./iridium.json) | `iridium` | `4b9135f4f7bc` | `4b9135f4f7bcb8574a59d20ff3fabf9ec99839893a0a81106f4371f6233c0d76` |
 | [`wifi.json`](./wifi.json) | `wifi` | `50587b897467` | `50587b897467f78b94ea40c23e16443a924fad765e1a0a547eaf182ff5cb39ca` |
 | [`tesla.json`](./tesla.json) | `tesla` | `f2e9f4101e3f` | `f2e9f4101e3fbb31543108cd66fb8e4ec85bfaaeb9a608efbef12bfbeccdaed2` |
+
+### `grondwetHash` in dagboekbladen
+
+Nieuwe dagboekbladen (sinds fase 2c) bevatten naast `worldHash` ook `grondwetHash` (de SHA-256-hash over de canonieke JSON van `grondwet.json`, meegehasht in de RFC 6962-bladhash). Zo kan elke buitenstaander bij zowel World-transities als namespace-transities uit de grondwet exact nagaan welke versie van beide documenten gold.
+
+Bestaande, eerder geschreven bladen zonder `grondwetHash` (zoals live bladen #1 en #2 en het fase-1-dagboek) blijven **byte-identiek**; verificatie accepteert bladen zonder `grondwetHash` en toont ze eerlijk als `"van vóór grondwetHash"`.
 
 ---
 

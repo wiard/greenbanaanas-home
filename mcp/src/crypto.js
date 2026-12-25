@@ -2,6 +2,7 @@ export {
   canonicalize,
   grootsteMachtVan2KleinerDan,
   hashBlad,
+  hashGrondwet,
   hashWorld,
   rfc6962LeafHash,
   rfc6962LeafHashBuffer,

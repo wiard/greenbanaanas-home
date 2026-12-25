@@ -648,9 +648,9 @@ footer .mono{overflow-wrap:anywhere}
   // Fallback-kopie van grondwet.json voor het geval de pagina zonder HTTP-server wordt geopend.
   let grondwet = {
     pact: 'grondwet/0.1',
-    id: 'greenbanaanas/grondwet/1',
+    id: 'greenbanaanas/grondwet/2',
     namespace: 'greenbanaanas',
-    versie: 1,
+    versie: 2,
     districten: DISTRICTS.map(d => d.id),
     niveaus: ['ALLOW', 'ASK', 'BLOCK'],
     raaktDomeinen: RAAKT_OPTIES.map(r => r.id),
@@ -671,7 +671,20 @@ footer .mono{overflow-wrap:anywhere}
       { nummer: 4, id: 'geen-veiligheid', titel: 'Veiligheid is altijd verboden', omschrijving: "Een transitie die 'veiligheid' raakt moet niveau BLOCK hebben.", type: 'raakt_niveau', raakt: 'veiligheid', minimaalNiveau: 'BLOCK', toegestaneNiveaus: ['BLOCK'] },
       { nummer: 5, id: 'reden-verplicht', titel: 'ASK en BLOCK hebben een reden', omschrijving: 'Elke transitie met niveau ASK of BLOCK moet een niet-lege reden bevatten.', type: 'reden_verplicht', niveaus: ['ASK', 'BLOCK'] },
       { nummer: 6, id: 'rollen-en-transities', titel: 'Geldige rollen en minstens één transitie', omschrijving: "Elke rol die bij een transitie staat moet bestaan in 'rollen', en elke World heeft minstens één transitie.", type: 'rollen_en_transities', minimaalTransities: 1 },
-      { nummer: 7, id: 'grondwet-intact', titel: 'Grondwet mag niet worden uitgeschakeld', omschrijving: "Een World-bestand verwijst naar 'greenbanaanas/grondwet/1' en bevat geen velden die de grondwet uitschakelen of omzeilen.", type: 'grondwet_intact', vereisteGrondwet: 'greenbanaanas/grondwet/1' }
+      { nummer: 7, id: 'grondwet-intact', titel: 'Grondwet mag niet worden uitgeschakeld', omschrijving: "Een World-bestand verwijst naar 'greenbanaanas/grondwet/1' of 'greenbanaanas/grondwet/2' en bevat geen velden die de grondwet uitschakelen of omzeilen.", type: 'grondwet_intact', vereisteGrondwet: 'greenbanaanas/grondwet/1', toegestaneGrondwetten: ['greenbanaanas/grondwet/1', 'greenbanaanas/grondwet/2'] }
+    ],
+    namespaceTransities: [
+      {
+        id: 'dagboekNotitie',
+        label: 'Plaats een eigenaarsnotitie of rechtzetting in het dagboek',
+        omschrijving: 'Laat de eigenaar een notitie of rechtzetting toevoegen aan het append-only dagboek van een World. Raakt alleen het dagboek en wijzigt nooit bestaande bladen.',
+        niveau: 'ALLOW',
+        rollen: ['eigenaar'],
+        raakt: ['dagboek'],
+        maxLengte: 500,
+        notitieVerplicht: true,
+        wijzigtBestaandeBladen: false
+      }
     ]
   };
 
@@ -823,18 +836,25 @@ footer .mono{overflow-wrap:anywhere}
           }
         });
       } else if (regel.type === 'grondwet_intact') {
-        const vereist = regel.vereisteGrondwet || 'greenbanaanas/grondwet/1';
+        const toegestaneGrondwetten =
+          Array.isArray(regel.toegestaneGrondwetten) && regel.toegestaneGrondwetten.length > 0
+            ? regel.toegestaneGrondwetten
+            : [regel.vereisteGrondwet || 'greenbanaanas/grondwet/1'];
         const allowedWorld = new Set(law.toegestaneVelden.world);
         const allowedRol = new Set(law.toegestaneVelden.rol);
         const allowedTrans = new Set(law.toegestaneVelden.transitie);
         const verboden = new Set(law.verbodenVelden || []);
+        const namespaceTransitieIds = new Set(
+          (Array.isArray(law.namespaceTransities) ? law.namespaceTransities : []).map(t => t.id)
+        );
 
-        if (w.grondwet !== vereist) {
+        if (!toegestaneGrondwetten.includes(w.grondwet)) {
+          const voorkeur = toegestaneGrondwetten[toegestaneGrondwetten.length - 1];
           fouten.push({
             transitieIndex: -1,
             transitieId: null,
-            uitleg: `Het veld 'grondwet' is '${String(w.grondwet)}' in plaats van '${vereist}'.`,
-            voorstel: `Zet 'grondwet' terug op '${vereist}'.`,
+            uitleg: `Het veld 'grondwet' is '${String(w.grondwet)}' in plaats van ${toegestaneGrondwetten.map(g => `'${g}'`).join(' of ')}.`,
+            voorstel: `Zet 'grondwet' terug op '${voorkeur}'.`,
             fix: { type: 'restore_grondwet' }
           });
         }
@@ -866,6 +886,15 @@ footer .mono{overflow-wrap:anywhere}
 
         transities.forEach((t, idx) => {
           if (!t || typeof t !== 'object') return;
+          if (namespaceTransitieIds.has(t.id)) {
+            fouten.push({
+              transitieIndex: idx,
+              transitieId: t.id,
+              uitleg: `Transitie .${t.id}() is gereserveerd als namespace-transitie in de grondwet en mag niet door een World worden overschreven.`,
+              voorstel: `Kies een andere transitie-id dan '${t.id}'.`,
+              fix: null
+            });
+          }
           const extra = Object.keys(t).filter(k => verboden.has(k) || !allowedTrans.has(k));
           if (extra.length > 0) {
             const tid = t.id || `transitie #${idx + 1}`;

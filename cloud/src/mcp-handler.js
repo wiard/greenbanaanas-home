@@ -2,7 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { z } from 'zod';
 import { WANDERER_AVATAR_ID } from './wanderer.js';
-import { WORLD, WORLD_HASH } from './world.js';
+import { GRONDWET_HASH, NAMESPACE_TRANSITIES, WORLD, WORLD_HASH } from './world.js';
 
 function bouwToolResultaat(res, avatarId) {
   if (res.rateLimited) {
@@ -36,6 +36,7 @@ function bouwToolResultaat(res, avatarId) {
     volgnummer: res.blad.volgnummer,
     hash: res.blad.hash,
     worldHash: WORLD_HASH,
+    grondwetHash: res.blad.grondwetHash || GRONDWET_HASH,
     bericht: res.bericht
   };
   if (res.blad.publiekeSleutelHash) {
@@ -75,7 +76,7 @@ export function maakCloudMcpServer({ props, env }) {
 
   const server = new McpServer({
     name: `greenbanaanas-${WORLD.id}`,
-    version: '0.2.1'
+    version: '0.2.2'
   });
 
   for (const transitie of WORLD.transities) {
@@ -182,34 +183,43 @@ export function maakCloudMcpServer({ props, env }) {
     );
   }
 
-  // Eigenaar-only notitietool voor rechtzettingen in het append-only dagboek (uitsluitend via OAuth).
-  if (ingelogdeRol === 'eigenaar') {
+  // Namespace-transities uit grondwet.json (zoals dagboekNotitie, uitsluitend voor bevoegde rollen achter OAuth).
+  for (const transitie of NAMESPACE_TRANSITIES) {
+    const toegestaneRollen = Array.isArray(transitie.rollen) ? transitie.rollen : [];
+    if (!toegestaneRollen.includes(ingelogdeRol)) {
+      continue;
+    }
+    const maxLengte = Number(transitie.maxLengte) || 500;
+    const notitieSchema = transitie.notitieVerplicht
+      ? z
+          .string()
+          .min(1, 'Notitie mag niet leeg zijn.')
+          .max(maxLengte, `Notitie mag hooguit ${maxLengte} tekens zijn.`)
+      : z.string().max(maxLengte, `Notitie mag hooguit ${maxLengte} tekens zijn.`).optional();
+    const omschrijving = transitie.omschrijving ? ` ${transitie.omschrijving}` : '';
+    const description = `[${transitie.niveau}] ${transitie.label} (grondwet-transitie; rollen: ${toegestaneRollen.join(', ')}).${omschrijving}`;
+
     server.registerTool(
-      `${WORLD.id}.dagboekNotitie`,
+      `${WORLD.id}.${transitie.id}`,
       {
-        title: `${WORLD.naam}: Eigenaarsnotitie / rechtzetting`,
-        description:
-          '[ALLOW] Plaats een rechtzetting of notitie in het append-only dagboek (alleen voor de rol eigenaar). Wijzigt nooit bestaande bladen.',
+        title: `${WORLD.naam}: ${transitie.label}`,
+        description,
         inputSchema: {
-          notitie: z
-            .string()
-            .min(1, 'Notitie mag niet leeg zijn.')
-            .max(500, 'Notitie mag hooguit 500 tekens zijn.')
-            .describe(
-              'De rechtzetting of notitie voor het openbare dagboek (max. 500 tekens, zonder persoonsgegevens of geheimen).'
-            )
+          notitie: notitieSchema.describe(
+            `De rechtzetting of notitie voor het openbare dagboek (max. ${maxLengte} tekens, zonder persoonsgegevens of geheimen).`
+          )
         }
       },
       async ({ notitie }) => {
         const res = await stub.verwerkAanroep({
-          avatar: 'eigenaar',
-          rol: 'eigenaar',
-          transitieId: 'dagboekNotitie',
-          notitie,
+          avatar: sessieAvatarId,
+          rol: ingelogdeRol,
+          transitieId: transitie.id,
+          notitie: notitie || '',
           hourlyLimit,
           dailyLimit
         });
-        return bouwToolResultaat(res, 'eigenaar');
+        return bouwToolResultaat(res, sessieAvatarId);
       }
     );
   }

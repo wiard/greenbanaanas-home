@@ -467,7 +467,7 @@ footer .mono{overflow-wrap:anywhere}
       <article class="honest-card">
         <p class="mono-label">Fase 2 · Gehaald (proefmodus)</p>
         <h3>Agent van buiten, mens en Wanderer gescheiden</h3>
-        <p>Een AI-agent van buiten heeft via <strong>OAuth 2.1</strong> ingelogd op <code>mcp.greenbanaanas.com</code> en de eerste getoetste transitie in het live dagboek vastgelegd. Sinds fase 2b zijn mens (<code>eigenaar</code>, zonder BANANA-nummer) en agent gescheiden: andere GitHub-gebruikers starten bij <code>BANANA-0002</code>, en <code>BANANA-0001</code> (The Wanderer) vereist een geldige Ed25519-handtekening tegen <code>001.json</code>. Alle transities draaien nog in <strong>proefmodus</strong>, zonder naar een fysieke synthesizer te schrijven.</p>
+        <p>Een AI-agent van buiten heeft via <strong>OAuth 2.1</strong> ingelogd op <code>mcp.greenbanaanas.com</code> en de eerste getoetste transitie in het live dagboek vastgelegd. Sinds fase 2b zijn mens (<code>eigenaar</code>, zonder BANANA-nummer) en agent gescheiden: andere GitHub-gebruikers starten bij <code>BANANA-0002</code>, en <code>BANANA-0001</code> (The Wanderer) vereist een geldige Ed25519-handtekening tegen <code>001.json</code>. Sinds fase 2c staat de eigenaar-transitie <code>dagboekNotitie</code> in <code>grondwet.json</code> (versie 2) en bevatten nieuwe bladen naast <code>worldHash</code> ook <code>grondwetHash</code>; oudere bladen zonder <code>grondwetHash</code> blijven geldig. Alle transities draaien nog in <strong>proefmodus</strong>, zonder naar een fysieke synthesizer te schrijven.</p>
       </article>
       <article class="honest-card">
         <p class="mono-label">Volgende stap</p>
@@ -579,6 +579,7 @@ footer .mono{overflow-wrap:anywhere}
     const foutenPerIndex = new Map();
     const leafByteList = [];
     const fouten = [];
+    let aantalZonderGrondwetHash = 0;
 
     const addErr = (idx, msg) => {
       fouten.push({ index: idx, volgnummer: idx >= 0 ? idx + 1 : null, bericht: msg });
@@ -596,6 +597,11 @@ footer .mono{overflow-wrap:anywhere}
       const verwachteVorige = i === 0 ? null : bladen[i - 1].hash;
       if (b.vorigeHash !== verwachteVorige) {
         addErr(i, `Ketenbreuk: vorigeHash sluit niet aan op blad #${i}.`);
+      }
+      if (!b.grondwetHash) {
+        aantalZonderGrondwetHash += 1;
+      } else if (!/^[0-9a-f]{64}$/.test(String(b.grondwetHash))) {
+        addErr(i, `Blad #${i + 1} heeft een ongeldige grondwetHash.`);
       }
       const { bytes, hex } = await hashBlad(b);
       leafByteList.push(bytes);
@@ -623,6 +629,7 @@ footer .mono{overflow-wrap:anywhere}
       berekendeRoot,
       gepubliceerdeRoot: dagboek.merkleRoot,
       aantalBladen: bladen.length,
+      aantalZonderGrondwetHash,
       fouten,
       foutenPerIndex
     };
@@ -751,13 +758,17 @@ footer .mono{overflow-wrap:anywhere}
         card.append(errBox);
       }
 
-      // Meta: tijd, rol, korte hash (+ publieke sleutelhash bij Ed25519)
+      // Meta: tijd, rol, korte hash, grondwetHash (+ publieke sleutelhash bij Ed25519)
       const meta = document.createElement('div');
       meta.className = 'leaf-meta';
+      const grondwetLabel = b.grondwetHash
+        ? String(b.grondwetHash).slice(0, 12)
+        : 'van vóór grondwetHash';
       meta.innerHTML =
         `<span>Tijd: <strong>${formatTijd(b.tijd)}</strong></span>` +
         `<span>Rol: <code>${b.rol}</code></span>` +
         `<span>Bladhash: <code>${String(b.hash || '').slice(0, 12)}</code></span>` +
+        `<span>Grondwet: <code>${grondwetLabel}</code></span>` +
         (b.publiekeSleutelHash
           ? `<span>Ed25519-sleutel: <code>${String(b.publiekeSleutelHash).slice(0, 12)}</code></span>`
           : '');
@@ -770,11 +781,12 @@ footer .mono{overflow-wrap:anywhere}
       const box = document.createElement('div');
       box.className = 'leaf-detail';
       box.textContent =
-        `hash:       ${b.hash}\n` +
-        `vorigeHash: ${b.vorigeHash || 'null (eerste blad)'}\n` +
-        `worldHash:  ${b.worldHash}\n` +
+        `hash:         ${b.hash}\n` +
+        `vorigeHash:   ${b.vorigeHash || 'null (eerste blad)'}\n` +
+        `worldHash:    ${b.worldHash}\n` +
+        `grondwetHash: ${b.grondwetHash || 'van vóór grondwetHash'}\n` +
         (b.publiekeSleutelHash ? `publiekeSleutelHash: ${b.publiekeSleutelHash}\n` : '') +
-        `tijd (ISO): ${b.tijd}`;
+        `tijd (ISO):   ${b.tijd}`;
       det.append(sum, box);
       card.append(det);
 
@@ -795,7 +807,13 @@ footer .mono{overflow-wrap:anywhere}
     if (res.geldig) {
       banner.className = 'verify-banner ok';
       $('verifyHeadline').textContent = `Keten en Merkle-root kloppen (${res.aantalBladen} van ${res.aantalBladen} bladen geverifieerd)`;
-      $('verifySub').textContent = 'Elke RFC 6962-bladhash, elke vorigeHash-koppeling en de berekende Merkle-root komen exact overeen met het gepubliceerde dagboek.';
+      const oudTekst =
+        res.aantalZonderGrondwetHash > 0
+          ? ` ${res.aantalZonderGrondwetHash} van ${res.aantalBladen} bladen zijn van vóór grondwetHash (geldig zonder grondwetHash).`
+          : '';
+      $('verifySub').textContent =
+        'Elke RFC 6962-bladhash, elke vorigeHash-koppeling en de berekende Merkle-root komen exact overeen met het gepubliceerde dagboek.' +
+        oudTekst;
       $('verifyBadge').className = 'badge allow';
       $('verifyBadge').textContent = 'Geverifieerd';
       pubBox.className = 'hash-box ok';
