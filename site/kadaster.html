@@ -100,6 +100,8 @@ section{padding:clamp(32px,4.2vw,58px) 0;border-top:1px solid var(--line)}
 /* Citaat en callouts */
 .quote-box{margin-top:18px;padding:14px 18px;border-left:3px solid var(--lime);background:var(--panel2);border-radius:0 14px 14px 0}
 .quote-box p{color:var(--fg);font-family:Georgia,'Times New Roman',serif;font-size:18px}
+.quote-box.with-avatar{display:flex;align-items:center;gap:16px}
+.quote-box .avatar{width:64px;height:auto;flex:none;border-radius:10px;image-rendering:pixelated;background:#fff}
 .quote-box small{display:block;margin-top:4px;font:500 12px ui-monospace,Menlo,monospace;color:var(--mut);letter-spacing:1px;text-transform:uppercase}
 
 .notice-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:13px 16px;border-radius:14px;border:1px solid var(--ask-bd);background:var(--ask-bg);color:#f2dfac;font-size:14.5px;margin-bottom:20px}
@@ -311,9 +313,12 @@ footer .mono{overflow-wrap:anywhere}
     <div class="panel">
       <p>Bitmap (Bitoshi Blockamoto, juni 2023) ziet elk Bitcoin-blok als een <strong>district</strong> en elke transactie in dat blok als een <strong>parcel</strong>. Wie als eerste <code>{bloknummer}.bitmap</code> inscribeert op een sat, bezit dat district. Parcels zijn kinderen van het district en worden genoteerd als <code>{n}.{bloknummer}.bitmap</code>.</p>
       <p>De kaart is <em>non-arbitrary</em>: niemand heeft hem verzonnen, hij volgt uit de data van Bitcoin zelf.</p>
-      <div class="quote-box">
-        <p>“Some inventions are more like discoveries.”</p>
-        <small>Bitoshi Blockamoto · juni 2023</small>
+      <div class="quote-box with-avatar">
+        <img class="avatar" src="/img/bitoshi-blockamoto.png" alt="Pixelavatar van Bitoshi Blockamoto, bedenker van Bitmap" width="64" height="117" loading="lazy">
+        <div>
+          <p>“Some inventions are more like discoveries.”</p>
+          <small>Bitoshi Blockamoto · juni 2023</small>
+        </div>
       </div>
     </div>
   </section>
