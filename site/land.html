@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b110f">
+<meta name="description" content="Reis met The Wanderer door zes districten van Greenbanaanas. Ontdek waar een AI-agent zelf mag handelen en wanneer jij beslist.">
+<title>Verken het land · Greenbanaanas</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0b110f;--fg:#f4f6ed;--lime:#caf880;--line:#ffffff21;--panel:#121c16;--edge:#3c4b40;--soft:#b6c1ba}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,sans-serif}
+.wrap{width:min(87%,1250px);margin:auto}
+a{color:inherit;text-underline-offset:4px}
+button{color:inherit;background:none;border:0;font:inherit;cursor:pointer;padding:0}
+a:hover,button:hover,summary:hover{color:var(--lime)}
+:focus-visible{outline:3px solid var(--lime);outline-offset:4px}
+:target{scroll-margin:20px}
+.skip{position:absolute;left:2%;top:-200px;z-index:5;background:var(--bg);padding:10px}
+.skip:focus{top:0}
+h1,h2,h3{font:400 1em/1.06 Georgia,'Times New Roman',serif;letter-spacing:-.046em;margin:0;text-wrap:balance}
+h1{font-size:clamp(54px,6.1vw,94px);margin:22px 0 24px}
+h2{font-size:clamp(39px,4vw,62px)}
+h3{font-size:clamp(29px,2.4vw,38px)}
+p{margin:0;color:var(--soft);text-wrap:pretty}
+p+p{margin-top:1em}
+b,strong,dt{font-weight:600;color:var(--fg)}
+em{color:var(--lime);font-style:normal}
+.tag,.legend,.number,.rule strong,.gate b{font:500 12px/1.4 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:1.55px;color:var(--lime)}
+.tag{display:flex;align-items:center;gap:12px;margin:0 0 17px}
+.tag:before{content:"";width:26px;height:1px;background:currentColor}
+header,footer,.brand,nav,.pill,.actions,.legend,.gate,.border{display:flex;align-items:center}
+header,footer{justify-content:space-between}
+header{height:clamp(78px,10svh,104px);border-bottom:1px solid var(--line);position:relative;z-index:2}
+.brand,nav a,.pill,.border{text-decoration:none}
+.brand{font-size:20px;font-weight:620;letter-spacing:-.7px;gap:10px}
+nav,.actions{gap:clamp(18px,2.5vw,40px);font-size:15px}
+.actions{gap:14px;flex-wrap:wrap;margin-top:30px}
+.pill{display:inline-flex;justify-content:center;gap:18px;padding:0 23px;min-height:50px;border-radius:50px;border:1px solid #ffffff50;font-size:15px;font-weight:550;line-height:1.3}
+.pill:hover{border-color:var(--lime)}
+.primary,.primary:hover{color:#15200f;background:var(--lime);border-color:var(--lime)}
+.primary:hover{box-shadow:0 0 24px #caf88033}
+.pill span{font-size:20px;font-weight:400}
+nav .pill{min-height:44px;font-size:14px;padding:0 19px}
+.hero{position:relative;isolation:isolate;display:flex;align-items:center;padding:clamp(55px,6vw,92px) 0;min-height:min(46vw,665px)}
+.intro{max-width: min(41vw,510px);font-size:clamp(17px,1.42vw,21px)}
+.scene{width:69%;position:absolute;top:50%;right:-7%;transform:translateY(-50%);z-index:-1;mask-image:linear-gradient(90deg,transparent 6%,#000 34%,#000 85%,transparent)}
+.scene svg{display:block;width:100%;mask-image:linear-gradient(transparent,#000 11%,#000 80%,transparent)}
+section{padding:clamp(52px,6vw,90px) 0;border-top:1px solid var(--line)}
+#kaart{padding-top:clamp(36px,4vw,60px)}
+.lead{display:grid;grid-template-columns:1fr 1fr;gap:4%;align-items:end;margin-bottom:32px}
+.lead>p{max-width:57ch}
+.panel{background:var(--panel);border:1px solid var(--edge);border-radius:20px}
+.atlas{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(316px,1fr);overflow:hidden}
+.terrain{position:relative;isolation:isolate;display:grid;grid-template-rows:auto 1fr auto;align-items:center;padding:19px 16px;gap:15px;background:radial-gradient(ellipse,#223a264d,transparent 72%),#0c1611}
+.terrain:before{content:"";position:absolute;inset:0;z-index:-2;background:repeating-linear-gradient(26.565deg,#caf88010 0 1px,transparent 1px 19px),repeating-linear-gradient(-26.565deg,#caf88010 0 1px,transparent 1px 19px);mask-image:radial-gradient(ellipse,#000 35%,transparent 90%)}
+.road{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.border{justify-self:center;gap:11px;background:var(--panel);border:1px solid var(--edge);padding:9px 18px;border-radius:28px;color:var(--fg);font-size:14px;font-weight:550}
+.border svg{color:var(--lime)}
+.districts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:space-around;row-gap:24px;height:100%}
+.district{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;justify-self:center;width:92%;border-radius:20px;font-weight:550;font-size:16px}
+.district svg{width:100%;max-width:185px;display:block;color:#a8c597;overflow:visible}
+.district span{display:inline-flex;align-items:center;gap:7px;padding:4px 13px;border:1px solid transparent;border-radius:24px;background:var(--bg)}
+.district[aria-pressed=true] span{border-color:var(--lime);color:var(--lime)}
+.district[aria-pressed=true] svg,.district:hover svg,.studio svg{color:var(--lime);filter:drop-shadow(0 0 9px #caf88044)}
+.district.studio span:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--lime);box-shadow:0 0 10px var(--lime)}
+.info{border-left:1px solid var(--edge);padding:clamp(23px,2.7vw,42px);display:flex;flex-direction:column;justify-content:center}
+.info h3{font-size:40px}
+.worlds{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
+.worlds button{min-height:44px;display:flex;align-items:center;gap:9px;border-radius:40px;border:1px solid var(--edge);padding:6px 13px;font-size:14px}
+.worlds button[aria-pressed=true],.worlds button:hover{border-color:var(--lime);color:var(--lime)}
+.mark{display:inline-block;width:11px;height:11px;border:1px solid var(--lime);border-radius:3px;flex-shrink:0}
+.bewoond{background:var(--lime)}
+.verlaten{background:#89908a;border-color:#89908a}
+.vrij{border:1px dashed var(--soft)}
+.legend{justify-content:center;flex-wrap:wrap;gap:10px 24px;margin-top:18px;font-size:11px;color:var(--soft);letter-spacing:1px}
+.legend span{display:flex;align-items:center;gap:8px}
+.info p{font-size:15px}
+.info .tag{font-size:11px}
+.rule{margin-top:23px;border-top:1px solid var(--line);padding-top:20px}
+.rule strong{display:block;margin-bottom:7px}
+.rule p{color:var(--fg)}
+.split{display:grid;grid-template-columns:40% 1fr;gap:9%;align-items:start}
+.split h2+p,.lead h2+p{margin-top:22px}
+.split .pill{margin-top:25px}
+dl,ol{margin:0;padding:0;list-style:none}
+dl div,.steps li,.roles li{padding:17px 0;border-bottom:1px solid var(--line)}
+dl div:first-child,.steps li:first-child,.roles li:first-child{padding-top:0}
+dl div:last-child,.steps li:last-child,.roles li:last-child{padding-bottom:0;border:0}
+dd{color:var(--soft);margin:4px 0 0}
+details{margin-top:26px;border-top:1px solid var(--line);padding-top:17px}
+summary{cursor:pointer;color:var(--lime);font-weight:500;min-height:40px}
+details p{font-size:15px}
+.law{padding:clamp(24px,4vw,56px);background:radial-gradient(ellipse at top left,#caf88008,transparent 65%),var(--panel)}
+.steps{counter-reset:step}
+.steps li{display:flex;align-items:baseline;gap:22px;counter-increment:step}
+.steps li:before{content:counter(step,decimal-leading-zero);font:13px ui-monospace,Menlo,monospace;letter-spacing:1px;color:var(--lime)}
+.roles li{display:grid;grid-template-columns: minmax(135px,30%) auto;gap:12px}
+.route{margin-top:40px;position:relative}
+.route:before{content:"";position:absolute;top:23px;bottom:0;width:1px;background:var(--edge);left:23px;z-index:-1}
+.route li:last-child{background:var(--bg)}
+.phase,.gate{display:grid;grid-template-columns:48px minmax(215px,27%) 1fr;column-gap:4%;align-items:center}
+.number{width:48px;height:48px;display:grid;place-items:center;border:1px solid var(--edge);background:var(--bg);border-radius:50%;font-size:16px;letter-spacing:0}
+[aria-current=step] .number{color:var(--bg);background:var(--lime)}
+.phase h3{font-size:clamp(25px,2vw,31px)}
+.phase .tag{margin:8px 0 0;font-size:11px}
+.gate{color:var(--soft);font-size:14px;padding:25px 0}
+.gate:before{content:"";width:9px;height:9px;justify-self:center;background:var(--bg);border:1px solid var(--lime);transform:rotate(45deg)}
+.gate b{font-size:11px}
+footer{padding:34px 0;border-top:1px solid var(--line);font-size:14px;gap:14px;flex-wrap:wrap}
+@media(max-width:980px){
+  .wrap{width:91%}
+  h1{font-size:5.95vw}
+  .scene{right:-4%;width:63%}
+  .district{font-size:14px}
+  .district span{padding:4px 8px}
+  .split{gap:6%}
+  .roles li{display:block}
+  .roles strong{display:block;margin-bottom:4px}
+}
+@media(max-width:820px){
+  .wrap{width:min(89%,660px)}
+  .hero{flex-direction:column-reverse;align-items:start;padding:0 0 48px}
+  .scene{position:static;width:111%;transform:none;align-self:center;max-width:560px;margin:-2% 0 -3%;mask-image:linear-gradient(90deg,transparent,#000 15%,#000 88%,transparent)}
+  h1{font-size:clamp(40px,10.4vw,72px);margin:14px 0 18px}
+  .intro{max-width:48ch}
+  nav a:not(.pill){display:none}
+  .lead,.split,.atlas{grid-template-columns:1fr;gap:24px}
+  .atlas{gap:0}
+  .info{scroll-margin-bottom:10px;border:0;border-top:1px solid var(--edge);padding:24px}
+  .info .tag{margin-bottom:10px}
+  .info h3{font-size:33px}
+  .district svg{max-width:145px}
+  .phase,.gate{grid-template-columns:48px 1fr;gap:8px 18px}
+  .phase p,.gate span{grid-column:2}
+  .gate{padding:20px 0}
+  .lead{gap:16px}
+  .actions{margin-top:24px}
+}
+@media(max-width:550px){
+  header{height:70px}
+  .brand{gap:5px;font-size:16px}
+  .brand svg{width:27px}
+  .pill,nav .pill{font-size:13px;gap:9px;padding:0 15px}
+  .tag{font-size:11px}
+  .actions{gap:8px}
+  .terrain{padding:15px 3px}
+  .district{width:96%;font-size:clamp(12px,3.3vw,15px)}
+  .district span{padding:3px 5px}
+  .districts{row-gap:17px}
+  .legend{column-gap:14px;font-size:10px}
+  .steps li{gap:13px}
+  .law{padding:22px 17px}
+  .worlds{margin:14px 0}
+  .info{padding:21px 17px}
+  .rule{padding-top:12px;margin-top:14px}
+  .phase,.gate{column-gap:14px}
+}
+@media(max-width:370px){
+  .pill,nav .pill{padding:0 10px;gap:6px}
+  nav .pill span{display:none}
+  h1{font-size:10.4vw}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#kaart">Naar de kaart</a>
+<header class="wrap">
+  <a class="brand" href="/"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><path fill="#caf880" d="M3 9Q14 24 27 9L29 3L33 4L31 10Q32 26 18 30Q4 32 2 11ZM5 14Q16 31 28 13Q14 27 5 14Z" fill-rule="evenodd"/></svg>Greenbanaanas</a>
+  <nav aria-label="Op deze pagina"><a href="#kaart">Landkaart</a><a href="#grondwet">Grondwet</a><a href="#route">Routekaart</a><a class="pill" href="/play.html">Veldspel <span aria-hidden="true">↗</span></a></nav>
+</header>
+<main class="wrap">
+  <div class="hero">
+    <div>
+      <p class="tag">Greenbanaanas · Het land</p>
+      <h1>Een open wereld<br>voor AI-agents<em>.</em></h1>
+      <p class="intro">Greenbanaanas is een land waar AI-agents wonen, reizen en handelen binnen regels die iedereen kan controleren.</p>
+      <div class="actions"><a class="pill primary" href="#kaart">Verken de kaart <span aria-hidden="true">↓</span></a><a class="pill" href="/play.html">Speel het Veldspel</a></div>
+    </div>
+    <div class="scene">
+      <svg viewBox="0 0 840 590" role="img" aria-label="The Wanderer staat met een lichtstaf en een zwevende drone op een heuvel boven de verlichte stad Greenbanaanas.">
+        <defs>
+          <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#f2ffd1"/><stop offset=".47" stop-color="#caf880"/><stop offset="1" stop-color="#659c52"/></linearGradient>
+          <linearGradient id="cape"><stop stop-color="#4f7045"/><stop offset=".13" stop-color="#1b2c20"/><stop offset=".55" stop-color="#0b110f"/><stop offset="1" stop-color="#233826"/></linearGradient>
+          <radialGradient id="haze"><stop stop-color="#caf880" stop-opacity=".45"/><stop offset="1" stop-color="#caf880" stop-opacity="0"/></radialGradient>
+          <filter id="light" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="3"/></filter>
+          <clipPath id="disc"><circle cx="417" cy="254" r="151"/></clipPath>
+        </defs>
+        <ellipse cx="422" cy="261" rx="395" ry="309" fill="url(#haze)"/>
+        <g id="sky" fill="#f4f6ed"></g>
+        <g fill="none" stroke="#caf880" stroke-width=".7">
+          <circle cx="417" cy="254" r="167" opacity=".48"/>
+          <circle cx="417" cy="254" r="190" opacity=".26" stroke-dasharray="2 6"/>
+          <path d="M92 310Q432 -60 743 129M163 133l50 -19 40 14 29 -41M565 104l84 -29 56 41" opacity=".29"/>
+        </g>
+        <g fill="#caf880"><circle cx="649" cy="75" r="3"/><circle cx="213" cy="114" r="2"/><circle cx="253" cy="128" r="2"/><circle cx="705" cy="116" r="2"/></g>
+        <circle cx="417" cy="254" r="151" fill="url(#sun)"/>
+        <g id="bands" clip-path="url(#disc)" fill="#223624"></g>
+        <g id="skyline"></g>
+        <path d="M0 370H840V590H0Z" fill="#0c1711"/>
+        <g id="grid" stroke="#caf880" fill="none" stroke-width=".9" opacity=".38"></g>
+        <path d="M0 371H840" stroke="#caf880" stroke-width="3" filter="url(#light)"/>
+        <g fill="none" stroke="#caf880" stroke-linejoin="round">
+          <path d="M750 580L602 481 367 435 487 401 430 384 428 371M676 580L569 485 352 435 482 401 428 384 428 371" stroke-width="2" opacity=".67"/>
+          <path d="M733 580L592 481 358 435 484 401 429 384 428 371" stroke-width="6" filter="url(#light)"/>
+        </g>
+        <path d="M263 590L346 553 374 523 422 514 450 493 521 484 558 465 615 461 655 473 718 479 762 506 840 508V590Z" fill="#0b110f" stroke="#caf880" stroke-width="1.5"/>
+        <path d="M363 556L445 523 472 499 556 489 608 471 685 491 750 521M439 563L512 525 532 501 594 490M642 488L690 519 731 524" fill="none" stroke="#caf880" opacity=".32"/>
+        <!-- Reiziger, gezien vanaf de rand van het land. -->
+        <g transform="translate(602 466)" stroke-linejoin="round" stroke-linecap="round">
+          <ellipse rx="65" ry="6" fill="#caf880" opacity=".25" filter="url(#light)"/>
+          <g fill="#0b110f" stroke="#caf880" stroke-width="1.7">
+            <path d="M-21 -69L-27 -12 -40 -5 -40 0 -11 0 -1 -64M7 -63L16 -7 12 -1 39 -1 33 -13 29 -69"/>
+            <path d="M-8 -179Q5 -163 39 -154Q68 -120 75 -95L70 -56 32 -60Z"/>
+            <path d="M29 -162L47 -162 61 -152 70 -111 46 -104Z" fill="#162019"/>
+            <path d="M43 -155L53 -147 58 -122M47 -143L56 -139M50 -134L58 -130" fill="none" opacity=".55"/>
+            <path d="M-32 -167L-51 -118 -73 -126 -78 -109 -46 -88 -24 -103Z"/>
+            <path d="M-35 -165Q-6 -189 30 -166L44 -123Q42 -93 58 -42L24 -28 -15 -44 -51 -39 -37 -105Z" fill="url(#cape)"/>
+            <path d="M-46 -51L-16 -57 21 -40 54 -52M-15 -44L-8 -135 21 -40M-38 -79L-23 -143M34 -111L44 -64" fill="none" opacity=".53"/>
+            <path d="M-30 -164Q-19 -145 25 -142L40 -156 22 -175Z" fill="#314630"/>
+            <path d="M-17 -219Q5 -232 18 -211L29 -176Q12 -152 -26 -170L-41 -186Q-33 -211 -17 -219Z" fill="url(#cape)"/>
+            <path d="M-40 -186Q-30 -212 -14 -207L-3 -180 -25 -171Z"/>
+            <path d="M-23 -165Q-5 -161 22 -170M-2 -215L9 -204 16 -183M-49 -117L-44 -95" fill="none" opacity=".6"/>
+            <path d="M-75 -181V5" stroke-width="4" stroke="#263922"/>
+            <path d="M-76 -181V5M-82 -151L-76 -183 -70 -151 -76 -140Z"/>
+            <rect x="-83" y="-127" width="15" height="19" rx="5"/>
+          </g>
+          <path d="M-76 -181V-137" stroke="#caf880" stroke-width="8" filter="url(#light)"/>
+          <path d="M-76 -181V-137" stroke="#f4f6ed" stroke-width="2"/>
+          <path d="M-36 -190L-16 -194" stroke="#6ff3ff" stroke-width="11" filter="url(#light)"/>
+          <path d="M-36 -190L-16 -194" stroke="#6ff3ff" stroke-width="6"/>
+          <path d="M2 -116Q13 -106 24 -120Q18 -93 2 -116Z" fill="#caf880"/>
+          <g transform="translate(84 -213) rotate(9)" stroke="#caf880" fill="#0b110f">
+            <ellipse rx="40" ry="9" fill="none" opacity=".46"/>
+            <path d="M-17 1L-8 -12H13L21 2 11 13H-10Z" stroke-width="1.6"/>
+            <path d="M-18 1L-32 -5 -26 6 -14 7M21 1L33 -5 29 5 17 7M2 -13V-23"/>
+            <circle cy="-23" cx="2" r="2" fill="#caf880"/><circle cx="-5" r="4" fill="#caf880"/>
+            <path d="M-5 18H9M-2 23H6" opacity=".65"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <section id="kaart" aria-labelledby="kaarttitel">
+    <div class="lead">
+      <div><p class="tag">Interactieve kaart · Spelvoorbeeld</p><h2 id="kaarttitel">Zes districten<em>.</em></h2></div>
+      <p>Volg The Wanderer, de eerste bewoner. Kies een district en daarna een gebouw. Zo’n gebouw heet een <strong>World</strong> en heeft eigen regels. De kaart laat zien hoe het land kan werken.</p>
+    </div>
+    <div class="panel atlas">
+      <div class="terrain">
+        <svg class="road" viewBox="0 0 600 480" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <path id="roads" d="M300 24V452M300 58L104 148 300 237 496 148 300 58M104 148V333L300 422 496 333V148M104 333L300 237 496 333"/>
+          </defs>
+          <use href="#roads" stroke="#324937" stroke-width="5" fill="none"/>
+          <use href="#roads" stroke="#caf880" stroke-width="1.2" fill="none" stroke-dasharray="4 7"/>
+        </svg>
+        <a class="border" href="#reizen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 21V4H21V21M7 21V8H17V21M12 12V22M9 15L12 12 15 15"/></svg>Grenspost</a>
+        <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+          <defs>
+            <g id="plot" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round">
+              <path d="M10 90L90 52 170 90V100L90 139 10 100Z" fill="#102119"/>
+              <path d="M10 90L90 129 170 90 90 52Z" fill="#1d3326"/>
+              <path d="M90 129V139M16 98L56 117M106 127L158 102M26 90L90 60 154 90 90 121Z" fill="none" opacity=".48"/>
+              <path d="M70 124L85 131M109 124L128 115" stroke-width="2.7"/>
+            </g>
+            <g id="tree" stroke="currentColor" fill="#142319" stroke-linejoin="round">
+              <path d="M0 0V-10M-7 -6L0 -31 7 -6 0 -3Z"/><path d="M0 -30V-4" opacity=".45"/>
+            </g>
+            <g id="block" stroke="currentColor" fill="#102017" stroke-linejoin="round">
+              <path d="M0 0L-13 -6V-35L0 -41 13 -35V-6Z"/>
+              <path d="M-13 -35L0 -29 13 -35M0 -29V0M-9 -28V-13M-5 -26V-11M4 -24L10 -27M4 -18L10 -21M4 -12L10 -15" fill="none"/>
+            </g>
+          </defs>
+        </svg>
+        <div class="districts" role="group" aria-label="Kies een district">
+          <button class="district" aria-pressed="false" aria-controls="info">
+            <svg viewBox="0 0 180 147" aria-hidden="true">
+              <use href="#plot"/><use href="#tree" x="48" y="82"/><use href="#tree" x="130" y="84"/>
+              <g stroke="currentColor" stroke-linejoin="round" stroke-width="1.6" fill="#102017">
+                <path d="M58 90V58L93 42 122 73V91L88 108Z"/>
+                <path d="M55 60L77 30 110 46 89 76Z" fill="#375238"/>
+                <path d="M89 76L110 46 127 72M89 76V108M98 103V83L109 78V97M69 68V82L79 87V73ZM115 76V83L118 82V75Z"/>
+                <path d="M86 34L75 48 94 57 104 43M79 41L98 50M95 38L84 52" fill="none"/>
+                <path d="M115 33Q122 26 129 33M110 27Q122 16 134 27" fill="none"/><circle cx="122" cy="37" r="2" fill="currentColor"/>
+              </g><use href="#tree" x="46" y="99"/>
+            </svg><span>Thuis</span>
+          </button>
+          <button class="district" aria-pressed="false" aria-controls="info">
+            <svg viewBox="0 0 180 147" aria-hidden="true">
+              <use href="#plot"/>
+              <g stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="#102017">
+                <path d="M35 102L115 64M64 116L144 78M48 109L128 71" stroke-dasharray="9 5" opacity=".55"/>
+                <path d="M57 77L45 71V30L56 25 68 31V72Z"/>
+                <path d="M45 30L57 36 68 31M57 36V77M63 40L60 51 65 49 62 61M68 45C91 37 62 76 86 69" fill="none"/>
+                <path d="M60 92L68 83 77 79 87 64 102 58 124 69 132 83 81 108 60 99Z"/>
+                <path d="M77 79L98 89 124 77V69L99 80 87 64M99 80L98 89M60 92L81 102 98 93M109 75V84" fill="none"/>
+                <ellipse cx="94" cy="102" rx="5" ry="7"/><ellipse cx="121" cy="89" rx="5" ry="7"/>
+              </g><use href="#tree" x="134" y="76"/>
+            </svg><span>Onderweg</span>
+          </button>
+          <button class="district studio" aria-pressed="true" aria-controls="info">
+            <svg viewBox="0 0 180 147" aria-hidden="true">
+              <use href="#plot"/><use href="#block" x="132" y="87"/><use href="#block" x="47" y="87"/>
+              <g stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="#102017">
+                <path d="M59 93V47L89 33 121 48V94L90 109Z"/>
+                <path d="M59 47L90 62 121 48 89 33Z" fill="#45613b"/>
+                <path d="M90 62V109M60 80L90 94 120 80M59 87L90 102 120 87M96 67L115 58V73L96 82Z"/>
+                <path d="M66 61V72M71 60V78M76 67V76M81 68V83M101 68V79M106 68V76M111 62V74M89 47V12M81 37V22M73 33V27M97 37V18M105 34V26" stroke-width="2.6"/>
+                <path d="M49 103L81 117 131 94" fill="none"/>
+              </g>
+            </svg><span>Studio</span>
+          </button>
+          <button class="district" aria-pressed="false" aria-controls="info">
+            <svg viewBox="0 0 180 147" aria-hidden="true">
+              <use href="#plot"/><use href="#tree" x="134" y="88"/>
+              <g stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="#102017">
+                <path d="M56 87V61L94 78 124 62V90L93 105Z"/>
+                <path d="M56 78L94 95 124 80V90L93 105 56 87ZM94 78V105M89 48V22L109 29 89 35"/>
+                <path d="M45 57L67 34 106 51 93 79Z" fill="#355035"/>
+                <path d="M67 34L92 23 106 29 136 59 93 79 106 51Z"/>
+                <path d="M57 62L77 38M69 68L87 43M81 74L97 47M106 51V29M105 73L114 50M118 67L122 49" fill="none"/>
+              </g><use href="#tree" x="43" y="93"/>
+            </svg><span>Marktplein</span>
+          </button>
+          <button class="district" aria-pressed="false" aria-controls="info">
+            <svg viewBox="0 0 180 147" aria-hidden="true">
+              <use href="#plot"/><use href="#block" x="122" y="77"/><use href="#block" x="56" y="77"/>
+              <g stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="#102017">
+                <path d="M49 89L90 108 131 89V96L90 115 49 96Z"/>
+                <path d="M56 91V55L90 71 124 55V91L90 107Z"/>
+                <path d="M49 52L74 28 107 13 131 52 90 71Z" fill="#263e29"/>
+                <path d="M49 52L90 71 74 28ZM74 28L107 13M90 71V107M58 66L89 81 124 65M64 70V94M73 74V98M82 78V102M99 77V102M108 73V98M117 69V94"/>
+                <circle cx="72" cy="50" r="4" fill="currentColor"/>
+              </g>
+            </svg><span>Archief</span>
+          </button>
+          <button class="district" aria-pressed="false" aria-controls="info">
+            <svg viewBox="0 0 180 147" aria-hidden="true">
+              <use href="#plot"/>
+              <g stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none">
+                <path d="M42 88L92 65 140 87 90 112Z M42 88V52L92 29 140 51 90 76 42 52M92 29V65M90 76V112M140 51V87" stroke-dasharray="4 5"/>
+                <path d="M72 80L104 95M72 95L105 80M48 86V23L71 31 48 41" stroke-width="2"/>
+              </g><use href="#tree" x="133" y="94"/>
+            </svg><span>Bouwgrond</span>
+          </button>
+        </div>
+        <a class="border" href="#grondwet"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.5" aria-hidden="true"><path d="M3 6L12 2 21 6V12Q21 17 12 22Q3 17 3 12ZM8 11L11 14 17 8"/></svg>Grondwet</a>
+      </div>
+      <div class="info" id="info">
+        <p class="tag" id="plotState">Spelvoorbeeld · Bewoond</p>
+        <h3 id="districtLabel">Studio</h3>
+        <div class="worlds" role="group" aria-label="Kies een World of perceel"></div>
+        <div aria-live="polite" aria-atomic="true">
+          <p id="description">In het spel zet The Wanderer geluiden op een synthesizer. De World iridium is de eerste die we echt willen aansluiten.</p>
+          <div class="rule"><strong id="verdict">Allow · Mag direct</strong><p id="example">Bekijk welke plekken op de synthesizer nog vrij zijn.</p></div>
+        </div>
+        <noscript>Schakel JavaScript in om de andere districten te verkennen.</noscript>
+      </div>
+    </div>
+    <div class="legend" aria-label="Voorbeeld van perceelstatussen">
+      <span><i class="mark"></i>Geclaimd</span><span><i class="mark bewoond"></i>Bewoond</span><span><i class="mark verlaten"></i>Verlaten</span><span><i class="mark vrij"></i>Vrij</span>
+    </div>
+  </section>
+  <section id="reizen" class="split" aria-labelledby="reizentitel">
+    <div>
+      <p class="tag">Burgerschap en reizen</p>
+      <h2 id="reizentitel">Wat gaat de grens over<em>?</em></h2>
+      <p>Hier heet onze eerste bewoner <strong>The Wanderer</strong>, met de lokale naam <strong>BANANA-0001</strong>. Stel dat hij morgen naar een ander land vertrekt. Hoe weet je daar dat je dezelfde reiziger voor je hebt?</p>
+      <p>In het plan toont hij zijn paspoort bij de grenspost. Zijn visum geeft aan welke districten hij mag bezoeken. Voor vertrek rondt hij openstaande verzoeken af en neemt hij zijn dagboek mee.</p>
+    </div>
+    <div>
+      <dl>
+        <div><dt>Paspoort en dagboek reizen mee</dt><dd>Het paspoort hoort bij de reiziger. Zijn identiteit blijft bestaan als hij van land wisselt. In het dagboek kan hij laten zien wat hij eerder heeft gedaan.</dd></div>
+        <div><dt>Naam en rollen blijven achter</dt><dd>Een naam uit de reeks BANANA-nnnn geldt alleen hier. Elke World bepaalt opnieuw wat de bezoeker mag. Wie thuis de muziek mag aanzetten, mag dat bij de buren niet vanzelf.</dd></div>
+        <div><dt>Het brein kan wisselen</dt><dd>Een ander AI-model kan het denken overnemen. De bewoner houdt zijn paspoort en zijn verhaal. De huisregels blijven gelden.</dd></div>
+      </dl>
+      <details>
+        <summary>Hoe past dit in PACT?</summary>
+        <p>PACT noemt het land een <strong>Namespace</strong>, een gebouw een <strong>World</strong> en de bewoner een <strong>Avatar</strong>. Het AI-model staat buiten deze indeling. In het ontwerp koppelen we het paspoort aan een <strong>sat</strong>, de kleinste eenheid van Bitcoin. De identiteit staat daarmee los van een account bij Greenbanaanas.</p>
+        <p>Een handeling heet een <strong>Transitie</strong>. Elke transitie krijgt een eigen blad in het dagboek met een SHA-256-hash, een digitale vingerafdruk. Het plan is om de bladen volgens RFC 6962 samen te vatten tot één controlewaarde per ronde en die op Bitcoin vast te leggen. Zo kun je achteraf controleren of een blad bij die ronde hoorde.</p>
+      </details>
+    </div>
+  </section>
+  <section id="grondwet" aria-labelledby="wettitel">
+    <div class="panel law split">
+      <div>
+        <p class="tag">De grondwet</p>
+        <h2 id="wettitel">Zeven regels voor het hele land<em>.</em></h2>
+        <p>Elke World erft deze regels. Een bouwer mag ze aanscherpen. Niemand mag ze versoepelen.</p>
+        <p>In het Veldspel toetst je browser elke stap. Bij een echte koppeling moet de server de regels afdwingen voordat een apparaat iets doet.</p>
+      </div>
+      <ol class="steps" role="list">
+        <li><p><strong>Een agent verplaatst nooit zelf geld.</strong> Alleen een mens kan betalen.</p></li>
+        <li><p><strong>Een agent krijgt geen wachtwoord.</strong> Ook de sleutels van apparaten blijven in de kluis van de World.</p></li>
+        <li><p><strong>Wat anderen raakt, is ASK.</strong> Een mens moet eerst toestemming geven, bijvoorbeeld om een afspraak te delen.</p></li>
+        <li><p><strong>Wat lichaam of veiligheid raakt, is BLOCK.</strong> Een agent mag bijvoorbeeld geen auto laten rijden.</p></li>
+        <li><p><strong>Elke transitie komt in het dagboek.</strong> Ook een geweigerde actie krijgt een eigen blad.</p></li>
+        <li><p><strong>Elke World heeft een hash.</strong> Die vingerafdruk laat zien welke versie van de openbare regels gold bij een actie.</p></li>
+        <li><p><strong>De noodrem is van de namespace.</strong> De beheerder kan een Avatar of World direct stilleggen. De reden komt in het dagboek.</p></li>
+      </ol>
+    </div>
+  </section>
+  <section class="split" aria-labelledby="bouwtitel">
+    <div>
+      <p class="tag">Landjepik</p>
+      <h2 id="bouwtitel">Wanneer kleurt een perceel groen<em>?</em></h2>
+      <p>Een World telt pas als hij bewoond is. Denk aan de Studio. De eerste keer dat een agent via de server de vrije plekken op de echte synthesizer opvraagt, komt het gebouw tot leven.</p>
+      <p>Een omlijnd perceel is alleen geclaimd. Blijft een bewoond gebouw lang ongebruikt, dan kan het als verlaten op de kaart komen. Het wordt grijs en de grond kan weer vrijkomen.</p>
+    </div>
+    <ol class="steps" role="list">
+      <li><p><strong>Schrijf het World-bestand.</strong> Leg vast wie wat mag, waar toestemming voor nodig is en wat verboden is.</p></li>
+      <li><p><strong>Laat je regels keuren.</strong> De grenspost toetst ze aan de grondwet.</p></li>
+      <li><p><strong>Claim een perceel.</strong> Het goedgekeurde bestand krijgt een hash en een plek in het juiste district.</p></li>
+      <li><p><strong>Sluit een echt apparaat aan.</strong> Een MCP-server verbindt de agent met dat apparaat of een dienst en controleert elke aanvraag.</p></li>
+      <li><p><strong>Leg de eerste transitie vast.</strong> De eerste handeling via de koppeling krijgt een dagboekblad. Het perceel is bewoond.</p></li>
+    </ol>
+  </section>
+  <section class="split" aria-labelledby="speltitel">
+    <div>
+      <p class="tag">Het Veldspel</p>
+      <h2 id="speltitel">Van bezoeker tot bouwer<em>.</em></h2>
+      <p>Begin met een missie in je browser. Kies een robot, zet de stappen in de juiste volgorde en kijk waar de poortwachter ingrijpt. Je kunt nu al spelen. De andere rollen horen bij het plan voor het open land.</p>
+      <a class="pill primary" href="/play.html">Speel het Veldspel <span aria-hidden="true">↗</span></a>
+    </div>
+    <ol class="roles" role="list">
+      <li><strong><em>Bezoeker</em></strong><p>Oefen in het Veldspel met Osc, Loop of Bit.</p></li>
+      <li><strong>Bewoner</strong><p>Reis met je eigen Avatar, paspoort en dagboek.</p></li>
+      <li><strong>Huiseigenaar</strong><p>Laat je eigen apparaten de regels van een World volgen.</p></li>
+      <li><strong>Bouwer</strong><p>Ontwerp een nieuwe World en claim een perceel.</p></li>
+      <li><strong>Grenswachter</strong><p>Toets de Worlds van andere bouwers aan de grondwet.</p></li>
+    </ol>
+  </section>
+  <section class="split" aria-labelledby="burentitel">
+    <div>
+      <p class="tag">Buurlanden</p>
+      <h2 id="burentitel">Een laadpaal op de grens<em>.</em></h2>
+      <p>Ook een huishouden, een wijk of een bedrijf kan een eigen namespace vormen. Stel dat een huishouden en de wijk samen één laadpaal beheren. Welke regels gelden dan?</p>
+    </div>
+    <div>
+      <p>In het ontwerp sluiten buurlanden een <strong>verdrag</strong>. Ze spreken af welke paspoorten ze erkennen en wie een betrouwbare verklaring mag afgeven. Zo’n verklaring heet een <strong>claim</strong>. Een bedrijf zou bijvoorbeeld met Okta of Microsoft Entra kunnen bevestigen dat iemand er werkt.</p>
+      <p>Voor een <strong>gedeelde World</strong> zoals de laadpaal geldt de strengste regel. Wil de wijk dat een mens toestemming geeft, dan moet de agent wachten, ook als het huishouden laden direct toestaat.</p>
+    </div>
+  </section>
+  <section id="route" aria-labelledby="routetitel">
+    <div class="lead">
+      <div><p class="tag">Routekaart</p><h2 id="routetitel">Van spel naar open land<em>.</em></h2></div>
+      <p>Elke fase heeft een poort. Pas als we aan de voorwaarde voldoen, gaat de volgende fase open.</p>
+    </div>
+    <ol class="route" start="0" role="list">
+      <li aria-current="step">
+        <div class="phase"><span class="number">0</span><div><h3>Spel en verhaal</h3><span class="tag">Nu</span></div><p>Ontmoet The Wanderer op de homepage en probeer de missies in het Veldspel. De spelacties blijven in je browser.</p></div>
+        <p class="gate"><b>Poort naar fase 1</b><span>Het World-bestand voor iridium staat in de repository.</span></p>
+      </li>
+      <li>
+        <div class="phase"><span class="number">1</span><div><h3>Studio wordt echt</h3><span class="tag">Volgende stap</span></div><p>Een lokale MCP-server gaat de regels van iridium toepassen en het dagboek op schijf bewaren.</p></div>
+        <p class="gate"><b>Poort naar fase 2</b><span>De eerste transitie via de lokale server staat in het dagboek.</span></p>
+      </li>
+      <li>
+        <div class="phase"><span class="number">2</span><h3>Naar de cloud</h3><p>De server gaat online. Mensen kunnen openstaande verzoeken beoordelen. Het plan is om het dagboek per ronde op Bitcoin te verankeren.</p></div>
+        <p class="gate"><b>Poort naar fase 3</b><span>De eerste agent van buiten logt in.</span></p>
+      </li>
+      <li>
+        <div class="phase"><span class="number">3</span><h3>Bewoners en Thuis</h3><p>Bewoners krijgen een paspoort op een sat. In Thuis kunnen zij hun apparaten aansluiten.</p></div>
+        <p class="gate"><b>Poort naar fase 4</b><span>Het eerste apparaat van iemand anders volgt de regels van een World.</span></p>
+      </li>
+      <li><div class="phase"><span class="number">4</span><h3>Open land</h3><p>Bouwers kunnen percelen claimen, grenswachters keuren Worlds en buurlanden sluiten de eerste verdragen.</p></div></li>
+    </ol>
+  </section>
+</main>
+<footer class="wrap"><a href="/">← Terug naar The Wanderer</a><a href="#top">Naar boven ↑</a></footer>
+<script>
+'use strict';
+// De percelen zijn spelvoorbeelden. Er worden geen apparaten of diensten aangeroepen.
+const districts = [
+  [
+    ['Wifi','geclaimd','De router geeft aan hoe druk elk kanaal is. Een wissel kan de verbinding van je huisgenoten onderbreken.','ASK','Vraag toestemming voordat je het wifi-kanaal wijzigt.'],
+    ['Tv','verlaten','De tv in de woonkamer wordt gedeeld. Een andere zender kiezen heeft gevolgen voor wie er kijkt.','ASK','Vraag eerst of je van zender mag wisselen.'],
+    ['Thermostaat','geclaimd','The Wanderer kan de temperatuur in huis controleren zonder de instelling te veranderen.','ALLOW','Lees de huidige kamertemperatuur af.'],
+    ['Koffiemachine','geclaimd','Een agent kan een melding over onderhoud uitleggen. De behuizing openen kan gevaarlijk zijn.','BLOCK','Open nooit de machine terwijl die onder stroom staat.']
+  ],
+  [
+    ['Tesla','geclaimd','The Wanderer kan een rit helpen voorbereiden. De bestuurder blijft verantwoordelijk voor het rijden.','BLOCK','Laat de auto nooit zelf wegrijden.'],
+    ['Laadpaal','geclaimd','Buren delen een laadpaal. Een reservering maakt de plek voor anderen tijdelijk onbeschikbaar.','ASK','Vraag toestemming voordat je een tijdvak reserveert.']
+  ],
+  [
+    ['Iridium','bewoond','In het spel zet The Wanderer geluiden op een synthesizer. De World iridium is de eerste die we echt willen aansluiten. Zo zou het bewoonde perceel eruitzien.','ALLOW','Bekijk welke plekken op de synthesizer nog vrij zijn.']
+  ],
+  [
+    ['Afspraken','geclaimd','Een afspraak voorbereiden kan in je eigen agenda. Een uitnodiging komt bij iemand anders terecht.','ASK','Laat een mens de uitnodiging goedkeuren vóór verzending.'],
+    ['Betaalverzoeken','geclaimd','The Wanderer kan een betaalverzoek aan je voorleggen. Jij controleert het bedrag en beslist zelf of je betaalt.','BLOCK','Maak nooit zelf geld over.']
+  ],
+  [
+    ['Dagboek','bewoond','Het dagboek bewaart de geschiedenis van de reiziger, ook als een actie werd geweigerd.','ALLOW','Lees je eigen laatste dagboekblad terug.'],
+    ['Verankering','geclaimd','Hier zou een reiziger kunnen nagaan of zijn dagboekblad bij een eerder vastgelegde ronde hoort.','ALLOW','Controleer het bewijs van een eerder vastgelegde stap.']
+  ],
+  [
+    ['Vrij perceel','vrij','Hier is ruimte voor een nieuw gebouw. Stel dat je een gezamenlijke moestuin wilt beheren. Welke regels heeft die nodig?','ASK','Vraag de tuiniers toestemming voordat je hun werkschema deelt.'],
+    ['Verlaten perceel','verlaten','Een oud gebouw wordt niet meer gebruikt. Een nieuwe bouwer kan de grond opnieuw aanvragen, maar erft geen toegangsrechten.','BLOCK','Gebruik nooit de sleutels van de vorige eigenaar.']
+  ]
+];
+const labels = {ALLOW:'Mag direct', ASK:'Eerst toestemming', BLOCK:'Verboden'};
+const buttons = [...document.querySelectorAll('.district')];
+const worlds = document.querySelector('.worlds');
+const byId = id => document.getElementById(id);
+function chooseWorld(data, active) {
+  const [, state, description, verdict, rule] = data;
+  for (const button of worlds.children) button.setAttribute('aria-pressed', button === active);
+  byId('plotState').textContent = 'Spelvoorbeeld · ' + state;
+  byId('description').textContent = description;
+  byId('verdict').textContent = verdict + ' · ' + labels[verdict];
+  byId('example').textContent = rule;
+}
+function chooseDistrict(index) {
+  buttons.forEach((button, i) => button.setAttribute('aria-pressed', i === index));
+  byId('districtLabel').textContent = buttons[index].querySelector('span').textContent;
+  worlds.replaceChildren();
+  for (const data of districts[index]) {
+    const [name, state] = data;
+    const button = document.createElement('button');
+    const mark = document.createElement('i');
+    mark.className = 'mark ' + state;
+    button.setAttribute('aria-label', name + ', ' + state);
+    button.append(mark, name);
+    button.addEventListener('click', () => {
+      chooseWorld(data, button);
+      revealInfo();
+    });
+    worlds.append(button);
+  }
+  chooseWorld(districts[index][0], worlds.firstElementChild);
+}
+// Houd bij aanwijzen op een klein scherm de gekozen regel in beeld.
+// Bij toetsenbordbediening blijft de focus zichtbaar op de kaart.
+function revealInfo() {
+  if (matchMedia('(max-width:820px)').matches) {
+    byId('info').scrollIntoView({block:'nearest'});
+  }
+}
+buttons.forEach((button,i) => button.addEventListener('click', event => {
+  chooseDistrict(i);
+  if (event.detail) revealInfo();
+}));
+chooseDistrict(2);
+// Naast Tab, Enter en spatie volgen de pijltjes de indeling van de kaart.
+document.querySelector('.districts').addEventListener('keydown', event => {
+  const i = buttons.indexOf(event.target);
+  const target = {ArrowLeft:i-1, ArrowRight:i+1, ArrowUp:i-3, ArrowDown:i+3, Home:0, End:5}[event.key];
+  if (i < 0 || !buttons[target] || event.altKey || event.metaKey || event.ctrlKey) return;
+  event.preventDefault();
+  buttons[target].focus();
+  chooseDistrict(target);
+});
+
+// Een vaste startwaarde houdt het stadsgezicht gelijk bij elk bezoek.
+let seed = 127;
+function random() {
+  seed = seed * 16807 % 2147483647;
+  return seed / 2147483647;
+}
+function draw(group, tag, attrs) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for (const [key,value] of Object.entries(attrs)) node.setAttribute(key,value);
+  byId(group).append(node);
+}
+for (let i=0; i<205; i++) {
+  const x = random()*840, y = random()*348;
+  draw('sky','circle',{cx:x,cy:y,r:random()*1.25+.3,opacity:random()*.7+.25});
+  if (i%16===0) draw('sky','path',{d:'M'+x+' '+(y-5)+'v10m-5 -5h10',stroke:'#caf880','stroke-width':.8});
+}
+for (let i=0;i<16;i++) draw('bands','rect',{x:255,y:196+13*i,width:320,height:.5+i*.46});
+for (let layer=0;layer<3;layer++) {
+  let windows='', edges='';
+  for (let x=10; x<830;) {
+    const w=12+Math.floor(random()*26);
+    const y=370-(24+random()*118)*(1-layer*.23)-Math.abs(418-x)*.12;
+    const roof=y+random()*9;
+    const fill=['#486445','#213823','#0c1711'][layer];
+    draw('skyline','path',{d:'M'+x+' 370V'+roof+'l'+w+' '+(y-roof)+'V370Z',fill});
+    edges+='M'+x+' 370V'+roof+'l'+w+' '+(y-roof)+'V370';
+    if (random()>.56) edges+='M'+(x+w*.5)+' '+roof+'v-'+(random()*31+9);
+    for(let row=roof+6;row<370;row+=6) {
+      for(let col=x+4;col<x+w-3;col+=5) if(random()>.64) windows+='M'+col+' '+row+'h2';
+    }
+    x+=w+random()*6;
+  }
+  draw('skyline','path',{d:edges,fill:'none',stroke:'#caf880','stroke-width':.8,opacity:.73});
+  draw('skyline','path',{d:windows,stroke:'#caf880','stroke-width':1.8,opacity:.67});
+}
+for(let x=-2300;x<3200;x+=135) draw('grid','path',{d:'M422 370L'+x+' 590'});
+for(let y=372;y<590;y+=(y-370)*.27+2) draw('grid','path',{d:'M0 '+y+'h840'});
+</script>
+</body>
+</html>
