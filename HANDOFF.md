@@ -2,7 +2,26 @@
 
 ## Wat af is
 
-De opdracht in `opdrachten/studio.md` (**Fase 1: De Studio wordt echt**) is volledig uitgevoerd, getest, gecommit en gepusht naar `main`:
+De opdracht in `opdrachten/uitleg.md` (**Hoe het werkt — uitlegpagina**) is volledig uitgevoerd, lokaal en live gecontroleerd, gecommit en gepusht naar `main`:
+
+- **Uitlegpagina (`site/uitleg.html`)**:
+  - Zelfstandige, rustige en toegankelijke Nederlandse pagina in de huisstijl van de site, zonder jargon in de bovenste helft.
+  - **1. Opening**: kop *"Hoe het werkt."* met kernzin en korte uitleg waarom regels niet in het AI-brein horen.
+  - **2. Het verhaal van de Studio (6 stappen)**: interactieve stappenrij (één stap tegelijk in beeld, te bedienen met knoppen, horizontaal scrollen/swipen en pijltjestoetsen `←`/`→`/`Home`/`End`), elk met eigen SVG-tekening, echte transities uit `/worlds/iridium.json` (stap 2) en live gegevens uit `/dagboek/iridium.json` (stap 6: 7 bladen, World-hash `4b9135f4f7bc`, Merkle-root `39011a108211a45d60f0d4726bfef8b2ee41e1f779d95162e88624047b636702`).
+  - **3. De stroom in één tekening**: overzichtelijke links-naar-rechts SVG (`Agent → MCP-server → ALLOW / ASK + mens / BLOCK → Dagboek → Openbare controle`).
+  - **4. Probeer het zelf**: browser-oefening voor alle zes transities van `iridium.json` met knop *"Goedkeuren als eigenaar"* / *"Afwijzen"* bij ASK en een mini-dagboek met echte SHA-256-hashes via Web Crypto (`0x00 || canonieke JSON`), duidelijk gemarkeerd als oefening met link naar `/studio.html`.
+  - **5. De vier woorden & drie principes**: Namespace, World, Avatar, Transitie + aanroepnotatie + de drie principes.
+  - **6. De grondwet**: de zeven regels uit `site/worlds/grondwet.json` in gewone taal, met de opmerking dat een World alleen mag aanscherpen.
+  - **7. Rondleiding over de site**: kaarten in leervolgorde (`Veldspel`, `De kaart`, `Bouwgrond`, `Worlds`, `Studio`).
+  - **8. Routekaart**: vijf fasen zonder data (fase 0 en 1 gehaald, fase 1 in proefmodus, fase 2 "naar de cloud" als volgende stap / plan).
+  - **9. Voor wie meer wil weten**: uitklapbaar techniekblok (MCP, canonieke JSON, SHA-256, RFC 6962-bladen en knooppunten, Merkle-root) met links naar `/worlds/schema.md`, `/worlds/grondwet.json`, `/worlds/iridium.json` en `/dagboek/iridium.json`.
+- **Koppelingen op bestaande pagina's**:
+  - `site/index.html`: link *"Lees de volledige uitleg"* naar `/uitleg.html` onderaan het *"Hoe werkt het?"*-dialoogvenster; verder ongewijzigd.
+  - `site/studio.html`: link *"Hoe het werkt"* naar `/uitleg.html` bij de vervolglinks onderaan; verder ongewijzigd.
+  - `site/land.html`: link *"Hoe het werkt"* naar `/uitleg.html` in de navigatie en hero-acties; verder ongewijzigd.
+- **Opdrachtbestanden**: `opdrachten/uitleg.md` toegevoegd aan git (`opdrachten/studio.md` stond al in git).
+
+### Eerder afgerond: Fase 1 — De Studio wordt echt (`opdrachten/studio.md`)
 
 - **MCP-server en RFC 6962-dagboek (`mcp/`)**:
   - `mcp/package.json` en `mcp/package-lock.json`: Node.js ≥ 20, officiële MCP SDK (`@modelcontextprotocol/sdk`), `zod`, stdio-transport.
@@ -51,7 +70,16 @@ cd mcp
 npx @modelcontextprotocol/inspector node src/server.js
 ```
 
-## Gemaakte en gewijzigde bestanden (deze opdracht)
+## Gemaakte en gewijzigde bestanden (opdracht uitlegpagina)
+
+- Nieuw: `site/uitleg.html`
+- Nieuw (toegevoegd aan git): `opdrachten/uitleg.md`
+- Gewijzigd: `site/index.html` (link *"Lees de volledige uitleg"* onderaan het dialoogvenster)
+- Gewijzigd: `site/studio.html` (link *"Hoe het werkt"* in `.next-links`)
+- Gewijzigd: `site/land.html` (link *"Hoe het werkt"* in navigatie en hero-acties)
+- Gewijzigd: `HANDOFF.md`
+
+### Eerdere bestanden (opdracht fase 1: Studio)
 
 - Nieuw: `.gitignore`
 - Nieuw: `mcp/package.json`, `mcp/package-lock.json`
