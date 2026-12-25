@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b110f">
+<title>Worlds · Greenbanaanas</title>
+<link rel="icon" href="/banana.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:dark;--bg:#0b110f;--fg:#f4f6ed;--lime:#caf880;--line:#ffffff21;--mut:#8e9e94}
+*{box-sizing:border-box}
+body{margin:0 auto;width:min(87%,960px);background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;min-height:84px;border-bottom:1px solid var(--line)}
+header a{color:inherit;text-decoration:none;font-weight:620;letter-spacing:-.5px;display:flex;gap:10px;align-items:center}
+.eyebrow{font:500 12px/1.3 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:1.5px;color:var(--lime);margin:48px 0 0}
+h1{font:400 clamp(40px,6vw,64px)/1.04 Georgia,"Times New Roman",serif;letter-spacing:-.05em;margin:16px 0 12px}
+p{color:#b6c1ba;max-width:62ch}
+table{width:100%;border-collapse:collapse;margin:32px 0;font-size:15px}
+th,td{text-align:left;padding:14px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:1.2px;color:var(--mut)}
+td a{color:var(--lime);text-decoration:none;font-family:ui-monospace,Menlo,monospace}
+td a:hover{text-decoration:underline}
+code{font-family:ui-monospace,Menlo,monospace;color:var(--mut);font-size:13px}
+.btn{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:50px;background:var(--lime);color:#15200f;font-weight:600;text-decoration:none;margin:8px 12px 48px 0}
+.btn.alt{background:none;color:var(--fg);border:1px solid #3c4b40}
+:focus-visible{outline:2px solid var(--lime);outline-offset:4px}
+@media(max-width:600px){td:nth-child(3),th:nth-child(3){display:none}}
+</style>
+</head>
+<body>
+<header><a href="/">Greenbanaanas</a><a href="/bouw.html">Bouwgrond</a></header>
+<main>
+  <p class="eyebrow">Namespace greenbanaanas / Worlds</p>
+  <h1>Worlds en grondwet</h1>
+  <p>Hier staan de openbare bestanden van de namespace: het formaat van een World, de grondwet die elke World erft, en de eerste World-bestanden. Elke World heeft een hash; een transitie verwijst naar de versie waaronder hij gebeurde.</p>
+  <table>
+    <thead><tr><th>Bestand</th><th>Wat</th><th>Hash (kort)</th></tr></thead>
+    <tbody>
+      <tr><td><a href="schema.md">schema.md</a></td><td>Het formaat <code>world/0.1</code>, de keuringsregels en hoe de hash wordt berekend</td><td>–</td></tr>
+      <tr><td><a href="grondwet.json">grondwet.json</a></td><td>De grondwet: zeven finale regels die elke World erft</td><td>–</td></tr>
+      <tr><td><a href="iridium.json">iridium.json</a></td><td>World iridium, district Studio: de eerste echte World (6 transities)</td><td><code>4b9135f4f7bc</code></td></tr>
+      <tr><td><a href="wifi.json">wifi.json</a></td><td>World wifi, district Thuis (4 transities)</td><td><code>50587b897467</code></td></tr>
+      <tr><td><a href="tesla.json">tesla.json</a></td><td>World tesla, district Onderweg (5 transities)</td><td><code>f2e9f4101e3f</code></td></tr>
+    </tbody>
+  </table>
+  <a class="btn" href="/bouw.html">Bouw een World</a><a class="btn alt" href="/land.html">Verken het land</a>
+</main>
+</body>
+</html>
