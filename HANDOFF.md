@@ -1,16 +1,17 @@
-# Handoff — bewijs per blad
-
-Afgerond op branch `codex/bewijs-per-blad`: RFC 6962-bewijzen, CLI, Studio-knop en uitleg. Implementatiecommit `ff79900`; niet gepusht. Tests: mcp 13/13, cloud 9/9; Chrome 1280/390 zonder consolefouten, bewijs/sabotage/herstel geslaagd met vaste live fixture. Mobiele horizontale overflow gemeten; zie verslag.
-
-Nieuwe bestanden: `core/bewijs.js`, `site/bewijs-pad.js`, `mcp/test/bewijs.test.js`, `verslagen/bewijs-per-blad.md`.
-Gewijzigd: `site/studio.html`, `site/uitleg.html`, `HANDOFF.md`.
-Geen half werk of open bestanden na commit. Volgende stap: dirigent beoordeelt en merge/pusht indien gewenst. Details en lokale verificatie: `verslagen/bewijs-per-blad.md`.
-
----
-
 # Handoff
 
 ## Wat af is
+
+### Merkle-bewijs per blad (RFC 6962, `opdrachten/bewijs-per-blad.md`) — Afgerond, getest en gepusht naar `main`
+
+- **Commits**: `ff79900` (implementatie), `a82179c` (verslag); gemerged naar `main` als fast-forward.
+- **Nieuwe bestanden**: `core/bewijs.js`, `site/bewijs-pad.js`, `mcp/test/bewijs.test.js`, `verslagen/bewijs-per-blad.md`.
+- **Gewijzigd**: `site/studio.html` (knop "Bewijs voor dit blad" per blad), `site/uitleg.html` (korte alinea).
+- **Implementatie**: `maakBewijs(bladhashes, index)` en `controleerBewijs(bladhash, index, aantal, bewijs, root)` volgens RFC 6962 §2.1.1 PATH en §2.1.2 verificatie; 0x00-bladhash, 0x01-knoophash, splitsing bij grootste macht van 2 < n.
+- **CLI**: `node core/bewijs.js <dagboek.json> <volgnummer>` drukt bewijs af als JSON.
+- **Tests**: mcp **13/13**, cloud **9/9**; alle posities n=1..17, bitflips, vaste live vector `c3be4ec2a940` / `940bf2482fea` met root `4f48df02579f`.
+- **Review**: agy beoordeelde tegen RFC 6962 en opdracht — **goedgekeurd** (cryptografisch correct).
+- **Hashes ongewijzigd**: grondwet `6d97f853c9e9`, iridium `4b9135f4f7bc`, wifi `50587b897467`, tesla `f2e9f4101e3f`, bitmap `12f7577249a7`, live root `4f48df02579f`.
 
 ### Bitmap wordt een World in Greenbanaanas (`opdrachten/bitmap-world.md`) — Afgerond, getest en gepusht naar `main`
 
