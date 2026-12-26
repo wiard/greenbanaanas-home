@@ -42,8 +42,8 @@ BANANA-0001 (The Wanderer) is gereserveerd maar heeft nog nooit gehandeld. De se
 | 2 | klaar | main | 4329882 gemerged, agy goedgekeurd |
 | 3 | klaar | main | 943aec4 gemerged, agy goedgekeurd |
 | 4 | klaar | main | 79cb52f gemerged, agy goedgekeurd |
-| 5 | open | | |
-| 6 | open | | |
+| 5 | klaar | main | 7fed244 gemerged, Codex goedgekeurd |
+| 6 | klaar | main | HANDOFF.md bijgewerkt met eigenaarinstructies |
 
 ## Spelregels
 

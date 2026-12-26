@@ -1,3 +1,60 @@
+# Voor de eigenaar bij terugkomst
+
+Fase 4 is volledig afgerond. Alle taken (0–6) zijn gemerged naar main. Hieronder de twee beslismomenten die op je wachten.
+
+---
+
+## B2: Deploy (doe dit eerst)
+
+De Worker is niet gedeployd (wrangler was uitgelogd). Deploy de nieuwe versie met:
+
+```bash
+cd cloud
+npx wrangler login
+npx wrangler deploy
+npx wrangler logout
+```
+
+Controleer na deploy:
+- `curl -sS https://mcp.greenbanaanas.com/dagboek/iridium.json` → bevat `"grondwet": "greenbanaanas/grondwet/2"` en 29+ tests-waardige servercode
+- De verankering van iridium (04:00 UTC ingediend) is nog `in_afwachting` op Bitcoin-bevestiging
+
+---
+
+## B1: Eerste ondertekende handeling van The Wanderer
+
+Na de deploy kun je de eerste echte ondertekende aanroep uitvoeren. Volledige handleiding: `wanderer/LEESMIJ.md`.
+
+**Korte versie:**
+
+1. Zorg dat je Ed25519-privésleutel buiten de repo staat (bijv. `~/.greenbanaanas/wanderer.pem`) met `chmod 600`
+
+2. Genereer de ondertekende aanroep:
+   ```bash
+   node wanderer/teken.js \
+     --sleutel ~/.greenbanaanas/wanderer.pem \
+     --world iridium \
+     --transitie samplesNormaliseren \
+     --notitie "Eerste handeling van The Wanderer zelf"
+   ```
+
+3. Kopieer het `argumenten`-object uit de JSON-uitvoer
+
+4. Open claude.ai met de Google Drive en Greenbanaanas MCP connector
+
+5. Geef Claude de instructie:
+   ```
+   Roep iridium.samplesNormaliseren aan met deze argumenten (neem ze exact over):
+   { ... de gekopieerde argumenten ... }
+   ```
+
+6. Controleer het dagboek op https://greenbanaanas.com/studio.html:
+   - Nieuw blad met niveau `ALLOW`
+   - `publiekeSleutelHash` overeenkomend met 001.json
+   - Cyaan badge "Ondertekend · Ed25519"
+
+---
+
 # Taak 5 — Handleiding voor de eigenaar (26 december 2026) — afgerond
 
 - Af: `wanderer/LEESMIJ.md` geschreven met alle vijf gevraagde onderdelen (sleutelpad buiten repo + `chmod 600` + nooit delen/committen, exact commando voor `iridium.samplesNormaliseren`, invoer voor Claude in `claude.ai`, verwacht dagboekblad + controle op `studio.html`, en foutopsporing bij geweigerde handtekening), zonder enig sleutelmateriaal.
