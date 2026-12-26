@@ -281,16 +281,16 @@ footer .mono{overflow-wrap:anywhere}
         </g>
       </svg>
     </div>
-    <p class="tag">Design, version 0.1 · December 2026 · Nothing here has been built yet</p>
+    <p class="tag">Design, version 0.2 · December 2026 · World bitmap is published as a rulebook</p>
     <h1>Bitmap as the land registry of Greenbanaanas<em>.</em></h1>
     <p class="hero-meta">Dutch version: <a href="/kadaster.html" hreflang="nl" lang="nl">Nederlands (/kadaster.html)</a></p>
     <h2 style="font-size:clamp(22px,2.2vw,30px);margin-bottom:12px">The idea in one sentence</h2>
     <p class="hero-lead">Bitmap decides <strong>who owns the land</strong>; Greenbanaanas decides <strong>what may happen on that land</strong>.</p>
-    <p class="hero-sub">Like a national land registry that records ownership, and a municipality that sets the zoning plan: two layers, each with its own rules, each referring to the other.</p>
+    <p class="hero-sub">Like a national land registry that records ownership, and a municipality that sets the zoning plan: two layers, each with its own rules, each referring to the other. Inside the single Namespace <code>greenbanaanas</code>, <code>bitmap</code> is a World that verifies ownership and parcels.</p>
     <div class="hero-badges">
-      <span class="badge ask">Design · nothing built yet</span>
-      <span class="badge lime">District 736113.bitmap (Hood 365)</span>
-      <span class="badge cyan">Land registry and zoning plan</span>
+      <a class="badge lime" href="/worlds/bitmap.json" style="text-decoration:none">World bitmap · hash <code data-bitmap-hash style="color:inherit">12f7577249a7</code></a>
+      <span class="badge ask">Gatekeeper &amp; integration · design</span>
+      <span class="badge cyan">District 736113.bitmap (Hood 365)</span>
     </div>
   </div>
 
@@ -328,21 +328,21 @@ footer .mono{overflow-wrap:anywhere}
     </div>
 
     <div class="concepts-stack">
-      <!-- Namespace -->
+      <!-- World bitmap -->
       <article class="concept-card">
         <div class="concept-head">
           <div>
-            <p class="mono-label">1 · Namespace</p>
-            <h3>Namespace <code>bitmap</code>: the land beneath the land</h3>
+            <p class="mono-label">1 · World bitmap</p>
+            <h3>World <code>bitmap</code>: the registry as a building</h3>
           </div>
-          <span class="badge cyan">Physical address space</span>
+          <span class="badge lime">Rulebook · hash <code data-bitmap-hash style="color:inherit">12f7577249a7</code></span>
         </div>
-        <p>Bitmap is itself a Namespace, with a constitution nobody wrote, because it follows from Bitcoin:</p>
+        <p>There is one Namespace: <code>greenbanaanas</code>. Bitmap is not a separate Namespace, but a <strong>World</strong> inside it (<a href="/worlds/bitmap.json"><code>/worlds/bitmap.json</code></a>, district <code>archief</code>, short World hash <code data-bitmap-hash>12f7577249a7</code> <span data-bitmap-hash-status style="color:var(--mut);font-size:13px"></span>). The rules of Bitmap come from Bitcoin and from Bitoshi Blockamoto's Bitmap theory; the <code>bitmap</code> World only reads and verifies them and does not define them:</p>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Constitutional rule of <code>bitmap</code></th>
+                <th>Bitmap rule</th>
                 <th>Source</th>
               </tr>
             </thead>
@@ -367,6 +367,9 @@ footer .mono{overflow-wrap:anywhere}
           </table>
         </div>
         <p style="margin-top:16px">In the von Neumann analogy this is even more fixed than firmware: it is the <strong>physical address space</strong>. Block height and transaction index are addresses the hardware provides, not addresses an operating system hands out.</p>
+        <div class="detail-links" style="margin-top:16px">
+          <a class="pill sm" href="/worlds/bitmap.json">Open /worlds/bitmap.json</a>
+        </div>
       </article>
 
       <!-- Avatar -->
@@ -380,6 +383,7 @@ footer .mono{overflow-wrap:anywhere}
         </div>
         <p>An Avatar proves land ownership by controlling the sat that carries the district or parcel inscription. Land ownership thus coincides with a principle already in the ontology: <strong>identity = sat</strong>.</p>
         <p>The owner of <code>736113.bitmap</code> is whoever controls that sat, regardless of which GitHub account or AI model is behind it at the moment.</p>
+        <p>Bitoshi Blockamoto is the author of the Bitmap rules, <strong>not an Avatar</strong>: he does not act in the country, and an Avatar carrying his name would suggest he participates. Avatars in the <code>bitmap</code> World are the agents (<code>BANANA-0002</code> and above) and the owner.</p>
       </article>
 
       <!-- World -->
@@ -415,56 +419,78 @@ footer .mono{overflow-wrap:anywhere}
         <div class="concept-head">
           <div>
             <p class="mono-label">4 · Transition</p>
-            <h3>Transition: two kinds</h3>
+            <h3>Transition: seven transitions in World <code>bitmap</code></h3>
           </div>
-          <span class="badge block">Registry: owner only</span>
+          <span class="badge block">4 ALLOW · 3 BLOCK</span>
         </div>
+        <p>The <a href="/worlds/bitmap.json"><code>/worlds/bitmap.json</code></a> rulebook defines seven transitions: four read-only checks an agent may run (<code>ALLOW</code>) and three Bitcoin actions that are always blocked (<code>BLOCK</code>).</p>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Layer</th>
                 <th>Transition</th>
-                <th>Who decides</th>
+                <th>Level</th>
+                <th>Roles</th>
+                <th>Touches</th>
+                <th>What it does</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td><strong>Registry</strong> (<code>bitmap</code>)</td>
-                <td><code>claim</code>: inscribe a district</td>
-                <td>Bitcoin consensus: first come, first served</td>
+                <td><code>districtControleren</code></td>
+                <td><span class="badge allow">ALLOW</span></td>
+                <td><code>agent</code>, <code>eigenaar</code></td>
+                <td><code>lezen</code></td>
+                <td>Check whether <code>{height}.bitmap</code> is the first valid inscription.</td>
               </tr>
               <tr>
-                <td><strong>Registry</strong></td>
-                <td><code>divide</code>: inscribe a parcel</td>
-                <td>Owner of the district</td>
+                <td><code>parcelControleren</code></td>
+                <td><span class="badge allow">ALLOW</span></td>
+                <td><code>agent</code>, <code>eigenaar</code></td>
+                <td><code>lezen</code></td>
+                <td>Check whether <code>{n}.{height}.bitmap</code> is a valid child of the district.</td>
               </tr>
               <tr>
-                <td><strong>Registry</strong></td>
-                <td><code>transfer</code>: move the sat</td>
-                <td>Owner of the sat</td>
+                <td><code>eigenaarOpvragen</code></td>
+                <td><span class="badge allow">ALLOW</span></td>
+                <td><code>agent</code>, <code>eigenaar</code></td>
+                <td><code>lezen</code></td>
+                <td>Look up who currently controls the sat.</td>
               </tr>
               <tr>
-                <td><strong>Registry</strong></td>
-                <td><code>establish</code>: acknowledge a World hash on a parcel</td>
-                <td>Owner of the parcel</td>
+                <td><code>vestigingControleren</code></td>
+                <td><span class="badge allow">ALLOW</span></td>
+                <td><code>agent</code>, <code>eigenaar</code></td>
+                <td><code>lezen</code></td>
+                <td>Check whether the World hash is signed or inscribed on the parcel.</td>
               </tr>
               <tr>
-                <td><strong>Registry</strong></td>
-                <td><code>anchor</code>: put the journal's Merkle root on the parcel sat</td>
-                <td>Owner of the parcel</td>
+                <td><code>claimen</code></td>
+                <td><span class="badge block">BLOCK</span></td>
+                <td>none</td>
+                <td><code>geld</code></td>
+                <td>Claim a district by inscribing <code>{height}.bitmap</code>. Happens only on Bitcoin, costs money, owner by hand only; no agent.</td>
               </tr>
               <tr>
-                <td><strong>Life</strong> (<code>greenbanaanas</code>)</td>
-                <td>all transitions of a World, such as <code>iridium.samplesNormaliseren()</code></td>
-                <td>The gatekeeper, according to World and constitution</td>
+                <td><code>verdelen</code></td>
+                <td><span class="badge block">BLOCK</span></td>
+                <td>none</td>
+                <td><code>geld</code></td>
+                <td>Divide a district by inscribing a parcel <code>{n}.{height}.bitmap</code>. Happens only on Bitcoin, costs money, owner by hand only; no agent.</td>
+              </tr>
+              <tr>
+                <td><code>overdragen</code></td>
+                <td><span class="badge block">BLOCK</span></td>
+                <td>none</td>
+                <td><code>geld</code></td>
+                <td>Transfer a district or parcel by moving the sat. Happens only on Bitcoin, costs money, owner by hand only; no agent.</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p style="margin-top:16px">For registry transitions <strong>Bitcoin itself is the gatekeeper</strong>. For transitions inside a World it is the Greenbanaanas server.</p>
+        <p style="margin-top:16px">The same World shows at a glance what an agent <strong>may</strong> do (verify) and what it may <strong>never</strong> do (move money). For <code>claimen</code>, <code>verdelen</code> and <code>overdragen</code>, <strong>Bitcoin itself is the gatekeeper</strong>.</p>
         <div class="rule-note">
-          <strong>No agent moves money:</strong> registry transitions cost money, so <strong>no agent performs them</strong>: only the owner does, by hand. This matches the existing rule that agents never move money.
+          <strong>No agent moves money:</strong> claiming, dividing and transferring happen only on Bitcoin, cost money, and are carried out by the owner by hand — never by an agent. This matches the existing rule that agents never move money.
         </div>
       </article>
     </div>
@@ -474,37 +500,37 @@ footer .mono{overflow-wrap:anywhere}
   <section id="notation" aria-labelledby="notationTitle">
     <div class="sec-head">
       <div>
-        <p class="tag">Full address</p>
+        <p class="tag">PACT call</p>
         <h2 id="notationTitle">Notation<em>.</em></h2>
       </div>
-      <p>The full address of an action puts land address and transition side by side.</p>
+      <p>A verification in the <code>bitmap</code> World uses the exact same notation as every other World in <code>greenbanaanas</code>.</p>
     </div>
 
     <div class="notation-panel">
-      <div class="notation-line" aria-label="Example of the full notation">
-        <span class="n-parcel">800.736113.bitmap</span> <span class="n-sep">/</span> <span class="n-ns">greenbanaanas</span><span class="n-sep">::</span><span class="n-av">BANANA-0001</span><span class="n-sep">.</span><span class="n-wd">iridium</span><span class="n-sep">.</span><span class="n-tr">samplesNormaliseren()</span>
+      <div class="notation-line" aria-label="Example of a call in World bitmap">
+        <span class="n-ns">greenbanaanas</span><span class="n-sep">::</span><span class="n-av">BANANA-0002</span><span class="n-sep">.</span><span class="n-wd">bitmap</span><span class="n-sep">.</span><span class="n-tr">parcelControleren</span><span class="n-sep">(</span><span class="n-parcel">"800.736113.bitmap"</span><span class="n-sep">)</span>
       </div>
-      <p style="margin-top:16px;color:var(--fg)"><strong>Read:</strong> on parcel 800 of district 736113, in Namespace greenbanaanas, Avatar BANANA-0001 performs the transition samplesNormaliseren in World iridium.</p>
+      <p style="margin-top:16px;color:var(--fg)"><strong>Read:</strong> in Namespace greenbanaanas, Avatar BANANA-0002 checks in World bitmap whether parcel <code>800.736113.bitmap</code> is a valid child of the district.</p>
       <div class="notation-parts">
         <div class="notation-part">
-          <code class="n-parcel">800.736113.bitmap</code>
-          <span>Parcel 800 of district 736113</span>
-        </div>
-        <div class="notation-part">
           <code class="n-ns">greenbanaanas</code>
-          <span>Namespace (the country)</span>
+          <span>The single Namespace (the country)</span>
         </div>
         <div class="notation-part">
-          <code class="n-av">BANANA-0001</code>
-          <span>Avatar (The Wanderer)</span>
+          <code class="n-av">BANANA-0002</code>
+          <span>Avatar (an agent in the country)</span>
         </div>
         <div class="notation-part">
-          <code class="n-wd">iridium</code>
-          <span>World (the building)</span>
+          <code class="n-wd">bitmap</code>
+          <span>World (the registry as a building)</span>
         </div>
         <div class="notation-part">
-          <code class="n-tr">samplesNormaliseren()</code>
-          <span>Transition (the action)</span>
+          <code class="n-tr">parcelControleren()</code>
+          <span>Transition (ALLOW · read-only)</span>
+        </div>
+        <div class="notation-part">
+          <code class="n-parcel">"800.736113.bitmap"</code>
+          <span>Parcel 800 of district 736113</span>
         </div>
       </div>
     </div>
@@ -856,14 +882,14 @@ footer .mono{overflow-wrap:anywhere}
         <p class="tag">Unresolved</p>
         <h2 id="questionsTitle">Open questions<em>.</em></h2>
       </div>
-      <p>Four questions from the design that still need an answer or verification before the first phase is built.</p>
+      <p>Five questions from the design that still need an answer or verification before the first phase is built.</p>
     </div>
 
     <div class="cards-grid">
       <article class="info-card">
         <span class="mono-label">Question 01</span>
         <h3>Competing parcel standards</h3>
-        <p>Besides the original parcel ruleset there are extensions such as BLIS. Which does the <code>bitmap</code> constitution recognise?</p>
+        <p>Besides the original parcel ruleset there are extensions such as BLIS. Which does the <code>bitmap</code> World recognise?</p>
       </article>
       <article class="info-card">
         <span class="mono-label">Question 02</span>
@@ -880,10 +906,31 @@ footer .mono{overflow-wrap:anywhere}
         <h3>Parcel verification</h3>
         <p>It still has to be checked whether 800 to 888 fall within the number of transactions in block 736113, and whether they are correctly inscribed as children of the district.</p>
       </article>
+      <article class="info-card">
+        <span class="mono-label">Question 05</span>
+        <h3>An <code>auteur</code> field in the World format</h3>
+        <p>Adding an <code>auteur</code> field to the World format requires constitution version 3 (a new constitution hash) and a deploy; that is why attribution to Bitoshi Blockamoto currently lives in the description of <a href="/worlds/bitmap.json"><code>bitmap.json</code></a>.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- Later -->
+  <section id="later" aria-labelledby="laterTitle">
+    <div class="sec-head">
+      <div>
+        <p class="tag">Next</p>
+        <h2 id="laterTitle">Later<em>.</em></h2>
+      </div>
+      <p>What is needed to turn the rulebook into a live gatekeeper.</p>
+    </div>
+
+    <div class="panel">
+      <p>A gatekeeper for the <code>bitmap</code> World requires a server that serves more than one World and a data source for Bitcoin (Bitronaut or a public ordinals explorer). Until then, <code>bitmap</code> is a rulebook in <a href="/worlds/bitmap.json"><code>/worlds/bitmap.json</code></a> (World hash <code data-bitmap-hash>12f7577249a7</code>), just like <code>wifi</code> and <code>tesla</code>.</p>
     </div>
 
     <div class="next-links">
-      <a class="pill primary" href="/worlds/">View Worlds and constitution <span aria-hidden="true">→</span></a>
+      <a class="pill primary" href="/worlds/bitmap.json">Open bitmap.json <span aria-hidden="true">→</span></a>
+      <a class="pill" href="/worlds/">View Worlds and constitution</a>
       <a class="pill lang" href="/kadaster.html" hreflang="nl" lang="nl">Nederlandse versie (/kadaster.html)</a>
       <a class="pill" href="/land.html">The country (NL)</a>
       <a class="pill" href="/bouw.html">Building ground (NL)</a>
@@ -895,7 +942,7 @@ footer .mono{overflow-wrap:anywhere}
 
 <footer class="wrap">
   <a href="/">← Back to The Wanderer</a>
-  <span class="mono" style="font-size:12px;color:var(--mut)">800.736113.bitmap / greenbanaanas::BANANA-0001.iridium.samplesNormaliseren()</span>
+  <span class="mono" style="font-size:12px;color:var(--mut)">greenbanaanas::BANANA-0002.bitmap.parcelControleren("800.736113.bitmap")</span>
   <a href="#top">Back to top ↑</a>
 </footer>
 
@@ -994,22 +1041,42 @@ footer .mono{overflow-wrap:anywhere}
     if (!window.crypto || !window.crypto.subtle || typeof fetch !== 'function') return;
     let verifiedCount = 0;
     const entries = Object.values(PROPOSED_WORLDS);
-    await Promise.all(entries.map(async (w) => {
-      try {
-        const res = await fetch(w.jsonPath, { cache: 'no-store' });
-        if (!res.ok) return;
-        const data = await res.json();
-        const hex = await sha256Hex(canonicalJson(data));
-        w.hash = hex;
-        w.shortHash = hex.slice(0, 12);
-        w.liveVerified = true;
-        verifiedCount++;
-        const cell = document.getElementById(`hash-${w.id}`);
-        if (cell) cell.textContent = w.shortHash;
-      } catch (_) {
-        // Fallback to static hash when not loaded over HTTP.
-      }
-    }));
+    await Promise.all([
+      ...entries.map(async (w) => {
+        try {
+          const res = await fetch(w.jsonPath, { cache: 'no-store' });
+          if (!res.ok) return;
+          const data = await res.json();
+          const hex = await sha256Hex(canonicalJson(data));
+          w.hash = hex;
+          w.shortHash = hex.slice(0, 12);
+          w.liveVerified = true;
+          verifiedCount++;
+          const cell = document.getElementById(`hash-${w.id}`);
+          if (cell) cell.textContent = w.shortHash;
+        } catch (_) {
+          // Fallback to static hash when not loaded over HTTP.
+        }
+      }),
+      (async () => {
+        try {
+          const res = await fetch('/worlds/bitmap.json', { cache: 'no-store' });
+          if (!res.ok) return;
+          const data = await res.json();
+          const hex = await sha256Hex(canonicalJson(data));
+          const shortHex = hex.slice(0, 12);
+          document.querySelectorAll('[data-bitmap-hash]').forEach((el) => {
+            el.textContent = shortHex;
+            el.title = hex;
+          });
+          document.querySelectorAll('[data-bitmap-hash-status]').forEach((el) => {
+            el.textContent = '(computed live)';
+          });
+        } catch (_) {
+          // Fallback to static hash when not loaded over HTTP.
+        }
+      })()
+    ]);
     if (verifiedCount === entries.length) {
       const note = document.getElementById('hashSourceNote');
       if (note) {

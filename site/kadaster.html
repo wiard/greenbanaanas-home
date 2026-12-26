@@ -289,14 +289,14 @@ footer .mono{overflow-wrap:anywhere}
         </g>
       </svg>
     </div>
-    <p class="tag">Ontwerp, versie 0.1 · 25 december 2026 · Nog niets hiervan is gebouwd</p>
+    <p class="tag">Ontwerp, versie 0.2 · 26 december 2026 · World bitmap staat als regelboek online</p>
     <h1>Bitmap als kadaster<em>.</em></h1>
     <p class="hero-lead">Bitmap bepaalt <strong>wie de grond bezit</strong>, Greenbanaanas bepaalt <strong>wat er op die grond mag gebeuren</strong>.</p>
-    <p class="hero-sub">Zoals in Nederland het Kadaster eigendom vastlegt en de gemeente het bestemmingsplan: twee lagen, elk met eigen regels, die naar elkaar verwijzen.</p>
+    <p class="hero-sub">Zoals in Nederland het Kadaster eigendom vastlegt en de gemeente het bestemmingsplan: twee lagen, elk met eigen regels, die naar elkaar verwijzen. Binnen de ene Namespace <code>greenbanaanas</code> is <code>bitmap</code> een World die eigendom en parcels controleert.</p>
     <div class="hero-badges">
-      <span class="badge ask">Ontwerp · nog niet gebouwd</span>
-      <span class="badge lime">District 736113.bitmap (Hood 365)</span>
-      <span class="badge cyan">Kadaster tegenover bestemmingsplan</span>
+      <a class="badge lime" href="/worlds/bitmap.json" style="text-decoration:none">World bitmap · hash <code data-bitmap-hash style="color:inherit">12f7577249a7</code></a>
+      <span class="badge ask">Poortwachter &amp; koppeling · ontwerp</span>
+      <span class="badge cyan">District 736113.bitmap (Hood 365)</span>
     </div>
   </div>
 
@@ -334,21 +334,21 @@ footer .mono{overflow-wrap:anywhere}
     </div>
 
     <div class="concepts-stack">
-      <!-- Namespace -->
+      <!-- World bitmap -->
       <article class="concept-card">
         <div class="concept-head">
           <div>
-            <p class="mono-label">1 · Namespace</p>
-            <h3>Namespace <code>bitmap</code>: het land onder het land</h3>
+            <p class="mono-label">1 · World bitmap</p>
+            <h3>World <code>bitmap</code>: het kadaster als gebouw</h3>
           </div>
-          <span class="badge cyan">Fysieke adresruimte</span>
+          <span class="badge lime">Regelboek · hash <code data-bitmap-hash style="color:inherit">12f7577249a7</code></span>
         </div>
-        <p>Bitmap is zelf een Namespace, met een grondwet die niemand heeft geschreven maar die uit Bitcoin volgt:</p>
+        <p>Er is één Namespace: <code>greenbanaanas</code>. Bitmap is geen eigen Namespace meer, maar een <strong>World</strong> daarbinnen (<a href="/worlds/bitmap.json"><code>/worlds/bitmap.json</code></a>, district <code>archief</code>, korte World-hash <code data-bitmap-hash>12f7577249a7</code> <span data-bitmap-hash-status style="color:var(--mut);font-size:13px"></span>). De regels van Bitmap zelf komen van Bitcoin en uit de Bitmap-theorie van Bitoshi Blockamoto; de World <code>bitmap</code> leest en controleert ze alleen en bepaalt ze niet:</p>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Grondwetregel van <code>bitmap</code></th>
+                <th>Regel van Bitmap</th>
                 <th>Bron</th>
               </tr>
             </thead>
@@ -373,6 +373,9 @@ footer .mono{overflow-wrap:anywhere}
           </table>
         </div>
         <p style="margin-top:16px">In de analogie van von Neumann is dit nog vaster dan firmware: het is de <strong>fysieke adresruimte</strong>. Bloknummer en transactie-index zijn adressen die de hardware oplevert, niet adressen die een besturingssysteem uitdeelt.</p>
+        <div class="detail-links" style="margin-top:16px">
+          <a class="pill sm" href="/worlds/bitmap.json">Open /worlds/bitmap.json</a>
+        </div>
       </article>
 
       <!-- Avatar -->
@@ -386,6 +389,7 @@ footer .mono{overflow-wrap:anywhere}
         </div>
         <p>Een Avatar bewijst grondbezit door de sat te beheren waarop de district- of parcelinscriptie staat. Daarmee valt grondbezit samen met het principe dat al in de ontologie zit: <strong>identiteit = sat</strong>.</p>
         <p>De eigenaar van <code>736113.bitmap</code> is wie die sat beheert, ongeacht welk GitHub-account of AI-model er op dat moment aan zit.</p>
+        <p>Bitoshi Blockamoto is de auteur van de Bitmap-regels, <strong>geen Avatar</strong>: hij handelt niet in het land, en een Avatar met zijn naam zou suggereren dat hij meedoet. Avatars in de World <code>bitmap</code> zijn de agents (<code>BANANA-0002</code> en hoger) en de eigenaar.</p>
       </article>
 
       <!-- World -->
@@ -420,56 +424,78 @@ footer .mono{overflow-wrap:anywhere}
         <div class="concept-head">
           <div>
             <p class="mono-label">4 · Transitie</p>
-            <h3>Twee soorten: kadaster en leven</h3>
+            <h3>Zeven transities in World <code>bitmap</code></h3>
           </div>
-          <span class="badge block">Kadaster: alleen eigenaar</span>
+          <span class="badge block">4 ALLOW · 3 BLOCK</span>
         </div>
+        <p>In <a href="/worlds/bitmap.json"><code>/worlds/bitmap.json</code></a> staan zeven transities: vier leescontroles die een agent mag uitvoeren (<code>ALLOW</code>) en drie Bitcoin-stappen die altijd geblokkeerd zijn (<code>BLOCK</code>).</p>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Laag</th>
                 <th>Transitie</th>
-                <th>Wie beslist</th>
+                <th>Niveau</th>
+                <th>Rollen</th>
+                <th>Raakt</th>
+                <th>Wat het doet</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td><strong>Kadaster</strong> (<code>bitmap</code>)</td>
-                <td><code>claimen</code>: een district inscriberen</td>
-                <td>Bitcoin-consensus: wie het eerst is</td>
+                <td><code>districtControleren</code></td>
+                <td><span class="badge allow">ALLOW</span></td>
+                <td><code>agent</code>, <code>eigenaar</code></td>
+                <td><code>lezen</code></td>
+                <td>Controleer of <code>{hoogte}.bitmap</code> de eerste geldige inscriptie is.</td>
               </tr>
               <tr>
-                <td><strong>Kadaster</strong></td>
-                <td><code>verdelen</code>: een parcel inscriberen</td>
-                <td>Eigenaar van het district</td>
+                <td><code>parcelControleren</code></td>
+                <td><span class="badge allow">ALLOW</span></td>
+                <td><code>agent</code>, <code>eigenaar</code></td>
+                <td><code>lezen</code></td>
+                <td>Controleer of <code>{n}.{hoogte}.bitmap</code> een geldig kind van het district is.</td>
               </tr>
               <tr>
-                <td><strong>Kadaster</strong></td>
-                <td><code>overdragen</code>: de sat verplaatsen</td>
-                <td>Eigenaar van de sat</td>
+                <td><code>eigenaarOpvragen</code></td>
+                <td><span class="badge allow">ALLOW</span></td>
+                <td><code>agent</code>, <code>eigenaar</code></td>
+                <td><code>lezen</code></td>
+                <td>Vraag op wie nu de sat beheert.</td>
               </tr>
               <tr>
-                <td><strong>Kadaster</strong></td>
-                <td><code>vestigen</code>: World-hash erkennen op een parcel</td>
-                <td>Eigenaar van het parcel</td>
+                <td><code>vestigingControleren</code></td>
+                <td><span class="badge allow">ALLOW</span></td>
+                <td><code>agent</code>, <code>eigenaar</code></td>
+                <td><code>lezen</code></td>
+                <td>Controleer of de World-hash ondertekend of geïnscribeerd op het parcel staat.</td>
               </tr>
               <tr>
-                <td><strong>Kadaster</strong></td>
-                <td><code>verankeren</code>: Merkle-root van het dagboek op de parcel-sat zetten</td>
-                <td>Eigenaar van het parcel</td>
+                <td><code>claimen</code></td>
+                <td><span class="badge block">BLOCK</span></td>
+                <td>geen</td>
+                <td><code>geld</code></td>
+                <td>Claim een district door <code>{hoogte}.bitmap</code> te inscriberen. Gebeurt alleen op Bitcoin, kost geld, alleen de eigenaar met de hand; geen agent.</td>
               </tr>
               <tr>
-                <td><strong>Leven</strong> (<code>greenbanaanas</code>)</td>
-                <td>Alle transities van een World, zoals <code>iridium.samplesNormaliseren()</code></td>
-                <td>De poortwachter, volgens World en grondwet</td>
+                <td><code>verdelen</code></td>
+                <td><span class="badge block">BLOCK</span></td>
+                <td>geen</td>
+                <td><code>geld</code></td>
+                <td>Verdeel een district door een parcel <code>{n}.{hoogte}.bitmap</code> te inscriberen. Gebeurt alleen op Bitcoin, kost geld, alleen de eigenaar met de hand; geen agent.</td>
+              </tr>
+              <tr>
+                <td><code>overdragen</code></td>
+                <td><span class="badge block">BLOCK</span></td>
+                <td>geen</td>
+                <td><code>geld</code></td>
+                <td>Draag een district of parcel over door de sat te verplaatsen. Gebeurt alleen op Bitcoin, kost geld, alleen de eigenaar met de hand; geen agent.</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p style="margin-top:16px">Voor kadastertransities is <strong>Bitcoin zelf de poortwachter</strong>. Voor transities in een World is dat de Greenbanaanas-server.</p>
+        <p style="margin-top:16px">Dezelfde World laat zo in één oogopslag zien wat een agent <strong>wel</strong> mag (controleren) en wat een agent <strong>nooit</strong> mag (geld bewegen). Voor <code>claimen</code>, <code>verdelen</code> en <code>overdragen</code> blijft <strong>Bitcoin zelf de poortwachter</strong>.</p>
         <div class="rule-note">
-          <strong>Geen agent beweegt geld:</strong> kadastertransities kosten geld, dus geen agent voert ze uit. Dat doet alleen de eigenaar, met de hand. Dit sluit aan op de bestaande grondwetregel dat agents nooit geld bewegen.
+          <strong>Geen agent beweegt geld:</strong> claimen, verdelen en overdragen kosten geld en gebeuren alleen op Bitcoin, door de eigenaar met de hand. Dit sluit direct aan op de grondwetregel dat agents nooit geld bewegen.
         </div>
       </article>
     </div>
@@ -479,37 +505,37 @@ footer .mono{overflow-wrap:anywhere}
   <section id="notatie" aria-labelledby="notatieTitel">
     <div class="sec-head">
       <div>
-        <p class="tag">Volledig adres</p>
+        <p class="tag">PACT-aanroep</p>
         <h2 id="notatieTitel">De notatie<em>.</em></h2>
       </div>
-      <p>Grondadres en handeling naast elkaar, gescheiden door een schuine streep.</p>
+      <p>Een controle in de World <code>bitmap</code> volgt precies dezelfde notatie als alle andere Worlds in <code>greenbanaanas</code>.</p>
     </div>
 
     <div class="notation-panel">
-      <div class="notation-line" aria-label="Voorbeeld van de volledige notatie">
-        <span class="n-parcel">800.736113.bitmap</span> <span class="n-sep">/</span> <span class="n-ns">greenbanaanas</span><span class="n-sep">::</span><span class="n-av">BANANA-0001</span><span class="n-sep">.</span><span class="n-wd">iridium</span><span class="n-sep">.</span><span class="n-tr">samplesNormaliseren()</span>
+      <div class="notation-line" aria-label="Voorbeeld van een aanroep in World bitmap">
+        <span class="n-ns">greenbanaanas</span><span class="n-sep">::</span><span class="n-av">BANANA-0002</span><span class="n-sep">.</span><span class="n-wd">bitmap</span><span class="n-sep">.</span><span class="n-tr">parcelControleren</span><span class="n-sep">(</span><span class="n-parcel">"800.736113.bitmap"</span><span class="n-sep">)</span>
       </div>
-      <p style="margin-top:16px;color:var(--fg)"><strong>Lees:</strong> op parcel 800 van district 736113, in Namespace greenbanaanas, doet Avatar BANANA-0001 in World iridium de transitie samplesNormaliseren.</p>
+      <p style="margin-top:16px;color:var(--fg)"><strong>Lees:</strong> in Namespace greenbanaanas controleert Avatar BANANA-0002 in World bitmap of parcel <code>800.736113.bitmap</code> een geldig kind van het district is.</p>
       <div class="notation-parts">
         <div class="notation-part">
-          <code class="n-parcel">800.736113.bitmap</code>
-          <span>Parcel 800 in district 736113</span>
-        </div>
-        <div class="notation-part">
           <code class="n-ns">greenbanaanas</code>
-          <span>Namespace (het land)</span>
+          <span>De enige Namespace (het land)</span>
         </div>
         <div class="notation-part">
-          <code class="n-av">BANANA-0001</code>
-          <span>Avatar (The Wanderer)</span>
+          <code class="n-av">BANANA-0002</code>
+          <span>Avatar (een agent in het land)</span>
         </div>
         <div class="notation-part">
-          <code class="n-wd">iridium</code>
-          <span>World (het gebouw)</span>
+          <code class="n-wd">bitmap</code>
+          <span>World (het kadaster als gebouw)</span>
         </div>
         <div class="notation-part">
-          <code class="n-tr">samplesNormaliseren()</code>
-          <span>Transitie (de handeling)</span>
+          <code class="n-tr">parcelControleren()</code>
+          <span>Transitie (ALLOW · lezen)</span>
+        </div>
+        <div class="notation-part">
+          <code class="n-parcel">"800.736113.bitmap"</code>
+          <span>Parcel 800 in district 736113</span>
         </div>
       </div>
     </div>
@@ -752,14 +778,14 @@ footer .mono{overflow-wrap:anywhere}
         <p class="tag">Nog niet opgelost</p>
         <h2 id="vragenTitel">Open vragen<em>.</em></h2>
       </div>
-      <p>Vier vragen uit het ontwerp waarop nog een antwoord of controle nodig is voordat de eerste fase wordt gebouwd.</p>
+      <p>Vijf vragen uit het ontwerp waarop nog een antwoord of controle nodig is voordat de eerste fase wordt gebouwd.</p>
     </div>
 
     <div class="questions-grid">
       <article class="q-card">
         <span class="mono-label">Vraag 01</span>
         <h3>Concurrerende parcelstandaarden</h3>
-        <p>Naast de oorspronkelijke parcel-ruleset bestaan uitbreidingen zoals BLIS. Welke erkent de grondwet van <code>bitmap</code>?</p>
+        <p>Naast de oorspronkelijke parcel-ruleset bestaan uitbreidingen zoals BLIS. Welke erkent de World <code>bitmap</code>?</p>
       </article>
       <article class="q-card">
         <span class="mono-label">Vraag 02</span>
@@ -776,10 +802,31 @@ footer .mono{overflow-wrap:anywhere}
         <h3>Controle van de parcels</h3>
         <p>Het is nog na te gaan of 800 tot en met 888 binnen het aantal transacties van blok 736113 vallen, en of ze correct als kind van het district zijn geïnscribeerd.</p>
       </article>
+      <article class="q-card">
+        <span class="mono-label">Vraag 05</span>
+        <h3>Veld <code>auteur</code> in het World-formaat</h3>
+        <p>Een apart veld <code>auteur</code> in het World-formaat vergt grondwet versie 3 (een nieuwe grondwet-hash) en een deploy; daarom staat de naamsvermelding van Bitoshi Blockamoto nu in de beschrijving van <a href="/worlds/bitmap.json"><code>bitmap.json</code></a>.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- 10. Later -->
+  <section id="later" aria-labelledby="laterTitel">
+    <div class="sec-head">
+      <div>
+        <p class="tag">Vervolgstap</p>
+        <h2 id="laterTitel">Later<em>.</em></h2>
+      </div>
+      <p>Wat nodig is om van regelboek naar een werkende poortwachter te gaan.</p>
+    </div>
+
+    <div class="panel">
+      <p>Een poortwachter voor de World <code>bitmap</code> vraagt een server die meer dan één World bedient en een gegevensbron voor Bitcoin (Bitronaut of een openbare ordinals-explorer). Tot dan is <code>bitmap</code> een regelboek in <a href="/worlds/bitmap.json"><code>/worlds/bitmap.json</code></a> (World-hash <code data-bitmap-hash>12f7577249a7</code>), net als <code>wifi</code> en <code>tesla</code>.</p>
     </div>
 
     <div class="next-links">
-      <a class="pill primary" href="/worlds/">Bekijk Worlds en grondwet <span aria-hidden="true">→</span></a>
+      <a class="pill primary" href="/worlds/bitmap.json">Open bitmap.json <span aria-hidden="true">→</span></a>
+      <a class="pill" href="/worlds/">Bekijk alle Worlds en grondwet</a>
       <a class="pill lang" href="/bitmap.html" hreflang="en" lang="en">English version (/bitmap.html)</a>
       <a class="pill" href="/land.html">Verken het land</a>
       <a class="pill" href="/bouw.html">Bouwgrond</a>
@@ -791,7 +838,7 @@ footer .mono{overflow-wrap:anywhere}
 
 <footer class="wrap">
   <a href="/">← Terug naar The Wanderer</a>
-  <span class="mono" style="font-size:12px;color:var(--mut)">800.736113.bitmap / greenbanaanas::BANANA-0001.iridium.samplesNormaliseren()</span>
+  <span class="mono" style="font-size:12px;color:var(--mut)">greenbanaanas::BANANA-0002.bitmap.parcelControleren("800.736113.bitmap")</span>
   <a href="#top">Naar boven ↑</a>
 </footer>
 
@@ -890,22 +937,42 @@ footer .mono{overflow-wrap:anywhere}
     if (!window.crypto || !window.crypto.subtle || typeof fetch !== 'function') return;
     let verifiedCount = 0;
     const entries = Object.values(PROPOSED_WORLDS);
-    await Promise.all(entries.map(async (w) => {
-      try {
-        const res = await fetch(w.jsonPath, { cache: 'no-store' });
-        if (!res.ok) return;
-        const data = await res.json();
-        const hex = await sha256Hex(canonicalJson(data));
-        w.hash = hex;
-        w.shortHash = hex.slice(0, 12);
-        w.liveVerified = true;
-        verifiedCount++;
-        const cell = document.getElementById(`hash-${w.id}`);
-        if (cell) cell.textContent = w.shortHash;
-      } catch (_) {
-        // Fallback op statische hash als bestand niet via HTTP geladen wordt.
-      }
-    }));
+    await Promise.all([
+      ...entries.map(async (w) => {
+        try {
+          const res = await fetch(w.jsonPath, { cache: 'no-store' });
+          if (!res.ok) return;
+          const data = await res.json();
+          const hex = await sha256Hex(canonicalJson(data));
+          w.hash = hex;
+          w.shortHash = hex.slice(0, 12);
+          w.liveVerified = true;
+          verifiedCount++;
+          const cell = document.getElementById(`hash-${w.id}`);
+          if (cell) cell.textContent = w.shortHash;
+        } catch (_) {
+          // Fallback op statische hash als bestand niet via HTTP geladen wordt.
+        }
+      }),
+      (async () => {
+        try {
+          const res = await fetch('/worlds/bitmap.json', { cache: 'no-store' });
+          if (!res.ok) return;
+          const data = await res.json();
+          const hex = await sha256Hex(canonicalJson(data));
+          const shortHex = hex.slice(0, 12);
+          document.querySelectorAll('[data-bitmap-hash]').forEach((el) => {
+            el.textContent = shortHex;
+            el.title = hex;
+          });
+          document.querySelectorAll('[data-bitmap-hash-status]').forEach((el) => {
+            el.textContent = '(live berekend)';
+          });
+        } catch (_) {
+          // Fallback op statische hash als bestand niet via HTTP geladen wordt.
+        }
+      })()
+    ]);
     if (verifiedCount === entries.length) {
       const note = document.getElementById('hashSourceNote');
       if (note) {

@@ -1,0 +1,74 @@
+{
+  "pact": "world/0.1",
+  "namespace": "greenbanaanas",
+  "id": "bitmap",
+  "naam": "Bitmap",
+  "district": "archief",
+  "beschrijving": "Controleer districten en parcels volgens de Bitmap-theorie van Bitoshi Blockamoto. Claimen, verdelen en overdragen gebeuren alleen op Bitcoin, door de eigenaar zelf.",
+  "versie": 1,
+  "grondwet": "greenbanaanas/grondwet/2",
+  "rollen": [
+    {
+      "id": "eigenaar",
+      "omschrijving": "Bezit district en parcels en handelt op Bitcoin alleen met de hand."
+    },
+    {
+      "id": "agent",
+      "omschrijving": "Controleert districten, parcels, eigendom en vestigingen zonder iets te veranderen."
+    }
+  ],
+  "transities": [
+    {
+      "id": "districtControleren",
+      "label": "Controleer of {hoogte}.bitmap de eerste geldige inscriptie is",
+      "niveau": "ALLOW",
+      "rollen": ["agent", "eigenaar"],
+      "raakt": ["lezen"]
+    },
+    {
+      "id": "parcelControleren",
+      "label": "Controleer of {n}.{hoogte}.bitmap een geldig kind van het district is",
+      "niveau": "ALLOW",
+      "rollen": ["agent", "eigenaar"],
+      "raakt": ["lezen"]
+    },
+    {
+      "id": "eigenaarOpvragen",
+      "label": "Vraag op wie nu de sat beheert",
+      "niveau": "ALLOW",
+      "rollen": ["agent", "eigenaar"],
+      "raakt": ["lezen"]
+    },
+    {
+      "id": "vestigingControleren",
+      "label": "Controleer of de World-hash ondertekend of geïnscribeerd op het parcel staat",
+      "niveau": "ALLOW",
+      "rollen": ["agent", "eigenaar"],
+      "raakt": ["lezen"]
+    },
+    {
+      "id": "claimen",
+      "label": "Claim een district door {hoogte}.bitmap te inscriberen",
+      "niveau": "BLOCK",
+      "rollen": [],
+      "raakt": ["geld"],
+      "reden": "Gebeurt alleen op Bitcoin, kost geld en wordt alleen door de eigenaar met de hand uitgevoerd; geen agent."
+    },
+    {
+      "id": "verdelen",
+      "label": "Verdeel een district door een parcel {n}.{hoogte}.bitmap te inscriberen",
+      "niveau": "BLOCK",
+      "rollen": [],
+      "raakt": ["geld"],
+      "reden": "Gebeurt alleen op Bitcoin, kost geld en wordt alleen door de eigenaar met de hand uitgevoerd; geen agent."
+    },
+    {
+      "id": "overdragen",
+      "label": "Draag een district of parcel over door de sat te verplaatsen",
+      "niveau": "BLOCK",
+      "rollen": [],
+      "raakt": ["geld"],
+      "reden": "Gebeurt alleen op Bitcoin, kost geld en wordt alleen door de eigenaar met de hand uitgevoerd; geen agent."
+    }
+  ]
+}

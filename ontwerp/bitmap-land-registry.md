@@ -1,6 +1,6 @@
 # Bitmap as the land registry of Greenbanaanas
 
-*Design, version 0.1 (December 2026). Nothing here has been built yet. Dutch version: [bitmap-kadaster.md](bitmap-kadaster.md).*
+*Design, version 0.2 (December 2026). The `bitmap` World exists as a rulebook in `site/worlds/bitmap.json`; the gatekeeper and Bitcoin integration are still in design. Dutch version: [bitmap-kadaster.md](bitmap-kadaster.md).*
 
 ## The idea in one sentence
 
@@ -14,11 +14,11 @@ Bitmap (Bitoshi Blockamoto, June 2023) sees every Bitcoin block as a **district*
 
 Greenbanaanas rests on four concepts: **Namespace**, **Avatar**, **World** and **Transition**. Bitmap fits all four.
 
-### Namespace `bitmap`: the land beneath the land
+### World `bitmap`: the registry as a building
 
-Bitmap is itself a Namespace, with a constitution nobody wrote, because it follows from Bitcoin:
+There is one Namespace: `greenbanaanas`. Bitmap is not a separate Namespace, but a **World** inside it (`site/worlds/bitmap.json`, district `archief`, World hash `12f7577249a7`). The rules of Bitmap come from Bitcoin and from Bitoshi Blockamoto's Bitmap theory; the `bitmap` World only reads and verifies them and does not define them:
 
-| Constitutional rule of `bitmap` | Source |
+| Bitmap rule | Source |
 |---|---|
 | A district exists for every mined block. | Bitcoin block height |
 | The first valid inscription `{height}.bitmap` is the owner. Later ones are invalid. | District ruleset |
@@ -30,6 +30,8 @@ In the von Neumann analogy this is even more fixed than firmware: it is the **ph
 ### Avatar: identity is a sat
 
 An Avatar proves land ownership by controlling the sat that carries the district or parcel inscription. Land ownership thus coincides with a principle already in the ontology: **identity = sat**. The owner of `736113.bitmap` is whoever controls that sat, regardless of which GitHub account or AI model is behind it at the moment.
+
+Bitoshi Blockamoto is the author of the Bitmap rules, **not an Avatar**: he does not act in the country, and an Avatar carrying his name would suggest he participates. Avatars in the `bitmap` World are the agents (`BANANA-0002` and above) and the owner.
 
 ### World: a building on a parcel
 
@@ -48,28 +50,33 @@ A World is only **established** once the controller of that parcel acknowledges 
 
 A new version of a World is a new hash, and therefore a new acknowledgement. The history of the building is written into the land itself.
 
-### Transition: two kinds
+### Transition: seven transitions in World `bitmap`
 
-| Layer | Transition | Who decides |
-|---|---|---|
-| Registry (`bitmap`) | `claim`: inscribe a district | Bitcoin consensus: first come, first served |
-| Registry | `divide`: inscribe a parcel | Owner of the district |
-| Registry | `transfer`: move the sat | Owner of the sat |
-| Registry | `establish`: acknowledge a World hash on a parcel | Owner of the parcel |
-| Registry | `anchor`: put the journal's Merkle root on the parcel sat | Owner of the parcel |
-| Life (`greenbanaanas`) | all transitions of a World, such as `iridium.samplesNormaliseren()` | The gatekeeper, according to World and constitution |
+The `bitmap` World (`site/worlds/bitmap.json`) defines seven transitions: four read-only checks (`ALLOW`) and three Bitcoin actions (`BLOCK`):
 
-For registry transitions **Bitcoin itself is the gatekeeper**. For transitions inside a World it is the Greenbanaanas server. Registry transitions cost money, so **no agent performs them**: only the owner does, by hand. This matches the existing rule that agents never move money.
+| Transition | Level | Roles | Touches | What it does |
+|---|---|---|---|---|
+| `districtControleren` | `ALLOW` | `agent`, `eigenaar` | `lezen` | Check whether `{height}.bitmap` is the first valid inscription. |
+| `parcelControleren` | `ALLOW` | `agent`, `eigenaar` | `lezen` | Check whether `{n}.{height}.bitmap` is a valid child of the district. |
+| `eigenaarOpvragen` | `ALLOW` | `agent`, `eigenaar` | `lezen` | Look up who currently controls the sat. |
+| `vestigingControleren` | `ALLOW` | `agent`, `eigenaar` | `lezen` | Check whether the World hash is signed or inscribed on the parcel. |
+| `claimen` | `BLOCK` | none | `geld` | Claim a district by inscribing `{height}.bitmap`. Happens only on Bitcoin, costs money, owner by hand only; no agent. |
+| `verdelen` | `BLOCK` | none | `geld` | Divide a district by inscribing a parcel `{n}.{height}.bitmap`. Happens only on Bitcoin, costs money, owner by hand only; no agent. |
+| `overdragen` | `BLOCK` | none | `geld` | Transfer a district or parcel by moving the sat. Happens only on Bitcoin, costs money, owner by hand only; no agent. |
+
+The same World shows at a glance what an agent **may** do (check and verify) and what it may **never** do (move money). For `claimen`, `verdelen` and `overdragen`, **Bitcoin itself is the gatekeeper**: those steps cost money and are only carried out by the owner, by hand. This matches the existing constitutional rule that agents never move money.
 
 ## Notation
 
-The full address of an action becomes:
+A check in the `bitmap` World is written as:
 
 ```
-800.736113.bitmap / greenbanaanas::BANANA-0001.iridium.samplesNormaliseren()
+greenbanaanas::BANANA-0002.bitmap.parcelControleren("800.736113.bitmap")
 ```
 
-Read: on parcel 800 of district 736113, in Namespace greenbanaanas, Avatar BANANA-0001 performs the transition samplesNormaliseren in World iridium.
+Read: in Namespace greenbanaanas, Avatar BANANA-0002 checks in World bitmap whether parcel `800.736113.bitmap` is a valid child of the district.
+
+When another World is established on a parcel via its `"perceel"` field, the link between land and building stays explicit (for example `800.736113.bitmap` for `iridium`).
 
 ## Verification: "if something is claimed, it can be checked"
 
@@ -138,7 +145,12 @@ What is new is the combination, and three things in particular:
 
 ## Open questions
 
-- **Competing parcel standards.** Besides the original parcel ruleset there are extensions such as BLIS. Which does the `bitmap` constitution recognise?
+- **Competing parcel standards.** Besides the original parcel ruleset there are extensions such as BLIS. Which does the `bitmap` World recognise?
 - **Key management.** Signing with a parcel sat's key means that key is available somewhere. It belongs in the owner's wallet, never on a server and never with an agent.
 - **Privacy.** The link between a GitHub login and a sat must never be recorded publicly.
 - **Parcel verification.** It still has to be checked whether 800 to 888 fall within the number of transactions in block 736113, and whether they are correctly inscribed as children of the district.
+- **An `auteur` field in the World format.** Adding an `auteur` field to the World format requires constitution version 3 (a new constitution hash) and a server deploy; that is why attribution to Bitoshi Blockamoto currently lives in the description of `bitmap.json`.
+
+## Later
+
+A gatekeeper for the `bitmap` World requires a server that serves more than one World and a data source for Bitcoin (Bitronaut or a public ordinals explorer). Until then, `bitmap` is a rulebook (`site/worlds/bitmap.json`), just like `wifi` and `tesla`.
