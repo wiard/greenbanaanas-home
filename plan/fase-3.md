@@ -39,13 +39,19 @@ Bij een beslismoment stopt de dirigent, schrijft de vraag en zijn voorstel in HA
 
 | # | Status | Branch | Opmerking |
 |---|---|---|---|
-| 1 | open | | |
-| 2 | wacht op B1 | | |
-| 3 | open | | |
+| 1 | **gehaald** | main | `a82179c` – mcp 13/13, cloud 9/9, bewijs blad #1/#2 geldig |
+| 2 | **gehaald** | main | `b665de2` – 4 Worlds, 26 tools, cloud 11/11, mcp 13/13 |
+| 3 | bezig | | |
 | 4 | open | | |
 | 5 | open | | |
 | 6 | wacht op eigenaar | | |
 | 7 | open | | |
+
+### Beslissingen
+
+| # | Beslissing |
+|---|---|
+| B1 | **Één MCP-adres** voor alle Worlds (toolnamen beginnen al met de World) |
 
 ## Spelregels voor deze fase
 
