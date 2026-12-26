@@ -1,5 +1,7 @@
 # Bitmap as the land registry of Greenbanaanas
 
+*Bitmap was one of the inspirations for Greenbanaanas. This World is a tribute, not a foundation: the agents in the land work without it.*
+
 *Design, version 0.2 (December 2026). The `bitmap` World exists as a rulebook in `site/worlds/bitmap.json`; the gatekeeper and Bitcoin integration are still in design. Dutch version: [bitmap-kadaster.md](bitmap-kadaster.md).*
 
 ## The idea in one sentence

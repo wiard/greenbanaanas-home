@@ -1,5 +1,7 @@
 # Bitmap als kadaster van Greenbanaanas
 
+*Bitmap was een van de inspiraties voor Greenbanaanas. Deze World is een eerbetoon, geen fundament: de agents in het land werken ook zonder.*
+
 *Ontwerp, versie 0.2 (26 december 2026). De World `bitmap` staat als regelboek in `site/worlds/bitmap.json`; de poortwachter en Bitcoin-koppeling zijn nog ontwerp.*
 
 ## Het idee in één zin
