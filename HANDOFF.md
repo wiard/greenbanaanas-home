@@ -1,5 +1,15 @@
 # Handoff
 
+## Fase 3, taak 2 — World-lader (Codex)
+
+- Af: vier Worlds bij het laden gekeurd; compatibele iridium-exports; toolregistratie per World en namespace-transities per bevoegde rol via `/mcp`; servernaam `greenbanaanas-mcp`.
+- Nieuwe Worlds melden bij aanroepen voorlopig `niet-beschikbaar`, zonder iridium-stub of dagboek te raken. Taak 3 voegt eigen stubs/dagboeken toe.
+- Tests: cloud 11/11, mcp 13/13; vier World-hashes en grondwet-hash ongewijzigd. Geen pagina's gewijzigd.
+- Gewijzigd: `cloud/src/world.js`, `cloud/src/mcp-handler.js`, `cloud/test/cloud.test.js`, `HANDOFF.md`.
+- Nieuw: `verslagen/fase3-2-world-lader.md`.
+- Branch: `codex/fase3-2-world-lader`; commit op uitdrukkelijk verzoek van de eigenaar, niet pushen. Geen half werk of open bestanden na commit.
+- Volgende stap: beoordeling van taak 2, daarna taak 3. Zie het verslag voor lokale verificatie.
+
 ## Wat af is
 
 ### Merkle-bewijs per blad (RFC 6962, `opdrachten/bewijs-per-blad.md`) — Afgerond, getest en gepusht naar `main`

@@ -30,7 +30,9 @@ import {
   GRONDWET_HASH,
   NAMESPACE_TRANSITIES,
   VERWACHTE_IRIDIUM_HASH,
-  WORLD_HASH
+  WORLD_HASH,
+  WORLDS,
+  laadWorld
 } from '../src/world.js';
 
 function mcpCallRequest(method, params = {}, id = 1) {
@@ -104,6 +106,55 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
     expect(dagboekNotitie.wijzigtBestaandeBladen).toBe(false);
   });
 
+  it('laadt alle Worlds met vaste hashes en weigert een corrupte World met bestandsnaam en reden', () => {
+    expect(WORLDS.map(({ world, worldHash }) => [world.id, worldHash.slice(0, 12)])).toEqual([
+      ['iridium', '4b9135f4f7bc'], ['wifi', '50587b897467'],
+      ['tesla', 'f2e9f4101e3f'], ['bitmap', '12f7577249a7']
+    ]);
+    expect(GRONDWET_HASH.slice(0, 12)).toBe('6d97f853c9e9');
+    expect(() => laadWorld({ ...wifiWorld, namespace: 'ongeldig' }, 'site/worlds/corrupt.json'))
+      .toThrow(/site\/worlds\/corrupt.json.*[\s\S]*namespace/);
+  });
+
+  it('registreert per World tools en namespace-transities op één MCP-adres zonder nieuwe Worlds uit te voeren', async () => {
+    const verwerkAanroep = vi.fn();
+    const idFromName = vi.fn((naam) => naam);
+    const testEnv = { ...env, STUDIO_WORLD: { idFromName, get: () => ({ verwerkAanroep }) } };
+    for (const rol of ['agent', 'eigenaar']) {
+      const ctx = { props: { avatarId: rol === 'agent' ? 'BANANA-0002' : 'eigenaar', rol } };
+      const init = await handleMcpRequest(mcpCallRequest('initialize', {
+        protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'test', version: '1' }
+      }), testEnv, ctx);
+      expect((await init.json()).result.serverInfo.name).toBe('greenbanaanas-mcp');
+      const response = await handleMcpRequest(mcpCallRequest('tools/list'), testEnv, ctx);
+      const tools = (await response.json()).result.tools;
+      const verwacht = WORLDS.flatMap(({ world }) => [
+        ...world.transities.map((t) => `${world.id}.${t.id}`),
+        ...NAMESPACE_TRANSITIES.filter((t) => t.rollen.includes(rol)).map((t) => `${world.id}.${t.id}`)
+      ]);
+      expect(tools.map((t) => t.name)).toEqual(verwacht);
+      for (const { world } of WORLDS) {
+        for (const transitie of world.transities) {
+          const tool = tools.find((t) => t.name === `${world.id}.${transitie.id}`);
+          expect(tool.description).toContain(`[${transitie.niveau}]`);
+          expect(tool.description).toContain(transitie.rollen.length
+            ? `Toegestane rollen: ${transitie.rollen.join(', ')}.` : 'Verboden voor elke rol.');
+        }
+        if (world.id === 'iridium') continue;
+        for (const tool of tools.filter((t) => t.name.startsWith(`${world.id}.`))) {
+          const call = await handleMcpRequest(mcpCallRequest('tools/call', {
+            name: tool.name, arguments: { notitie: 'Test' }
+          }), testEnv, ctx);
+          const result = (await call.json()).result;
+          expect(result.isError).toBe(true);
+          expect(JSON.parse(result.content[0].text).uitkomst).toBe('niet-beschikbaar');
+        }
+      }
+    }
+    expect(verwerkAanroep).not.toHaveBeenCalled();
+    expect(idFromName.mock.calls.every(([naam]) => naam === 'iridium')).toBe(true);
+  });
+
   it('geeft 401 met WWW-Authenticate en discovery-metadata op /mcp zonder token', async () => {
     const res = await SELF.fetch('http://localhost:8788/mcp', {
       method: 'POST',
@@ -157,7 +208,7 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
     expect(listResp.status).toBe(200);
     const listJson = await listResp.json();
     const toolNamen = listJson.result.tools.map((t) => t.name);
-    expect(toolNamen).toEqual([
+    expect(toolNamen.filter((naam) => naam.startsWith('iridium.'))).toEqual([
       'iridium.samplesNormaliseren',
       'iridium.sjabloonExporteren',
       'iridium.importmapMaken',

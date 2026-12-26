@@ -2,7 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { z } from 'zod';
 import { WANDERER_AVATAR_ID } from './wanderer.js';
-import { GRONDWET_HASH, NAMESPACE_TRANSITIES, WORLD, WORLD_HASH } from './world.js';
+import { GRONDWET_HASH, NAMESPACE_TRANSITIES, WORLD, WORLDS, WORLD_HASH } from './world.js';
 
 function bouwToolResultaat(res, avatarId) {
   if (res.rateLimited) {
@@ -75,153 +75,172 @@ export function maakCloudMcpServer({ props, env }) {
   const stub = env.STUDIO_WORLD.get(env.STUDIO_WORLD.idFromName(WORLD.id));
 
   const server = new McpServer({
-    name: `greenbanaanas-${WORLD.id}`,
+    name: 'greenbanaanas-mcp',
     version: '0.2.2'
   });
 
-  for (const transitie of WORLD.transities) {
-    const toolNaam = `${WORLD.id}.${transitie.id}`;
-    const rollenTekst = transitie.rollen.length
-      ? `Toegestane rollen: ${transitie.rollen.join(', ')}.`
-      : 'Verboden voor elke rol.';
-    const redenTekst = transitie.reden ? ` Reden: ${transitie.reden}` : '';
-    const description = `[${transitie.niveau}] ${transitie.label}. ${rollenTekst}${redenTekst} (Cloud draait altijd in proefmodus.)`;
-
-    server.registerTool(
-      toolNaam,
+  // Tot taak 3 bedient de bestaande stub uitsluitend iridium.
+  const nogNietBeschikbaar = (world) => ({
+    isError: true,
+    content: [
       {
-        title: `${WORLD.naam}: ${transitie.label}`,
-        description,
-        inputSchema: {
-          notitie: z
-            .string()
-            .max(240, 'Notitie mag hooguit 240 tekens zijn.')
-            .optional()
-            .describe('Optionele korte toelichting (max. 240 tekens, zonder persoonlijke gegevens).'),
-          rol: z
-            .enum(['agent', 'eigenaar'])
-            .optional()
-            .describe(
-              'Optioneel voor de eigenaar om bewust als "agent" te testen. Een agent kan nooit naar "eigenaar" opschalen.'
-            ),
-          avatar: z
-            .string()
-            .max(32)
-            .optional()
-            .describe(
-              'Optioneel: geef "BANANA-0001" op om namens The Wanderer aan te roepen (vereist geldige Ed25519-handtekening).'
-            ),
-          handtekening: z
-            .string()
-            .max(256)
-            .optional()
-            .describe(
-              'Base64-gecodeerde Ed25519-handtekening over de canonieke aanroep (verplicht bij avatar "BANANA-0001").'
-            ),
-          tijdstip: z
-            .string()
-            .max(64)
-            .optional()
-            .describe('Optioneel ISO-tijdstip dat is meeondertekend in de canonieke aanroep.'),
-          nonce: z
-            .string()
-            .max(128)
-            .optional()
-            .describe('Optionele eenmalige nonce die is meeondertekend in de canonieke aanroep.')
-        }
-      },
-      async ({ notitie, rol: gevraagdeRol, avatar: gevraagdeAvatar, handtekening, tijdstip, nonce }) => {
-        const schoonGevraagd = String(gevraagdeAvatar || '').trim();
-        let doelAvatar = sessieAvatarId;
-        let effectieveRol;
-
-        if (schoonGevraagd === WANDERER_AVATAR_ID) {
-          // BANANA-0001 is The Wanderer (altijd rol 'agent', cryptografisch gecontroleerd in StudioWorldDO).
-          doelAvatar = WANDERER_AVATAR_ID;
-          effectieveRol = 'agent';
-        } else if (schoonGevraagd && schoonGevraagd !== sessieAvatarId) {
-          return {
-            isError: true,
-            content: [
-              {
-                type: 'text',
-                text: JSON.stringify(
-                  {
-                    uitkomst: 'geweigerd',
-                    bericht: `Ongeldige avatar '${schoonGevraagd}': je mag alleen als '${sessieAvatarId}' of met een geldige Ed25519-handtekening als '${WANDERER_AVATAR_ID}' aanroepen.`
-                  },
-                  null,
-                  2
-                )
-              }
-            ]
-          };
-        } else {
-          // Strikte rolbeveiliging: alleen de eigenaar mag als 'eigenaar' optreden (en mag optioneel downgraden naar 'agent').
-          effectieveRol =
-            ingelogdeRol === 'eigenaar'
-              ? gevraagdeRol === 'agent'
-                ? 'agent'
-                : 'eigenaar'
-              : 'agent';
-        }
-
-        const res = await stub.verwerkAanroep({
-          avatar: doelAvatar,
-          rol: effectieveRol,
-          transitieId: transitie.id,
-          notitie: notitie || '',
-          handtekening: handtekening || '',
-          tijdstip: tijdstip || '',
-          nonce: nonce || '',
-          hourlyLimit,
-          dailyLimit
-        });
-
-        return bouwToolResultaat(res, doelAvatar);
+        type: 'text',
+        text: JSON.stringify({
+          uitkomst: 'niet-beschikbaar',
+          bericht: `World '${world.id}' is geladen; uitvoering is nog niet beschikbaar.`
+        })
       }
-    );
-  }
+    ]
+  });
 
-  // Namespace-transities uit grondwet.json (zoals dagboekNotitie, uitsluitend voor bevoegde rollen achter OAuth).
-  for (const transitie of NAMESPACE_TRANSITIES) {
-    const toegestaneRollen = Array.isArray(transitie.rollen) ? transitie.rollen : [];
-    if (!toegestaneRollen.includes(ingelogdeRol)) {
-      continue;
+  for (const { world } of WORLDS) {
+    for (const transitie of world.transities) {
+      const toolNaam = `${world.id}.${transitie.id}`;
+      const rollenTekst = transitie.rollen.length
+        ? `Toegestane rollen: ${transitie.rollen.join(', ')}.`
+        : 'Verboden voor elke rol.';
+      const redenTekst = transitie.reden ? ` Reden: ${transitie.reden}` : '';
+      const description = `[${transitie.niveau}] ${transitie.label}. ${rollenTekst}${redenTekst} (Cloud draait altijd in proefmodus.)`;
+
+      server.registerTool(
+        toolNaam,
+        {
+          title: `${world.naam}: ${transitie.label}`,
+          description,
+          inputSchema: {
+            notitie: z
+              .string()
+              .max(240, 'Notitie mag hooguit 240 tekens zijn.')
+              .optional()
+              .describe('Optionele korte toelichting (max. 240 tekens, zonder persoonlijke gegevens).'),
+            rol: z
+              .enum(['agent', 'eigenaar'])
+              .optional()
+              .describe(
+                'Optioneel voor de eigenaar om bewust als "agent" te testen. Een agent kan nooit naar "eigenaar" opschalen.'
+              ),
+            avatar: z
+              .string()
+              .max(32)
+              .optional()
+              .describe(
+                'Optioneel: geef "BANANA-0001" op om namens The Wanderer aan te roepen (vereist geldige Ed25519-handtekening).'
+              ),
+            handtekening: z
+              .string()
+              .max(256)
+              .optional()
+              .describe(
+                'Base64-gecodeerde Ed25519-handtekening over de canonieke aanroep (verplicht bij avatar "BANANA-0001").'
+              ),
+            tijdstip: z
+              .string()
+              .max(64)
+              .optional()
+              .describe('Optioneel ISO-tijdstip dat is meeondertekend in de canonieke aanroep.'),
+            nonce: z
+              .string()
+              .max(128)
+              .optional()
+              .describe('Optionele eenmalige nonce die is meeondertekend in de canonieke aanroep.')
+          }
+        },
+        async ({ notitie, rol: gevraagdeRol, avatar: gevraagdeAvatar, handtekening, tijdstip, nonce }) => {
+          if (world.id !== WORLD.id) return nogNietBeschikbaar(world);
+          const schoonGevraagd = String(gevraagdeAvatar || '').trim();
+          let doelAvatar = sessieAvatarId;
+          let effectieveRol;
+
+          if (schoonGevraagd === WANDERER_AVATAR_ID) {
+            // BANANA-0001 is The Wanderer (altijd rol 'agent', cryptografisch gecontroleerd in StudioWorldDO).
+            doelAvatar = WANDERER_AVATAR_ID;
+            effectieveRol = 'agent';
+          } else if (schoonGevraagd && schoonGevraagd !== sessieAvatarId) {
+            return {
+              isError: true,
+              content: [
+                {
+                  type: 'text',
+                  text: JSON.stringify(
+                    {
+                      uitkomst: 'geweigerd',
+                      bericht: `Ongeldige avatar '${schoonGevraagd}': je mag alleen als '${sessieAvatarId}' of met een geldige Ed25519-handtekening als '${WANDERER_AVATAR_ID}' aanroepen.`
+                    },
+                    null,
+                    2
+                  )
+                }
+              ]
+            };
+          } else {
+            // Strikte rolbeveiliging: alleen de eigenaar mag als 'eigenaar' optreden (en mag optioneel downgraden naar 'agent').
+            effectieveRol =
+              ingelogdeRol === 'eigenaar'
+                ? gevraagdeRol === 'agent'
+                  ? 'agent'
+                  : 'eigenaar'
+                : 'agent';
+          }
+
+          const res = await stub.verwerkAanroep({
+            avatar: doelAvatar,
+            rol: effectieveRol,
+            transitieId: transitie.id,
+            notitie: notitie || '',
+            handtekening: handtekening || '',
+            tijdstip: tijdstip || '',
+            nonce: nonce || '',
+            hourlyLimit,
+            dailyLimit
+          });
+
+          return bouwToolResultaat(res, doelAvatar);
+        }
+      );
     }
-    const maxLengte = Number(transitie.maxLengte) || 500;
-    const notitieSchema = transitie.notitieVerplicht
-      ? z
-          .string()
-          .min(1, 'Notitie mag niet leeg zijn.')
-          .max(maxLengte, `Notitie mag hooguit ${maxLengte} tekens zijn.`)
-      : z.string().max(maxLengte, `Notitie mag hooguit ${maxLengte} tekens zijn.`).optional();
-    const omschrijving = transitie.omschrijving ? ` ${transitie.omschrijving}` : '';
-    const description = `[${transitie.niveau}] ${transitie.label} (grondwet-transitie; rollen: ${toegestaneRollen.join(', ')}).${omschrijving}`;
 
-    server.registerTool(
-      `${WORLD.id}.${transitie.id}`,
-      {
-        title: `${WORLD.naam}: ${transitie.label}`,
-        description,
-        inputSchema: {
-          notitie: notitieSchema.describe(
-            `De rechtzetting of notitie voor het openbare dagboek (max. ${maxLengte} tekens, zonder persoonsgegevens of geheimen).`
-          )
-        }
-      },
-      async ({ notitie }) => {
-        const res = await stub.verwerkAanroep({
-          avatar: sessieAvatarId,
-          rol: ingelogdeRol,
-          transitieId: transitie.id,
-          notitie: notitie || '',
-          hourlyLimit,
-          dailyLimit
-        });
-        return bouwToolResultaat(res, sessieAvatarId);
+    // Namespace-transities uit grondwet.json (zoals dagboekNotitie, uitsluitend voor bevoegde rollen achter OAuth).
+    for (const transitie of NAMESPACE_TRANSITIES) {
+      const toegestaneRollen = Array.isArray(transitie.rollen) ? transitie.rollen : [];
+      if (!toegestaneRollen.includes(ingelogdeRol)) {
+        continue;
       }
-    );
+      const maxLengte = Number(transitie.maxLengte) || 500;
+      const notitieSchema = transitie.notitieVerplicht
+        ? z
+            .string()
+            .min(1, 'Notitie mag niet leeg zijn.')
+            .max(maxLengte, `Notitie mag hooguit ${maxLengte} tekens zijn.`)
+        : z.string().max(maxLengte, `Notitie mag hooguit ${maxLengte} tekens zijn.`).optional();
+      const omschrijving = transitie.omschrijving ? ` ${transitie.omschrijving}` : '';
+      const description = `[${transitie.niveau}] ${transitie.label} (grondwet-transitie; rollen: ${toegestaneRollen.join(', ')}).${omschrijving}`;
+
+      server.registerTool(
+        `${world.id}.${transitie.id}`,
+        {
+          title: `${world.naam}: ${transitie.label}`,
+          description,
+          inputSchema: {
+            notitie: notitieSchema.describe(
+              `De rechtzetting of notitie voor het openbare dagboek (max. ${maxLengte} tekens, zonder persoonsgegevens of geheimen).`
+            )
+          }
+        },
+        async ({ notitie }) => {
+          if (world.id !== WORLD.id) return nogNietBeschikbaar(world);
+          const res = await stub.verwerkAanroep({
+            avatar: sessieAvatarId,
+            rol: ingelogdeRol,
+            transitieId: transitie.id,
+            notitie: notitie || '',
+            hourlyLimit,
+            dailyLimit
+          });
+          return bouwToolResultaat(res, sessieAvatarId);
+        }
+      );
+    }
+
   }
 
   return server;
