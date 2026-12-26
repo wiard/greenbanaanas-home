@@ -492,7 +492,8 @@ footer .mono{overflow-wrap:anywhere}
   <a href="#top">Naar boven ↑</a>
 </footer>
 
-<script>
+<script type="module">
+import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
 'use strict';
 
 (() => {
@@ -789,6 +790,40 @@ footer .mono{overflow-wrap:anywhere}
         `tijd (ISO):   ${b.tijd}`;
       det.append(sum, box);
       card.append(det);
+
+      const bewijsKnop = document.createElement('button');
+      bewijsKnop.type = 'button';
+      bewijsKnop.className = 'pill';
+      bewijsKnop.textContent = 'Bewijs voor dit blad';
+      const bewijsVak = document.createElement('div');
+      bewijsVak.className = 'leaf-detail';
+      bewijsVak.style.whiteSpace = 'pre-wrap';
+      bewijsVak.hidden = true;
+      bewijsVak.id = `bewijs-${idx}`;
+      bewijsVak.setAttribute('role', 'status');
+      bewijsKnop.setAttribute('aria-controls', bewijsVak.id);
+      bewijsKnop.setAttribute('aria-expanded', 'false');
+      bewijsKnop.addEventListener('click', async () => {
+        bewijsVak.hidden = !bewijsVak.hidden;
+        bewijsKnop.setAttribute('aria-expanded', String(!bewijsVak.hidden));
+        if (bewijsVak.hidden) return;
+        bewijsVak.textContent = 'Bewijs berekenen…';
+        try {
+          const snapshot = actiefDagboek;
+          const hashes = await Promise.all(snapshot.bladen.map(async (blad) => (await hashBlad(blad)).hex));
+          const knoop = async (l, r) => bytesNaarHex(await rfc6962NodeBytes(hexNaarBytes(l), hexNaarBytes(r)));
+          const bewijs = await maakBewijsMet(hashes, idx, knoop);
+          const geldig = await controleerBewijsMet(hashes[idx], idx, hashes.length, bewijs, snapshot.merkleRoot, knoop);
+          bewijsVak.style.color = geldig ? '#caf880' : '#ff8585';
+          bewijsVak.textContent = (geldig ? 'Geldig: dit blad zit in de gepubliceerde Merkle-root.' : 'Ongeldig: dit blad en bewijs passen niet bij de gepubliceerde root.') +
+            '\nDit bewijst opname van deze inhoud in deze boom, niet dat de inhoud waar is of dat een handeling echt is uitgevoerd.' +
+            '\n' + JSON.stringify({ bladhash: hashes[idx], index: idx, aantal: hashes.length, bewijs, root: snapshot.merkleRoot }, null, 2);
+        } catch (error) {
+          bewijsVak.style.color = '#ff8585';
+          bewijsVak.textContent = `Bewijs kon niet worden gecontroleerd: ${error.message}`;
+        }
+      });
+      card.append(bewijsKnop, bewijsVak);
 
       li.append(num, card);
       list.append(li);

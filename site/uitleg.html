@@ -1077,6 +1077,7 @@ nodeHash(L, R) = SHA-256(0x01 || L || R)</pre>
             <span class="mono-label">Eén controlewaarde</span>
             <h3>Merkle-root</h3>
             <p>De Merkle-root vat alle <span id="techLeafCount">7</span> gepubliceerde bladen samen tot één 64-tekens lange controlewaarde. Eén gewijzigde letter ergens in het dagboek verandert deze root volledig:</p>
+            <p>Met “Bewijs voor dit blad” op <a href="/studio.html">de Studio</a> controleer je één blad met alleen zijn inhoud, een korte lijst zusterhashes en de gepubliceerde Merkle-root. Je browser berekent het bewijs uit het dagboek en controleert het lokaal. Dit bewijst dat deze inhoud in die boom zit; het bewijst niet dat de inhoud waar is of dat de handeling echt is uitgevoerd.</p>
             <pre class="tech-pre" id="techMerkleRoot">39011a108211a45d60f0d4726bfef8b2ee41e1f779d95162e88624047b636702</pre>
           </article>
         </div>
