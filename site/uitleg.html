@@ -919,6 +919,43 @@ footer{padding:30px 0 42px;border-top:1px solid var(--line);font-size:14px;color
     </div>
   </section>
 
+  <!-- 6b. Fase 3: vier Worlds op één MCP-server -->
+  <section id="fase3" aria-labelledby="fase3Titel">
+    <div class="sec-head">
+      <div>
+        <p class="tag">Fase 3 · Eén poortwachter voor alle Worlds</p>
+        <h2 id="fase3Titel">Vier Worlds, elk met een eigen dagboek<em>.</em></h2>
+      </div>
+      <p>In fase 3 groeit de MCP-server van één World (<code>iridium</code>) naar alle vier openbare Worlds van Greenbanaanas. Alles draait nog in proefmodus, zonder echte apparaten te bedienen of Bitcoin-transacties te doen.</p>
+    </div>
+
+    <div class="principles">
+      <article class="principle">
+        <span class="mono-label">1 · Vier Worlds</span>
+        <h3>Eén MCP-server voor vier plekken</h3>
+        <p>Dezelfde MCP-server bedient nu vier Worlds: <code>iridium</code> (Studio), <code>wifi</code> (Thuis), <code>tesla</code> (Onderweg) en <code>bitmap</code> (Archief). Elke World brengt zijn eigen transities, niveaus en rollen (<code>eigenaar</code>, <code>beheerder</code>, <code>bestuurder</code>, <code>agent</code>) mee.</p>
+      </article>
+      <article class="principle">
+        <span class="mono-label">2 · RFC 6962-dagboeken</span>
+        <h3>Eigen dagboek met Merkle-bewijzen</h3>
+        <p>Elke World heeft een eigen openbaar dagboek (<code>/dagboek/&lt;world&gt;.json</code>) met een eigen hashketen, Merkle-root en <strong>RFC 6962 Merkle-bewijzen per blad</strong>. Op <a href="/studio.html">/studio.html</a> kies je een World en controleer je bladen en bewijzen lokaal in je browser; de drie nieuwe Worlds beginnen met 0 bladen.</p>
+      </article>
+      <article class="principle">
+        <span class="mono-label">3 · Grondwet versie 2</span>
+        <h3>Dezelfde spelregels voor alle Worlds</h3>
+        <p><a href="/worlds/grondwet.json"><code>grondwet.json</code></a> (versie 2, hash <code>6d97f853c9e9</code>) bepaalt de spelregels voor alle vier Worlds. De server keurt elke World bij het laden aan de zeven grondregels, voegt gedeelde namespace-transities zoals <code>dagboekNotitie</code> toe en legt op nieuwe bladen naast <code>worldHash</code> ook <code>grondwetHash</code> vast.</p>
+      </article>
+    </div>
+
+    <div style="margin-top:20px" class="tech-links">
+      <a class="pill primary sm" href="/studio.html?world=iridium">Dagboek iridium →</a>
+      <a class="pill sm" href="/studio.html?world=wifi">Dagboek wifi →</a>
+      <a class="pill sm" href="/studio.html?world=tesla">Dagboek tesla →</a>
+      <a class="pill sm" href="/studio.html?world=bitmap">Dagboek bitmap →</a>
+      <a class="pill sm" href="/worlds/">Alle Worlds &amp; grondwet</a>
+    </div>
+  </section>
+
   <!-- 7. Rondleiding over de site -->
   <section id="rondleiding" aria-labelledby="rondleidingTitel">
     <div class="sec-head">
@@ -951,13 +988,13 @@ footer{padding:30px 0 42px;border-top:1px solid var(--line);font-size:14px;color
       <a class="tour-card" href="/worlds/">
         <span class="mono-label">4 · De bestanden</span>
         <h3>Worlds</h3>
-        <p>Lees de openbare regels van iridium, wifi en tesla, samen met het schema en de grondwet.</p>
+        <p>Lees de openbare regels van iridium, wifi, tesla en bitmap, samen met het schema en de grondwet.</p>
         <span class="tour-link">Open Worlds →</span>
       </a>
       <a class="tour-card" href="/studio.html">
         <span class="mono-label">5 · Echt bewijs</span>
         <h3>Studio</h3>
-        <p>Bekijk de eerste echte transities van de MCP-server en verifieer de Merkle-root in je browser.</p>
+        <p>Kies een van de vier Worlds, bekijk het live dagboek en verifieer de Merkle-root en losse bladen in je browser.</p>
         <span class="tour-link">Open Studio →</span>
       </a>
       <a class="tour-card" href="/kadaster.html">
@@ -1014,20 +1051,20 @@ footer{padding:30px 0 42px;border-top:1px solid var(--line);font-size:14px;color
         <div class="phase-dot" aria-hidden="true">3</div>
         <article class="phase-card">
           <div class="phase-top">
-            <h3>Fase 3 · Bewoners en Thuis</h3>
-            <span class="badge lime">Volgende stap · plan</span>
+            <h3>Fase 3 · Vier Worlds, één poortwachter</h3>
+            <span class="badge lime">In uitvoering · proefmodus</span>
           </div>
-          <p>Andere bewoners krijgen een eigen paspoort op een Bitcoin-sat en kunnen eigen apparaten in het district Thuis aan een World koppelen.</p>
+          <p>De MCP-server bedient nu alle vier Worlds (<code>iridium</code>, <code>wifi</code>, <code>tesla</code> en <code>bitmap</code>), elk gekeurd aan grondwet versie 2 (<code>6d97f853c9e9</code>) en elk met een eigen openbaar dagboek en RFC 6962 Merkle-bewijzen per blad. De drie nieuwe Worlds beginnen met 0 bladen in proefmodus; uitrol naar de cloud en de eerste bladen vormen de afronding van fase 3.</p>
         </article>
       </li>
       <li class="phase">
         <div class="phase-dot" aria-hidden="true">4</div>
         <article class="phase-card">
           <div class="phase-top">
-            <h3>Fase 4 · Open land</h3>
+            <h3>Fase 4 · Bewoners, echte apparaten en open land</h3>
             <span class="badge">Plan</span>
           </div>
-          <p>Bouwers claimen eigen percelen, grenswachters keuren nieuwe Worlds en buurlanden sluiten verdragen voor gedeelde plekken.</p>
+          <p>Andere bewoners krijgen een paspoort op een Bitcoin-sat, de eerste echte apparaten worden veilig gekoppeld, bouwers claimen eigen percelen en buurlanden sluiten verdragen voor gedeelde plekken.</p>
         </article>
       </li>
     </ol>
@@ -1053,7 +1090,7 @@ footer{padding:30px 0 42px;border-top:1px solid var(--line);font-size:14px;color
           <article class="tech-card">
             <span class="mono-label">Protocol &amp; identiteit</span>
             <h3>MCP, OAuth 2.1 &amp; Ed25519</h3>
-            <p>Zowel de lokale server (stdio) als de cloud-server (Streamable HTTP) registreren elke transitie uit <code>iridium.json</code> als <code>iridium.&lt;transitie&gt;</code>, zonder goedkeur-tool. Namespace-transities uit <code>grondwet.json</code> (zoals <code>dagboekNotitie</code>) zijn alleen beschikbaar voor bevoegde rollen (<code>eigenaar</code>); een poging door een agent levert <code>BLOCK</code> plus een dagboekblad op. In de cloud logt de eigenaar in als <code>eigenaar</code> (zonder BANANA-nummer), krijgen andere GitHub-gebruikers <code>BANANA-0002</code> en hoger, en wordt <code>BANANA-0001</code> (The Wanderer) alleen geaccepteerd met een geldige Ed25519-handtekening over de canonieke aanroep, getoetst tegen de gecachete publieke sleutel uit <code>001.json</code> (met SHA-256 van die sleutel in het blad).</p>
+            <p>Zowel de lokale server (stdio) als de cloud-server (Streamable HTTP) registreren transities uit de gekeurde World-bestanden als <code>&lt;world&gt;.&lt;transitie&gt;</code> (in de cloud inmiddels alle vier Worlds: <code>iridium</code>, <code>wifi</code>, <code>tesla</code> en <code>bitmap</code>), zonder goedkeur-tool. Namespace-transities uit <code>grondwet.json</code> (zoals <code>dagboekNotitie</code>) zijn alleen beschikbaar voor bevoegde rollen (<code>eigenaar</code>); een poging door een agent levert <code>BLOCK</code> plus een dagboekblad op. In de cloud logt de eigenaar in als <code>eigenaar</code> (zonder BANANA-nummer), krijgen andere GitHub-gebruikers <code>BANANA-0002</code> en hoger, en wordt <code>BANANA-0001</code> (The Wanderer) alleen geaccepteerd met een geldige Ed25519-handtekening over de canonieke aanroep, getoetst tegen de gecachete publieke sleutel uit <code>001.json</code> (met SHA-256 van die sleutel in het blad).</p>
           </article>
 
           <article class="tech-card">

@@ -1,5 +1,14 @@
 # Handoff
 
+## Fase 3, taak 5 — Pagina's fase 3 (Antigravity)
+
+- Af: World-keuze (`iridium`, `wifi`, `tesla`, `bitmap`, tabs + dropdown + `?world=`) op `site/studio.html` met live dagboek per World, behouden **Verifieer zelf**, sabotagetest en **Bewijs voor dit blad**; links naar alle vier live dagboeken op `site/worlds/index.html`; fase-3-uitleg in Nederlands (`site/uitleg.html`, `#fase3`) en Engels (`site/en.html`, `#phase-3`).
+- Verificatie: headless Chrome (`1280×900` en `390×844`) op alle vier gewijzigde pagina's met **0** console-/runtime-fouten, werkende lokale links, geverifieerd live `iridium`-dagboek (2 bladen, root `4f48df02579f`, bewijs per blad geldig) en lege fase-3 dagboeken voor `wifi`/`tesla`/`bitmap` (0 bladen, root `e3b0c44298fc`). Alle World- en grondwethashes ongewijzigd (`6d97f853c9e9`, `4b9135f4f7bc`, `50587b897467`, `f2e9f4101e3f`, `12f7577249a7`).
+- Gewijzigd: `site/studio.html`, `site/worlds/index.html`, `site/uitleg.html`, `site/en.html`, `HANDOFF.md`.
+- Nieuw: `verslagen/fase3-5-paginas.md`.
+- Branch: `agy/fase3-5-paginas`; commit op uitdrukkelijk verzoek van eigenaar, geen push of deploy.
+- Geen half werk. Volgende stap: beoordeling taak 5 en daarna taak 6 (deploy naar Cloudflare door eigenaar via `wrangler login && wrangler deploy`) en taak 7 (eerste bladen in wifi, tesla en bitmap).
+
 ## Fase 3, taak 4 — Proefaanroepen (Codex)
 
 - Af: World-specifieke MCP-rollen, alle gevraagde proefteksten en expliciete bitmap-proefmelding; ALLOW/ASK/BLOCK naar eigen World-dagboek en wachtrij.

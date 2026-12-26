@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b110f">
-<meta name="description" content="De Studio van Greenbanaanas is bewoond: bekijk het openbare dagboek van de World iridium en verifieer zelf elke RFC 6962-hash en de Merkle-root in je browser.">
+<meta name="description" content="Bekijk de openbare live dagboeken van de Worlds van Greenbanaanas (iridium, wifi, tesla en bitmap) en verifieer zelf elke RFC 6962-hash, Merkle-root en elk bewijs per blad in je browser.">
 <title>De Studio · Greenbanaanas</title>
 <link rel="icon" href="banana.svg" type="image/svg+xml">
 <style>
@@ -50,10 +50,10 @@ p+p{margin-top:.85em}
 em{color:var(--lime);font-style:normal}
 strong,b{color:var(--fg);font-weight:600}
 
-.tag,.mono-label{font:500 12px/1.35 ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase;letter-spacing:1.5px;color:var(--lime)}
+.tag,.mono-label{font:500 12px/1.35 ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase;letter-spacing:1.5px;color:var(--lime);overflow-wrap:anywhere}
 .tag{display:flex;align-items:center;gap:12px;margin:0 0 12px}
-.tag:before{content:"";width:24px;height:1px;background:currentColor}
-.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.tag:before{content:"";width:24px;height:1px;background:currentColor;flex-shrink:0}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
 
 header,footer,.brand,nav{display:flex;align-items:center}
 header,footer{justify-content:space-between;gap:16px}
@@ -84,10 +84,24 @@ nav .pill{min-height:42px;padding:0 18px;font-size:14px}
 .hero-bg svg{width:100%;height:100%;display:block;opacity:.65}
 .hero-lead{max-width:58ch;font-size:clamp(17px,1.4vw,21px);color:#c7d2ca}
 .hero-badges{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.world-picker{margin-top:24px;display:flex;flex-direction:column;gap:10px}
+.world-tabs{display:flex;flex-wrap:wrap;gap:10px}
+.world-tab{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:50px;border:1px solid var(--edge);background:var(--panel2);color:var(--soft);font:550 14px/1 system-ui,sans-serif;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.world-tab:hover{border-color:var(--lime);color:var(--lime)}
+.world-tab[aria-selected="true"]{background:var(--lime);border-color:var(--lime);color:#15200f}
+.world-tab-sub{font:500 11px/1 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:1px;opacity:.78}
+.verify-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 18px;margin-bottom:18px}
+.verify-controls .source-tabs{margin-bottom:0}
+.world-select-wrap{display:inline-flex;align-items:center;gap:10px;font-size:14px;color:var(--soft)}
+.world-select{min-height:44px;padding:0 16px;border-radius:50px;border:1px solid var(--edge);background:var(--panel2);color:var(--fg);font:550 14px/1.2 system-ui,sans-serif;cursor:pointer}
+.world-select:hover,.world-select:focus-visible{border-color:var(--lime)}
+.empty-leaf{background:var(--panel2);border:1px dashed var(--edge);border-radius:18px;padding:22px 24px;color:var(--soft)}
+.empty-leaf strong{display:block;color:var(--fg);margin-bottom:6px;font-size:16px}
 .live-dot{width:8px;height:8px;border-radius:50%;background:var(--lime);box-shadow:0 0 10px var(--lime);display:inline-block}
 
 section{padding:clamp(30px,4vw,54px) 0;border-top:1px solid var(--line)}
 .sec-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 24px;margin-bottom:24px}
+.sec-head>*{min-width:0;max-width:100%}
 .sec-head p{max-width:58ch}
 
 .panel{background:var(--panel);border:1px solid var(--edge);border-radius:20px;padding:clamp(18px,2.5vw,28px)}
@@ -239,13 +253,22 @@ footer .mono{overflow-wrap:anywhere}
         </g>
       </svg>
     </div>
-    <p class="tag">Fase 2 · De Studio in de cloud / World iridium</p>
-    <h1>De Studio is bewoond<em>.</em></h1>
-    <p class="hero-lead">Hier staan de eerste transities die niet een browser, maar een server heeft beoordeeld.</p>
+    <p class="tag" id="heroTag">Fase 3 · Live dagboeken / World iridium</p>
+    <h1 id="heroTitle">De Studio is bewoond<em>.</em></h1>
+    <p class="hero-lead" id="heroLead">Hier staan de transities die niet een browser, maar de MCP-server heeft beoordeeld. Kies een World om het openbare dagboek en de regels te bekijken.</p>
     <div class="hero-badges">
       <span class="badge lime"><i class="live-dot" aria-hidden="true"></i>Bewoond · proefmodus</span>
       <span class="badge cyan" id="heroCount">Dagboek laden…</span>
       <span class="badge" id="heroRoot">Merkle-root: …</span>
+    </div>
+    <div class="world-picker">
+      <span class="mono-label">Kies een World</span>
+      <div class="world-tabs" id="worldTabs" role="tablist" aria-label="Kies een World">
+        <button type="button" class="world-tab" role="tab" id="worldTab-iridium" aria-selected="true" data-world="iridium">Iridium <span class="world-tab-sub">Studio</span></button>
+        <button type="button" class="world-tab" role="tab" id="worldTab-wifi" aria-selected="false" data-world="wifi">Wifi <span class="world-tab-sub">Thuis</span></button>
+        <button type="button" class="world-tab" role="tab" id="worldTab-tesla" aria-selected="false" data-world="tesla">Tesla <span class="world-tab-sub">Onderweg</span></button>
+        <button type="button" class="world-tab" role="tab" id="worldTab-bitmap" aria-selected="false" data-world="bitmap">Bitmap <span class="world-tab-sub">Archief</span></button>
+      </div>
     </div>
   </div>
 
@@ -301,7 +324,7 @@ footer .mono{overflow-wrap:anywhere}
         <g transform="translate(442 36)">
           <rect width="180" height="80" rx="16" fill="#0b110f" stroke="#3c4b40" stroke-width="1.5"/>
           <text x="18" y="29" fill="#caf880" font-family="ui-monospace,Menlo,monospace" font-size="11">3 · WORLD + GRONDWET</text>
-          <text x="18" y="52" fill="#f4f6ed" font-family="Georgia,serif" font-size="19">iridium.json</text>
+          <text x="18" y="52" fill="#f4f6ed" font-family="Georgia,serif" font-size="19" id="flowWorldFile">iridium.json</text>
           <text x="18" y="69" fill="#8e9e94" font-family="system-ui,sans-serif" font-size="12">ALLOW, ASK of BLOCK</text>
         </g>
 
@@ -336,7 +359,7 @@ footer .mono{overflow-wrap:anywhere}
         <div class="flow-card">
           <span class="mono-label">3 · Regels</span>
           <strong>ALLOW, ASK, BLOCK</strong>
-          <p>Elke stap staat vast in het gehashte World-bestand van iridium.</p>
+          <p>Elke stap staat vast in het gehashte World-bestand van de gekozen World.</p>
         </div>
         <div class="flow-card">
           <span class="mono-label">4 · Mens</span>
@@ -362,9 +385,20 @@ footer .mono{overflow-wrap:anywhere}
       <p>Je hoeft Greenbanaanas niet op zijn woord te geloven. Kies een bron (het live cloud-dagboek of het lokaal gepubliceerde dagboek uit fase 1) en laat je browser via Web Crypto elk blad en de RFC 6962 Merkle-root opnieuw uitrekenen.</p>
     </div>
 
-    <div class="source-tabs" role="tablist" aria-label="Kies dagboekbron">
-      <button type="button" class="source-tab" role="tab" id="tabLive" aria-selected="true" data-source="live">Live (cloud)</button>
-      <button type="button" class="source-tab" role="tab" id="tabFase1" aria-selected="false" data-source="fase1">Fase 1 (lokaal gepubliceerd)</button>
+    <div class="verify-controls">
+      <div class="source-tabs" role="tablist" aria-label="Kies dagboekbron">
+        <button type="button" class="source-tab" role="tab" id="tabLive" aria-selected="true" data-source="live">Live (cloud)</button>
+        <button type="button" class="source-tab" role="tab" id="tabFase1" aria-selected="false" data-source="fase1">Fase 1 (lokaal gepubliceerd)</button>
+      </div>
+      <label class="world-select-wrap" for="worldSelect">
+        <span class="mono-label">World</span>
+        <select class="world-select" id="worldSelect" aria-label="Kies een World voor verificatie">
+          <option value="iridium" selected>iridium (Studio)</option>
+          <option value="wifi">wifi (Thuis)</option>
+          <option value="tesla">tesla (Onderweg)</option>
+          <option value="bitmap">bitmap (Archief)</option>
+        </select>
+      </label>
     </div>
 
     <div class="panel">
@@ -404,7 +438,7 @@ footer .mono{overflow-wrap:anywhere}
           <p class="mono-label">OpenTimestamps · Bitcoin-verankeringen</p>
           <h3 style="margin-top:4px">Verankeringen van de live Merkle-root</h3>
         </div>
-        <a class="pill" style="min-height:38px;padding:0 14px;font-size:13px" href="https://mcp.greenbanaanas.com/dagboek/iridium/verankeringen.json">verankeringen.json ↗</a>
+        <a class="pill" id="anchorsJsonLink" style="min-height:38px;padding:0 14px;font-size:13px" href="https://mcp.greenbanaanas.com/dagboek/iridium/verankeringen.json">verankeringen.json ↗</a>
       </div>
       <p id="anchorsStatus" style="margin-top:10px;font-size:14.5px">Verankeringen laden…</p>
       <ul class="anchor-list" id="anchorsList"></ul>
@@ -445,7 +479,7 @@ footer .mono{overflow-wrap:anywhere}
         <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start">
           <span class="mono-label">World-hash (SHA-256)</span>
           <code class="mono" id="worldHashShort" style="font-size:15px;color:var(--lime)">…</code>
-          <a class="pill" style="min-height:40px;padding:0 16px;font-size:14px" href="/worlds/iridium.json">Open /worlds/iridium.json ↗</a>
+          <a class="pill" id="worldJsonLink" style="min-height:40px;padding:0 16px;font-size:14px" href="/worlds/iridium.json">Open /worlds/iridium.json ↗</a>
         </div>
       </div>
 
@@ -470,9 +504,9 @@ footer .mono{overflow-wrap:anywhere}
         <p>Een AI-agent van buiten heeft via <strong>OAuth 2.1</strong> ingelogd op <code>mcp.greenbanaanas.com</code> en de eerste getoetste transitie in het live dagboek vastgelegd. Sinds fase 2b zijn mens (<code>eigenaar</code>, zonder BANANA-nummer) en agent gescheiden: andere GitHub-gebruikers starten bij <code>BANANA-0002</code>, en <code>BANANA-0001</code> (The Wanderer) vereist een geldige Ed25519-handtekening tegen <code>001.json</code>. Sinds fase 2c staat de eigenaar-transitie <code>dagboekNotitie</code> in <code>grondwet.json</code> (versie 2) en bevatten nieuwe bladen naast <code>worldHash</code> ook <code>grondwetHash</code>; oudere bladen zonder <code>grondwetHash</code> blijven geldig. Alle transities draaien nog in <strong>proefmodus</strong>, zonder naar een fysieke synthesizer te schrijven.</p>
       </article>
       <article class="honest-card">
-        <p class="mono-label">Volgende stap</p>
-        <h3>Bitcoin-verankering via OpenTimestamps</h3>
-        <p>De live Merkle-root staat openbaar online en is zelf na te rekenen. De volgende stap is het verankeren van die Merkle-root op <strong>Bitcoin</strong> via <strong>OpenTimestamps</strong> — de dagelijkse indiening en <code>.ots</code>-bewijzen staan al klaar — zodat ook het tijdstip van de reeks onveranderlijk vaststaat.</p>
+        <p class="mono-label">Volgende stap · Fase 3 &amp; Bitcoin-verankering</p>
+        <h3>Vier Worlds in één poortwachter</h3>
+        <p>In fase 3 bedient dezelfde MCP-server vier Worlds (<code>iridium</code>, <code>wifi</code>, <code>tesla</code> en <code>bitmap</code>), elk met een eigen dagboek, eigen RFC 6962 Merkle-bewijzen per blad en getoetst aan grondwet versie 2. De drie nieuwe Worlds beginnen met 0 bladen in proefmodus. Daarnaast blijft de verankering van de live Merkle-root op <strong>Bitcoin</strong> via <strong>OpenTimestamps</strong> de volgende stap.</p>
       </article>
     </div>
 
@@ -488,7 +522,7 @@ footer .mono{overflow-wrap:anywhere}
 
 <footer class="wrap">
   <a href="/">← Terug naar The Wanderer</a>
-  <span class="mono" style="font-size:12px;color:var(--mut)">greenbanaanas::BANANA-0001.iridium.* · RFC 6962</span>
+  <span class="mono" id="footerNotation" style="font-size:12px;color:var(--mut)">greenbanaanas::BANANA-0001.iridium.* · RFC 6962</span>
   <a href="#top">Naar boven ↑</a>
 </footer>
 
@@ -663,6 +697,18 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
     if (!actiefDagboek || !actiefDagboek.bladen) return;
 
     const bladen = actiefDagboek.bladen;
+    if (bladen.length === 0) {
+      const li = document.createElement('li');
+      li.className = 'empty-leaf';
+      const strong = document.createElement('strong');
+      strong.textContent = `Nog geen bladen in World ${huidigeWorld}`;
+      const p = document.createElement('p');
+      p.textContent =
+        `Dit live dagboek van World ${huidigeWorld} is nog leeg (0 bladen). Je kunt de lege RFC 6962 Merkle-root nu al met “Verifieer zelf” controleren; zodra een agent een transitie aanroept verschijnt blad #1 hier met zijn eigen “Bewijs voor dit blad”.`;
+      li.append(strong, p);
+      list.append(li);
+      return;
+    }
     bladen.forEach((b, idx) => {
       const li = document.createElement('li');
       const isAskVervolg = !!(b.verzoekId && (b.uitkomst === 'goedgekeurd' || b.uitkomst === 'uitgevoerd' || b.uitkomst === 'afgewezen'));
@@ -843,14 +889,17 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
 
     if (res.geldig) {
       banner.className = 'verify-banner ok';
-      $('verifyHeadline').textContent = `Keten en Merkle-root kloppen (${res.aantalBladen} van ${res.aantalBladen} bladen geverifieerd)`;
+      $('verifyHeadline').textContent = res.aantalBladen === 0
+        ? 'Leeg dagboek geverifieerd (0 bladen · lege RFC 6962 Merkle-root klopt)'
+        : `Keten en Merkle-root kloppen (${res.aantalBladen} van ${res.aantalBladen} bladen geverifieerd)`;
       const oudTekst =
         res.aantalZonderGrondwetHash > 0
           ? ` ${res.aantalZonderGrondwetHash} van ${res.aantalBladen} bladen zijn van vóór grondwetHash (geldig zonder grondwetHash).`
           : '';
-      $('verifySub').textContent =
-        'Elke RFC 6962-bladhash, elke vorigeHash-koppeling en de berekende Merkle-root komen exact overeen met het gepubliceerde dagboek.' +
-        oudTekst;
+      $('verifySub').textContent = res.aantalBladen === 0
+        ? 'Het dagboek bevat nog 0 bladen. De gepubliceerde Merkle-root komt exact overeen met SHA-256 van de lege invoer volgens RFC 6962.'
+        : 'Elke RFC 6962-bladhash, elke vorigeHash-koppeling en de berekende Merkle-root komen exact overeen met het gepubliceerde dagboek.' +
+          oudTekst;
       $('verifyBadge').className = 'badge allow';
       $('verifyBadge').textContent = 'Geverifieerd';
       pubBox.className = 'hash-box ok';
@@ -979,23 +1028,74 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
     }
   }
 
-  /* --- Gegevens laden (twee bronnen: Live cloud en Fase 1 lokaal) --- */
-  const BRONNEN = {
-    live: {
-      naam: 'Live (cloud)',
-      url: 'https://mcp.greenbanaanas.com/dagboek/iridium.json',
-      verankeringenUrl: 'https://mcp.greenbanaanas.com/dagboek/iridium/verankeringen.json',
-      tag: 'Live dagboek (cloud) · https://mcp.greenbanaanas.com/dagboek/iridium.json'
+  /* --- Gegevens laden (per World + Live cloud en Fase 1 lokaal voor iridium) --- */
+  const WORLDS = {
+    iridium: {
+      id: 'iridium',
+      naam: 'Iridium',
+      districtLabel: 'Studio',
+      heroTitle: 'De Studio is bewoond',
+      tijdlijnTitel: 'Tijdlijn van de Studio',
+      heeftFase1: true,
+      fallbackHash: '4b9135f4f7bcb8574a59d20ff3fabf9ec99839893a0a81106f4371f6233c0d76'
     },
-    fase1: {
-      naam: 'Fase 1 (lokaal gepubliceerd)',
-      url: 'dagboek/iridium.json',
-      verankeringenUrl: null,
-      tag: 'Fase 1 (lokaal gepubliceerd) · /dagboek/iridium.json'
+    wifi: {
+      id: 'wifi',
+      naam: 'Wifi',
+      districtLabel: 'Thuis',
+      heroTitle: 'World wifi · Thuis',
+      tijdlijnTitel: 'Tijdlijn van Wifi',
+      heeftFase1: false,
+      fallbackHash: '50587b897467f78b94ea40c23e16443a924fad765e1a0a547eaf182ff5cb39ca'
+    },
+    tesla: {
+      id: 'tesla',
+      naam: 'Tesla',
+      districtLabel: 'Onderweg',
+      heroTitle: 'World tesla · Onderweg',
+      tijdlijnTitel: 'Tijdlijn van Tesla',
+      heeftFase1: false,
+      fallbackHash: 'f2e9f4101e3fbb31543108cd66fb8e4ec85bfaaeb9a608efbef12bfbeccdaed2'
+    },
+    bitmap: {
+      id: 'bitmap',
+      naam: 'Bitmap',
+      districtLabel: 'Archief',
+      heroTitle: 'World bitmap · Archief',
+      tijdlijnTitel: 'Tijdlijn van Bitmap',
+      heeftFase1: false,
+      fallbackHash: '12f7577249a71f455c7d4b88c92b0b7d06ffdc83fa1c987d65e65806de453bdd'
     }
   };
 
+  let huidigeWorld = 'iridium';
   let huidigeBron = 'live';
+  let laadVolgnummer = 0;
+
+  function bronVoor(worldId, bronSleutel) {
+    if (bronSleutel === 'fase1' && WORLDS[worldId]?.heeftFase1) {
+      return {
+        naam: 'Fase 1 (lokaal gepubliceerd)',
+        url: 'dagboek/iridium.json',
+        displayUrl: '/dagboek/iridium.json',
+        verankeringenUrl: null,
+        tag: 'Fase 1 (lokaal gepubliceerd) · /dagboek/iridium.json'
+      };
+    }
+    const liveUrl = `https://mcp.greenbanaanas.com/dagboek/${worldId}.json`;
+    return {
+      naam: 'Live (cloud)',
+      url: liveUrl,
+      displayUrl: liveUrl,
+      verankeringenUrl: `https://mcp.greenbanaanas.com/dagboek/${worldId}/verankeringen.json`,
+      tag: `Live dagboek (cloud) · ${liveUrl}`
+    };
+  }
+
+  async function hashWorldObj(worldObj) {
+    const data = new TextEncoder().encode(canonicalize(worldObj));
+    return bytesNaarHex(await sha256Bytes(data));
+  }
 
   function resetVerificatieUI() {
     laatsteVerificatie = null;
@@ -1012,26 +1112,30 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
     $('calcRootVal').textContent = 'Klik op “Verifieer zelf”';
   }
 
-  async function laadVerankeringen(url) {
+  async function laadVerankeringen(url, volgnummer) {
     const panel = $('anchorsPanel');
     const status = $('anchorsStatus');
     const list = $('anchorsList');
+    const link = $('anchorsJsonLink');
     if (!url) {
       panel.hidden = true;
       return;
     }
     panel.hidden = false;
+    if (link) link.href = url;
     status.textContent = 'Verankeringen laden…';
     list.replaceChildren();
 
     try {
       const res = await fetch(url, { cache: 'no-cache' });
+      if (volgnummer !== laadVolgnummer) return;
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
+      if (volgnummer !== laadVolgnummer) return;
       const items = Array.isArray(data.verankeringen) ? data.verankeringen : [];
       if (items.length === 0) {
         status.textContent =
-          'Nog geen OpenTimestamps-verankeringen: de dagelijkse cron-taak dient de eerste Merkle-root in zodra het live dagboek bladen bevat.';
+          `Nog geen OpenTimestamps-verankeringen voor World ${huidigeWorld}: de dagelijkse cron-taak dient de eerste Merkle-root in zodra het live dagboek bladen bevat.`;
         return;
       }
       status.textContent = `${items.length} ${items.length === 1 ? 'verankering' : 'verankeringen'} via gratis OpenTimestamps-kalenders.`;
@@ -1067,33 +1171,81 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
         list.append(li);
       }
     } catch (err) {
-      status.textContent = `Verankeringen zijn tijdelijk niet bereikbaar (${err.message}).`;
+      if (volgnummer !== laadVolgnummer) return;
+      status.textContent = `Verankeringen voor World ${huidigeWorld} zijn nog niet beschikbaar (${err.message}).`;
     }
   }
 
-  async function laadBron(bronSleutel) {
-    huidigeBron = bronSleutel;
-    const bron = BRONNEN[bronSleutel];
+  async function laadWorldDefinitie(worldId, volgnummer) {
+    const cfg = WORLDS[worldId];
+    const worldLink = $('worldJsonLink');
+    if (worldLink) {
+      worldLink.href = `/worlds/${worldId}.json`;
+      worldLink.textContent = `Open /worlds/${worldId}.json ↗`;
+    }
+    try {
+      const worldRes = await fetch(`worlds/${worldId}.json`, { cache: 'no-cache' });
+      if (volgnummer !== laadVolgnummer) return;
+      if (worldRes.ok) {
+        const parsed = await worldRes.json();
+        if (volgnummer !== laadVolgnummer) return;
+        wereldData = parsed;
+        const hash = await hashWorldObj(parsed);
+        if (volgnummer !== laadVolgnummer) return;
+        renderWorld(wereldData, hash || cfg.fallbackHash);
+      }
+    } catch {}
+  }
 
-    $('tabLive').setAttribute('aria-selected', String(bronSleutel === 'live'));
-    $('tabFase1').setAttribute('aria-selected', String(bronSleutel === 'fase1'));
+  function werkWorldKoppenBij(worldId) {
+    const cfg = WORLDS[worldId];
+    document.querySelectorAll('.world-tab').forEach((btn) => {
+      btn.setAttribute('aria-selected', String(btn.dataset.world === worldId));
+    });
+    const sel = $('worldSelect');
+    if (sel && sel.value !== worldId) sel.value = worldId;
+
+    $('heroTag').textContent = `Fase 3 · Live dagboeken / World ${cfg.id} (${cfg.districtLabel})`;
+    $('heroTitle').innerHTML = `${cfg.heroTitle}<em>.</em>`;
+    $('flowWorldFile').textContent = `${cfg.id}.json`;
+    $('tijdTitel').innerHTML = `${cfg.tijdlijnTitel}<em>.</em>`;
+    $('worldTitel').innerHTML = `De World ${cfg.id}<em>.</em>`;
+    $('footerNotation').textContent = `greenbanaanas::BANANA-0001.${cfg.id}.* · RFC 6962`;
+    $('tabFase1').hidden = !cfg.heeftFase1;
+  }
+
+  async function laadBron(bronSleutel) {
+    const cfg = WORLDS[huidigeWorld];
+    const gekozenBron = bronSleutel === 'fase1' && cfg.heeftFase1 ? 'fase1' : 'live';
+    huidigeBron = gekozenBron;
+    const bron = bronVoor(huidigeWorld, gekozenBron);
+    const volgnummer = ++laadVolgnummer;
+
+    $('tabLive').setAttribute('aria-selected', String(gekozenBron === 'live'));
+    $('tabFase1').setAttribute('aria-selected', String(gekozenBron === 'fase1'));
 
     const srcLink = $('sourceJsonLink');
     srcLink.href = bron.url;
-    srcLink.textContent = bronSleutel === 'fase1' ? '/dagboek/iridium.json' : bron.url;
+    srcLink.textContent = bron.displayUrl;
     $('timelineTag').textContent = bron.tag;
     $('loadError').hidden = true;
+    $('heroCount').textContent = `${cfg.naam}: laden…`;
+    $('heroRoot').textContent = 'Merkle-root: …';
+    $('pubRootVal').textContent = 'Laden…';
     resetVerificatieUI();
-    laadVerankeringen(bron.verankeringenUrl);
+    laadVerankeringen(bron.verankeringenUrl, volgnummer);
+    const worldDefPromise = laadWorldDefinitie(huidigeWorld, volgnummer);
 
     try {
       const dagRes = await fetch(bron.url, { cache: 'no-cache' });
+      if (volgnummer !== laadVolgnummer) return;
       if (!dagRes.ok) throw new Error(`HTTP ${dagRes.status}`);
       origineelDagboek = await dagRes.json();
+      if (volgnummer !== laadVolgnummer) return;
       actiefDagboek = JSON.parse(JSON.stringify(origineelDagboek));
 
       const n = origineelDagboek.aantalBladen;
-      $('heroCount').textContent = `${bron.naam}: ${n} ${n === 1 ? 'blad' : 'bladen'}`;
+      $('heroCount').textContent = `${cfg.naam} (${bron.naam}): ${n} ${n === 1 ? 'blad' : 'bladen'}`;
       $('heroRoot').textContent = `Merkle-root: ${origineelDagboek.merkleRoot.slice(0, 12)}`;
       $('pubRootVal').textContent = `${origineelDagboek.merkleRoot} (kort: ${origineelDagboek.merkleRoot.slice(0, 12)})`;
       $('verifyBtn').disabled = false;
@@ -1102,7 +1254,7 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
 
       if (n === 0) {
         $('timelineIntro').textContent =
-          'Het live cloud-dagboek is actief maar bevat nog 0 bladen. Zodra de eerste agent via https://mcp.greenbanaanas.com/mcp een transitie aanroept, verschijnt die hier direct.';
+          `Het live cloud-dagboek van World ${huidigeWorld} is actief maar bevat nog 0 bladen. Zodra de eerste agent via https://mcp.greenbanaanas.com/mcp een transitie aanroept, verschijnt die hier direct.`;
       } else {
         $('timelineIntro').textContent =
           `${n} ${n === 1 ? 'blad' : 'bladen'} (${bron.naam}, bijgewerkt op ${formatTijd(origineelDagboek.gepubliceerdOp)}). ` +
@@ -1110,43 +1262,81 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
       }
 
       renderTijdlijn();
-      if (wereldData) renderWorld(wereldData, origineelDagboek.worldHash);
+      await worldDefPromise;
+      if (volgnummer === laadVolgnummer && wereldData && origineelDagboek.worldHash) {
+        renderWorld(wereldData, origineelDagboek.worldHash);
+      }
     } catch (err) {
+      if (volgnummer !== laadVolgnummer) return;
       origineelDagboek = null;
       actiefDagboek = null;
       $('timelineList').replaceChildren();
       $('verifyBtn').disabled = true;
       $('sabotageBtn').disabled = true;
+      $('heroCount').textContent = `${cfg.naam}: nog geen live dagboek`;
+      $('heroRoot').textContent = 'Merkle-root: —';
       $('pubRootVal').textContent = 'Niet bereikbaar';
+      $('timelineIntro').textContent =
+        `Het live dagboek van World ${huidigeWorld} kon nu niet worden opgehaald.`;
       const box = $('loadError');
       box.hidden = false;
       box.textContent =
-        bronSleutel === 'live'
-          ? `Het live cloud-dagboek (${bron.url}) kon nu niet worden geladen (${err.message}). Kies het tabblad “Fase 1 (lokaal gepubliceerd)” om het lokale dagboek te bekijken en te verifiëren.`
+        gekozenBron === 'live'
+          ? (cfg.heeftFase1
+            ? `Het live cloud-dagboek (${bron.url}) kon nu niet worden geladen (${err.message}). Kies het tabblad “Fase 1 (lokaal gepubliceerd)” om het lokale dagboek te bekijken en te verifiëren.`
+            : `Het live cloud-dagboek van World ${huidigeWorld} (${bron.url}) is nog niet beschikbaar of begint nog met 0 bladen (${err.message}). Zodra de MCP-server voor fase 3 live staat, verschijnt het dagboek hier direct.`)
           : `Kon het dagboek niet laden (${err.message}).`;
+      await worldDefPromise;
     }
+  }
+
+  async function kiesWorld(worldId, { updateUrl = true } = {}) {
+    const veiligId = WORLDS[worldId] ? worldId : 'iridium';
+    huidigeWorld = veiligId;
+    werkWorldKoppenBij(veiligId);
+    if (updateUrl) {
+      try {
+        const url = new URL(window.location.href);
+        if (veiligId === 'iridium') url.searchParams.delete('world');
+        else url.searchParams.set('world', veiligId);
+        history.replaceState(null, '', url);
+      } catch {}
+    }
+    await laadBron('live');
   }
 
   $('tabLive').addEventListener('click', () => laadBron('live'));
   $('tabFase1').addEventListener('click', () => laadBron('fase1'));
 
+  const worldTabKnoppen = [...document.querySelectorAll('.world-tab')];
+  worldTabKnoppen.forEach((btn) => {
+    btn.addEventListener('click', () => kiesWorld(btn.dataset.world));
+  });
+  $('worldTabs').addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    const idx = worldTabKnoppen.findIndex((b) => b.dataset.world === huidigeWorld);
+    if (idx < 0) return;
+    event.preventDefault();
+    const nextIdx = (idx + (event.key === 'ArrowRight' ? 1 : -1) + worldTabKnoppen.length) % worldTabKnoppen.length;
+    worldTabKnoppen[nextIdx].focus();
+    kiesWorld(worldTabKnoppen[nextIdx].dataset.world);
+  });
+  $('worldSelect').addEventListener('change', (event) => {
+    kiesWorld(event.target.value);
+  });
+
   async function init() {
     drawHeroBackdrop();
-    try {
-      const worldRes = await fetch('worlds/iridium.json', { cache: 'no-cache' });
-      if (worldRes.ok) {
-        wereldData = await worldRes.json();
-        renderWorld(wereldData, '4b9135f4f7bcb8574a59d20ff3fabf9ec99839893a0a81106f4371f6233c0d76');
-      }
-    } catch {}
-    await laadBron('live');
+    const gevraagdeWorld = new URLSearchParams(window.location.search).get('world');
+    await kiesWorld(gevraagdeWorld || 'iridium', { updateUrl: false });
   }
 
   window.StudioPage = {
     canonicalize,
     verifieerDagboek,
     laadBron,
-    getState: () => ({ huidigeBron, actiefDagboek, sabotageInfo, laatsteVerificatie })
+    kiesWorld,
+    getState: () => ({ huidigeWorld, huidigeBron, actiefDagboek, sabotageInfo, laatsteVerificatie })
   };
 
   init();

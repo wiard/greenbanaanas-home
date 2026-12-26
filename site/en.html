@@ -571,6 +571,43 @@ blockquote{border-left:2px solid var(--lime);padding-left:22px;margin:32px 0 0;m
     </div>
   </section>
 
+  <!-- 6b. Phase 3: four Worlds on one MCP server -->
+  <section id="phase-3" aria-labelledby="phase3Title">
+    <div class="sec-head">
+      <div>
+        <p class="tag">Phase 3 · One gatekeeper for all Worlds</p>
+        <h2 id="phase3Title">Four Worlds, each with its own journal<em>.</em></h2>
+      </div>
+      <p>In Phase 3 the MCP server grows from one World (<code>iridium</code>) to all four public Worlds of Greenbanaanas. Everything still runs in dry-run mode, without touching physical devices or making Bitcoin transactions.</p>
+    </div>
+
+    <div class="roles-grid">
+      <article class="role-card">
+        <span class="badge lime" style="align-self:flex-start">1 · Four Worlds</span>
+        <h3>One MCP server for four places</h3>
+        <p>The same MCP server now serves four Worlds: <code>iridium</code> (Studio), <code>wifi</code> (Home), <code>tesla</code> (Road) and <code>bitmap</code> (Archive). Each World brings its own transitions, levels and roles (<code>eigenaar</code>, <code>beheerder</code>, <code>bestuurder</code>, <code>agent</code>).</p>
+      </article>
+      <article class="role-card">
+        <span class="badge cyan" style="align-self:flex-start">2 · RFC 6962 journals</span>
+        <h3>Own journal with Merkle proofs</h3>
+        <p>Every World has its own public journal (<code>/dagboek/&lt;world&gt;.json</code>) with its own hash chain, Merkle root and <strong>per-leaf RFC 6962 Merkle proofs</strong>. On <a href="/studio.html">/studio.html</a> you can switch Worlds and verify leaves locally in your browser; the three new Worlds start with 0 leaves.</p>
+      </article>
+      <article class="role-card">
+        <span class="badge" style="align-self:flex-start">3 · Constitution v2</span>
+        <h3>Shared rules for every World</h3>
+        <p><a href="/worlds/grondwet.json"><code>grondwet.json</code></a> (version 2, hash <code>6d97f853c9e9</code>) sets the rules for all four Worlds. Every World is validated against its seven constitution rules on startup, shared namespace transitions such as <code>dagboekNotitie</code> apply across all Worlds, and new leaves record both <code>worldHash</code> and <code>grondwetHash</code>.</p>
+      </article>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:20px">
+      <a class="pill primary sm" href="/studio.html?world=iridium">iridium journal →</a>
+      <a class="pill sm" href="/studio.html?world=wifi">wifi journal →</a>
+      <a class="pill sm" href="/studio.html?world=tesla">tesla journal →</a>
+      <a class="pill sm" href="/studio.html?world=bitmap">bitmap journal →</a>
+      <a class="pill sm" href="/worlds/">All Worlds &amp; constitution</a>
+    </div>
+  </section>
+
   <!-- 7. Links -->
   <section id="links" aria-labelledby="linksTitle">
     <div class="sec-head">
@@ -591,15 +628,15 @@ blockquote{border-left:2px solid var(--lime);padding-left:22px;margin:32px 0 0;m
 
       <a class="link-card" href="/studio.html">
         <span class="badge lime" style="align-self:flex-start">Live · Dutch</span>
-        <h3>Studio live journal &amp; verifier</h3>
-        <p>Inspect every leaf of World <code>iridium</code>, recompute RFC 6962 hashes and the Merkle root in your browser, and run the one-letter tamper test.</p>
+        <h3>Studio live journals &amp; verifier</h3>
+        <p>Switch between <code>iridium</code>, <code>wifi</code>, <code>tesla</code> and <code>bitmap</code>, recompute RFC 6962 hashes, Merkle roots and per-leaf inclusion proofs in your browser, and run the one-letter tamper test.</p>
         <span class="link-url">/studio.html →</span>
       </a>
 
       <a class="link-card" href="/worlds/">
         <span class="badge cyan" style="align-self:flex-start">Rulebooks · Dutch</span>
         <h3>Worlds, constitution and schema</h3>
-        <p>Public JSON rulebooks (<code>iridium.json</code>, <code>wifi.json</code>, <code>tesla.json</code>), the constitution (<code>grondwet.json</code>) and the World format specification.</p>
+        <p>Public JSON rulebooks (<code>iridium.json</code>, <code>wifi.json</code>, <code>tesla.json</code>, <code>bitmap.json</code>), links to each live journal, the constitution (<code>grondwet.json</code>) and the World format specification.</p>
         <span class="link-url">/worlds/ →</span>
       </a>
 
@@ -639,7 +676,7 @@ blockquote{border-left:2px solid var(--lime);padding-left:22px;margin:32px 0 0;m
     <div class="status-grid">
       <article class="status-card">
         <span class="mono-label">Milestones</span>
-        <h3>Phases 1 and 2</h3>
+        <h3>Phases 1 to 3</h3>
         <ul class="status-list">
           <li>
             <div class="status-head">
@@ -657,17 +694,17 @@ blockquote{border-left:2px solid var(--lime);padding-left:22px;margin:32px 0 0;m
           </li>
           <li>
             <div class="status-head">
-              <strong>Phase 2b · Roles &amp; Ed25519 separation</strong>
+              <strong>Phase 2b &amp; 2c · Roles, Ed25519 &amp; Constitution v2</strong>
               <span class="badge allow">Achieved</span>
             </div>
-            <p style="font-size:14px">Owner (<code>eigenaar</code>, no BANANA number), The Wanderer (<code>BANANA-0001</code>, Ed25519 signature required) and other agents (<code>BANANA-0002+</code>) are separated.</p>
+            <p style="font-size:14px">Owner (<code>eigenaar</code>, no BANANA number), The Wanderer (<code>BANANA-0001</code>, Ed25519 signature required) and other agents (<code>BANANA-0002+</code>) are separated. Constitution v2 (<code>6d97f853c9e9</code>) defines <code>dagboekNotitie</code> and adds <code>grondwetHash</code> to new leaves while keeping older leaves valid.</p>
           </li>
           <li>
             <div class="status-head">
-              <strong>Phase 2c · Constitution v2 &amp; grondwetHash</strong>
-              <span class="badge ask">Built and tested</span>
+              <strong>Phase 3 · Four Worlds on one MCP server</strong>
+              <span class="badge lime">In progress · dry run</span>
             </div>
-            <p style="font-size:14px">Version 2 of the constitution defines the owner’s journal note. New leaves include a constitution hash. Older leaves remain valid. The project notes confirm testing and list deployment as pending.</p>
+            <p style="font-size:14px">One MCP server now covers <code>iridium</code>, <code>wifi</code>, <code>tesla</code> and <code>bitmap</code>, each validated against constitution v2 and backed by its own journal with RFC 6962 per-leaf Merkle proofs. The three new Worlds start with 0 leaves; owner deployment to Cloudflare and first entries remain.</p>
           </li>
         </ul>
       </article>
@@ -692,7 +729,7 @@ blockquote{border-left:2px solid var(--lime);padding-left:22px;margin:32px 0 0;m
           </li>
           <li>
             <div class="status-head">
-              <strong>Phase 3 · Passports on Bitcoin sats &amp; first real device</strong>
+              <strong>Next · Passports on Bitcoin sats &amp; first real device</strong>
               <span class="badge">Plan</span>
             </div>
             <p style="font-size:14px">Link Bitcoin-sat passports to Avatars and safely connect the first real device in the Home zone.</p>
