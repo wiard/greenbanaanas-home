@@ -1,20 +1,17 @@
 # Handoff
 
-## Fase 3, taak 6 — Deploy en live controle — Gehaald
+## Fase 3 — Gehaald (26 december 2026)
 
-Eigenaar heeft gedeployd. Live controle uitgevoerd op 26 dec 2026:
+Alle zeven taken voltooid. Vier Worlds draaien live op mcp.greenbanaanas.com:
 
-| Eindpunt | Resultaat |
-|----------|-----------|
-| `POST /mcp` zonder token | **401** met OAuth-discovery |
-| `/dagboek/iridium.json` | 2 bladen, root `4f48df02579f`, worldHash `4b9135f4f7bc` |
-| `/dagboek/wifi.json` | 0 bladen, root `e3b0c44298fc`, worldHash `50587b897467` |
-| `/dagboek/tesla.json` | 0 bladen, root `e3b0c44298fc`, worldHash `f2e9f4101e3f` |
-| `/dagboek/bitmap.json` | 0 bladen, root `e3b0c44298fc`, worldHash `12f7577249a7` |
+| World | Bladen | Merkle-root |
+|-------|--------|-------------|
+| iridium | 2 | `4f48df02579f` |
+| wifi | 1 | `feded970b6d1` |
+| tesla | 1 | `412b9a8c3fa6` |
+| bitmap | 2 | `65ac1a96bad9` |
 
-Alle vier Worlds draaien in proefmodus met eigen dagboek en correcte grondwet (`6d97f853c9e9`).
-
-**Volgende stap**: taak 7 — eerste bladen in wifi, tesla en bitmap via de connector
+Elk dagboek is narekenbaar per blad (RFC 6962), draait in proefmodus en erft grondwet versie 2 (`6d97f853c9e9`).
 
 ## Fase 3, taak 5 — Pagina's fase 3 (agy) — Gemerged
 

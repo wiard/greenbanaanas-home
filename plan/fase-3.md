@@ -45,7 +45,11 @@ Bij een beslismoment stopt de dirigent, schrijft de vraag en zijn voorstel in HA
 | 4 | **gehaald** | main | `1710d4d` – World-rollen, proefomschrijvingen, cloud 17/17, mcp 13/13 |
 | 5 | **gehaald** | main | `7ffe3da` – World-keuze, live dagboek, fase-3 uitleg |
 | 6 | **gehaald** | main | Live: 401 op /mcp, iridium 2 bladen root `4f48df02579f`, wifi/tesla/bitmap 0 bladen |
-| 7 | open | | |
+| 7 | **gehaald** | main | wifi 1 blad `feded970b6d1`, tesla 1 blad `412b9a8c3fa6`, bitmap 2 bladen `65ac1a96bad9` |
+
+## Fase 3 — Gehaald
+
+Alle zeven taken voltooid op 26 december 2026. Vier Worlds draaien live op mcp.greenbanaanas.com met eigen dagboek, RFC 6962 Merkle-bewijzen en grondwet versie 2.
 
 ### Beslissingen
 
