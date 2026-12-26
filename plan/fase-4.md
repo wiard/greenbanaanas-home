@@ -37,11 +37,11 @@ BANANA-0001 (The Wanderer) is gereserveerd maar heeft nog nooit gehandeld. De se
 
 | # | Status | Branch | Opmerking |
 |---|---|---|---|
-| 0 | open | | |
-| 1 | open | | |
-| 2 | open | | |
-| 3 | open | | |
-| 4 | open | | |
+| 0 | klaar | main | CLAUDE.md bijgewerkt met agy/codex aanroep |
+| 1 | klaar | main | iridium 1 verankering, in_afwachting |
+| 2 | klaar | main | 4329882 gemerged, agy goedgekeurd |
+| 3 | klaar | main | 943aec4 gemerged, agy goedgekeurd |
+| 4 | klaar | main | 79cb52f gemerged, agy goedgekeurd |
 | 5 | open | | |
 | 6 | open | | |
 
