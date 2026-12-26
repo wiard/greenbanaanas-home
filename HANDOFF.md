@@ -1,5 +1,15 @@
 # Handoff
 
+## Fase 3, taak 3 — Dagboek per World (Codex)
+
+- Af: Durable Object selecteert zijn gevalideerde World via de stabiele id van `idFromName(world.id)`; eigen SQLite-opslag, MCP-stub, publieke dagboek-/verankeringsroutes en cron per World.
+- Tests: cloud 16/16, MCP 13/13; bestaande iridium-bladen #1/#2 byte-identiek met root `4f48df02579f`; World- en grondwethashes ongewijzigd.
+- Gewijzigd: `cloud/src/studio-do.js`, `cloud/src/mcp-handler.js`, `cloud/src/index.js`, `cloud/test/cloud.test.js`, `HANDOFF.md`.
+- Nieuw: `verslagen/fase3-3-dagboek-per-world.md`.
+- Branch: `codex/fase3-3-dagboek-per-world`; commit op uitdrukkelijk verzoek van eigenaar, geen push of deploy.
+- Geen half werk. Volgende stap: beoordeling taak 3; taak 4 behandelt specifieke proefteksten en de World-keuze op `/goedkeuren` (nu nog iridium).
+- Lokale verificatie: `cd cloud && npm test` en `cd mcp && npm test`. Geen sitepagina's gewijzigd.
+
 ## Fase 3, taak 2 — World-lader (Codex)
 
 - Af: vier Worlds bij het laden gekeurd; compatibele iridium-exports; toolregistratie per World en namespace-transities per bevoegde rol via `/mcp`; servernaam `greenbanaanas-mcp`.

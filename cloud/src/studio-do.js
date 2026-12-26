@@ -13,10 +13,10 @@ import {
   WANDERER_PASSPORT_URL,
   haalWandererSleutelUitBron
 } from './wanderer.js';
-import { GRONDWET, GRONDWET_HASH, WORLD, WORLD_HASH } from './world.js';
+import { GRONDWET, GRONDWET_HASH, WORLDS } from './world.js';
 
 /**
- * Durable Object met SQLite voor de World iridium.
+ * Durable Object met een eigen SQLite-database per gevalideerde World.
  * - Append-only dagboek (SQLite-triggers blokkeren elke UPDATE of DELETE op 'bladen').
  * - Avatars slaan uitsluitend de numerieke GitHub-id op (geen gebruikersnaam, geen e-mailadres).
  * - Wachtrij voor ASK-verzoeken, alleen goed te keuren door de eigenaar buiten MCP om.
@@ -26,6 +26,13 @@ import { GRONDWET, GRONDWET_HASH, WORLD, WORLD_HASH } from './world.js';
 export class StudioWorldDO extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
+    // De naam zelf is niet op elke runtime beschikbaar; vergelijk de stabiele DO-id.
+    const geladen = WORLDS.find(({ world }) =>
+      ctx.id.equals(env.STUDIO_WORLD.idFromName(world.id))
+    );
+    if (!geladen) throw new Error('Onbekende World voor deze Durable Object-instantie.');
+    this.world = geladen.world;
+    this.worldHash = geladen.worldHash;
     this.sql = ctx.storage.sql;
     this.initSchema();
   }
@@ -371,16 +378,16 @@ export class StudioWorldDO extends DurableObject {
     const volgnummer = laatste.length > 0 ? Number(laatste[0].volgnummer) + 1 : 1;
     const vorigeHash = laatste.length > 0 ? laatste[0].hash : null;
     const tijd = new Date().toISOString();
-    const aanroep = maakAanroep(WORLD.namespace, avatar, WORLD.id, transitie);
+    const aanroep = maakAanroep(this.world.namespace, avatar, this.world.id, transitie);
 
     const bladZonderHash = {
       volgnummer,
       tijd,
-      namespace: WORLD.namespace,
+      namespace: this.world.namespace,
       avatar,
       rol,
-      world: WORLD.id,
-      worldHash: WORLD_HASH,
+      world: this.world.id,
+      worldHash: this.worldHash,
       grondwetHash: GRONDWET_HASH,
       transitie,
       aanroep,
@@ -406,11 +413,11 @@ export class StudioWorldDO extends DurableObject {
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       volgnummer,
       tijd,
-      WORLD.namespace,
+      this.world.namespace,
       avatar,
       rol,
-      WORLD.id,
-      WORLD_HASH,
+      this.world.id,
+      this.worldHash,
       GRONDWET_HASH,
       transitie,
       aanroep,
@@ -428,7 +435,7 @@ export class StudioWorldDO extends DurableObject {
   }
 
   vindTransitie(transitieId) {
-    return vindTransitieInWorldOfGrondwet(WORLD, GRONDWET, transitieId);
+    return vindTransitieInWorldOfGrondwet(this.world, GRONDWET, transitieId);
   }
 
   proefToelichting(transitie, notitie) {
@@ -447,7 +454,7 @@ export class StudioWorldDO extends DurableObject {
   }
 
   /**
-   * Verwerkt een MCP-aanroep in proefmodus onder de regels van iridium.json.
+   * Verwerkt een MCP-aanroep in proefmodus onder de regels van de eigen World.
    * - 'eigenaar' is de menselijke eigenaar (zonder BANANA-nummer).
    * - 'BANANA-0001' is gereserveerd voor The Wanderer en vereist een geldige Ed25519-handtekening
    *   over de canonieke aanroep, gecontroleerd tegen de gecachete publieke sleutel uit 001.json.
@@ -470,7 +477,7 @@ export class StudioWorldDO extends DurableObject {
     let schoonRol = String(rol || '').trim();
     const transitie = this.vindTransitie(transitieId);
     if (!transitie) {
-      throw new Error(`Onbekende transitie '${transitieId}' in World '${WORLD.id}'.`);
+      throw new Error(`Onbekende transitie '${transitieId}' in World '${this.world.id}'.`);
     }
 
     const limiet = this.controleerLimiet(schoonAvatar, hourlyLimit, dailyLimit);
@@ -535,10 +542,10 @@ export class StudioWorldDO extends DurableObject {
       }
 
       const canoniekeAanroep = maakCanoniekeAanroep({
-        namespace: WORLD.namespace,
+        namespace: this.world.namespace,
         avatar: WANDERER_AVATAR_ID,
-        world: WORLD.id,
-        worldHash: WORLD_HASH,
+        world: this.world.id,
+        worldHash: this.worldHash,
         transitie: transitie.id,
         rol: 'agent',
         notitie: notitie ?? '',
@@ -806,9 +813,9 @@ export class StudioWorldDO extends DurableObject {
     const merkleRoot = rfc6962MerkleRoot(bladen.map((b) => b.hash));
     return {
       pact: 'dagboek/0.1',
-      namespace: WORLD.namespace,
-      world: WORLD.id,
-      worldHash: WORLD_HASH,
+      namespace: this.world.namespace,
+      world: this.world.id,
+      worldHash: this.worldHash,
       grondwet: GRONDWET.id,
       grondwetHash: GRONDWET_HASH,
       algoritme: 'RFC6962-SHA256',
@@ -828,9 +835,9 @@ export class StudioWorldDO extends DurableObject {
     const base = publicOrigin.replace(/\/$/, '');
     return {
       pact: 'verankeringen/0.1',
-      namespace: WORLD.namespace,
-      world: WORLD.id,
-      worldHash: WORLD_HASH,
+      namespace: this.world.namespace,
+      world: this.world.id,
+      worldHash: this.worldHash,
       methode: 'OpenTimestamps',
       aantalVerankeringen: rows.length,
       verankeringen: rows.map((r) => ({
@@ -846,7 +853,7 @@ export class StudioWorldDO extends DurableObject {
             : 'In afwachting van Bitcoin-bevestiging',
         bitcoinBlok: r.bitcoin_blok === null ? null : Number(r.bitcoin_blok),
         kalender: r.kalender_url,
-        otsUrl: `${base}/dagboek/iridium/verankeringen/${r.id}.ots`
+        otsUrl: `${base}/dagboek/${this.world.id}/verankeringen/${r.id}.ots`
       }))
     };
   }

@@ -2,7 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { z } from 'zod';
 import { WANDERER_AVATAR_ID } from './wanderer.js';
-import { GRONDWET_HASH, NAMESPACE_TRANSITIES, WORLD, WORLDS, WORLD_HASH } from './world.js';
+import { GRONDWET_HASH, NAMESPACE_TRANSITIES, WORLDS } from './world.js';
 
 function bouwToolResultaat(res, avatarId) {
   if (res.rateLimited) {
@@ -35,7 +35,7 @@ function bouwToolResultaat(res, avatarId) {
     verzoekId: res.verzoekId || null,
     volgnummer: res.blad.volgnummer,
     hash: res.blad.hash,
-    worldHash: WORLD_HASH,
+    worldHash: res.blad.worldHash,
     grondwetHash: res.blad.grondwetHash || GRONDWET_HASH,
     bericht: res.bericht
   };
@@ -72,28 +72,14 @@ export function maakCloudMcpServer({ props, env }) {
   const hourlyLimit = Math.max(1, Number.parseInt(env.RATE_LIMIT_HOURLY || '30', 10) || 30);
   const dailyLimit = Math.max(1, Number.parseInt(env.RATE_LIMIT_DAILY || '200', 10) || 200);
 
-  const stub = env.STUDIO_WORLD.get(env.STUDIO_WORLD.idFromName(WORLD.id));
 
   const server = new McpServer({
     name: 'greenbanaanas-mcp',
     version: '0.2.2'
   });
 
-  // Tot taak 3 bedient de bestaande stub uitsluitend iridium.
-  const nogNietBeschikbaar = (world) => ({
-    isError: true,
-    content: [
-      {
-        type: 'text',
-        text: JSON.stringify({
-          uitkomst: 'niet-beschikbaar',
-          bericht: `World '${world.id}' is geladen; uitvoering is nog niet beschikbaar.`
-        })
-      }
-    ]
-  });
-
   for (const { world } of WORLDS) {
+    const stub = env.STUDIO_WORLD.get(env.STUDIO_WORLD.idFromName(world.id));
     for (const transitie of world.transities) {
       const toolNaam = `${world.id}.${transitie.id}`;
       const rollenTekst = transitie.rollen.length
@@ -146,7 +132,6 @@ export function maakCloudMcpServer({ props, env }) {
           }
         },
         async ({ notitie, rol: gevraagdeRol, avatar: gevraagdeAvatar, handtekening, tijdstip, nonce }) => {
-          if (world.id !== WORLD.id) return nogNietBeschikbaar(world);
           const schoonGevraagd = String(gevraagdeAvatar || '').trim();
           let doelAvatar = sessieAvatarId;
           let effectieveRol;
@@ -227,7 +212,6 @@ export function maakCloudMcpServer({ props, env }) {
           }
         },
         async ({ notitie }) => {
-          if (world.id !== WORLD.id) return nogNietBeschikbaar(world);
           const res = await stub.verwerkAanroep({
             avatar: sessieAvatarId,
             rol: ingelogdeRol,

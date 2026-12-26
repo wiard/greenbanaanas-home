@@ -9,7 +9,7 @@ import {
   renderErrorPage,
   renderLandingPage
 } from './ui.js';
-import { WORLD } from './world.js';
+import { WORLD, WORLDS } from './world.js';
 
 export { StudioWorldDO };
 
@@ -50,8 +50,8 @@ function htmlHeaders(extra = {}) {
   });
 }
 
-function getWorldStub(env) {
-  return env.STUDIO_WORLD.get(env.STUDIO_WORLD.idFromName(WORLD.id));
+function getWorldStub(env, worldId = WORLD.id) {
+  return env.STUDIO_WORLD.get(env.STUDIO_WORLD.idFromName(worldId));
 }
 
 const DEFAULT_BACKOFF_MS = [1000, 2000, 4000];
@@ -273,15 +273,23 @@ const defaultHandler = {
       );
     }
 
+    const dagboekMatch = url.pathname.match(/^\/dagboek\/([^/]+?)(?:\.json|\/verankeringen(?:\.json|\/\d+\.ots))$/);
+    const worldId = dagboekMatch?.[1];
+    if (worldId && !WORLDS.some(({ world }) => world.id === worldId)) {
+      return Response.json({ error: `Onbekende World '${worldId}'.` }, {
+        status: 404, headers: corsHeaders(request, env)
+      });
+    }
+
     // 2. Openbaar live dagboek (CORS voor https://greenbanaanas.com)
-    if (url.pathname === '/dagboek/iridium.json') {
+    if (worldId && url.pathname === `/dagboek/${worldId}.json`) {
       if (request.method === 'OPTIONS') {
         return new Response(null, { status: 204, headers: corsHeaders(request, env) });
       }
       if (request.method !== 'GET') {
         return new Response('Method Not Allowed', { status: 405 });
       }
-      const stub = getWorldStub(env);
+      const stub = getWorldStub(env, worldId);
       const dagboek = await stub.haalDagboek();
       return new Response(JSON.stringify(dagboek, null, 2) + '\n', {
         headers: {
@@ -293,14 +301,14 @@ const defaultHandler = {
     }
 
     // 3. OpenTimestamps-verankeringen JSON + .ots-download
-    if (url.pathname === '/dagboek/iridium/verankeringen.json') {
+    if (worldId && url.pathname === `/dagboek/${worldId}/verankeringen.json`) {
       if (request.method === 'OPTIONS') {
         return new Response(null, { status: 204, headers: corsHeaders(request, env) });
       }
       if (request.method !== 'GET') {
         return new Response('Method Not Allowed', { status: 405 });
       }
-      const stub = getWorldStub(env);
+      const stub = getWorldStub(env, worldId);
       const data = await stub.haalVerankeringen(publicOrigin);
       return new Response(JSON.stringify(data, null, 2) + '\n', {
         headers: {
@@ -311,9 +319,9 @@ const defaultHandler = {
       });
     }
 
-    const otsMatch = url.pathname.match(/^\/dagboek\/iridium\/verankeringen\/(\d+)\.ots$/);
+    const otsMatch = url.pathname.match(/^\/dagboek\/[^/]+\/verankeringen\/(\d+)\.ots$/);
     if (otsMatch && request.method === 'GET') {
-      const stub = getWorldStub(env);
+      const stub = getWorldStub(env, worldId);
       const item = await stub.haalVerankeringOts(Number(otsMatch[1]));
       if (!item) {
         return new Response('Verankering niet gevonden.', { status: 404 });
@@ -322,7 +330,7 @@ const defaultHandler = {
       return new Response(bytes, {
         headers: {
           'Content-Type': 'application/octet-stream',
-          'Content-Disposition': `attachment; filename="iridium-root-${item.root.slice(0, 12)}.ots"`,
+          'Content-Disposition': `attachment; filename="${worldId}-root-${item.root.slice(0, 12)}.ots"`,
           'Cache-Control': 'public, max-age=300',
           ...corsHeaders(request, env)
         }
@@ -681,8 +689,8 @@ function getOAuthProvider(publicOrigin) {
  * 1. Upgrade openstaande OpenTimestamps-verankeringen zodra het Bitcoin-blok er is.
  * 2. Dien de actuele Merkle-root in als er minstens 1 blad is en die root nog niet is verankerd.
  */
-export async function verankerDagboek(env, { fetchFn = fetch } = {}) {
-  const stub = getWorldStub(env);
+export async function verankerDagboek(env, { fetchFn = fetch, worldId = WORLD.id } = {}) {
+  const stub = getWorldStub(env, worldId);
 
   // Stap 1: bestaande openstaande bewijzen proberen te upgraden
   const openVerankeringen = await stub.haalOpenVerankeringenMetOts();
@@ -742,8 +750,14 @@ export default {
 
   async scheduled(_controller, env, ctx) {
     ctx.waitUntil(
-      verankerDagboek(env).then(
-        (res) => console.log('[ots-cron]', JSON.stringify(res)),
+      Promise.allSettled(WORLDS.map(({ world }) =>
+        verankerDagboek(env, { worldId: world.id })
+      )).then(
+        (resultaten) => resultaten.forEach((res, index) => {
+          const world = WORLDS[index].world.id;
+          if (res.status === 'fulfilled') console.log('[ots-cron]', world, JSON.stringify(res.value));
+          else console.error('[ots-cron]', world, res.reason?.message || String(res.reason));
+        }),
         (err) => console.error('[ots-cron] Fout:', err.message)
       )
     );

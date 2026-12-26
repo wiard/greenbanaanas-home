@@ -1,4 +1,4 @@
-import { SELF, env, fetchMock, runInDurableObject } from 'cloudflare:test';
+import { SELF, env, fetchMock, runInDurableObject, createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
 import crypto from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -24,7 +24,7 @@ import {
   bouwOtsBestand,
   parseOtsBestand
 } from '../src/ots.js';
-import { exchangeCode, verankerDagboek } from '../src/index.js';
+import worker, { exchangeCode, verankerDagboek } from '../src/index.js';
 import {
   GRONDWET,
   GRONDWET_HASH,
@@ -116,10 +116,8 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
       .toThrow(/site\/worlds\/corrupt.json.*[\s\S]*namespace/);
   });
 
-  it('registreert per World tools en namespace-transities op één MCP-adres zonder nieuwe Worlds uit te voeren', async () => {
-    const verwerkAanroep = vi.fn();
-    const idFromName = vi.fn((naam) => naam);
-    const testEnv = { ...env, STUDIO_WORLD: { idFromName, get: () => ({ verwerkAanroep }) } };
+  it('registreert per World tools en namespace-transities op één MCP-adres en stuurt aanroepen naar hun eigen dagboek', async () => {
+    const testEnv = env;
     for (const rol of ['agent', 'eigenaar']) {
       const ctx = { props: { avatarId: rol === 'agent' ? 'BANANA-0002' : 'eigenaar', rol } };
       const init = await handleMcpRequest(mcpCallRequest('initialize', {
@@ -146,13 +144,72 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
             name: tool.name, arguments: { notitie: 'Test' }
           }), testEnv, ctx);
           const result = (await call.json()).result;
-          expect(result.isError).toBe(true);
-          expect(JSON.parse(result.content[0].text).uitkomst).toBe('niet-beschikbaar');
+          const data = JSON.parse(result.content[0].text);
+          expect(data.aanroep).toContain(`.${world.id}.`);
+          expect(data.worldHash).toBe(WORLDS.find((w) => w.world.id === world.id).worldHash);
         }
       }
     }
-    expect(verwerkAanroep).not.toHaveBeenCalled();
-    expect(idFromName.mock.calls.every(([naam]) => naam === 'iridium')).toBe(true);
+    const iridium = await env.STUDIO_WORLD.get(env.STUDIO_WORLD.idFromName('iridium')).haalDagboek();
+    expect(iridium.aantalBladen).toBe(0);
+  });
+
+  it('begint per World leeg, houdt alle SQLite-tabellen apart en routeert publieke bewijzen', async () => {
+    const leeg = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+    const stubs = WORLDS.map(({ world }) => env.STUDIO_WORLD.get(env.STUDIO_WORLD.idFromName(world.id)));
+    for (const { world, worldHash } of WORLDS) {
+      const res = await SELF.fetch(`http://localhost:8788/dagboek/${world.id}.json`);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ world: world.id, worldHash, aantalBladen: 0, merkleRoot: leeg });
+      const anchors = await SELF.fetch(`http://localhost:8788/dagboek/${world.id}/verankeringen.json`);
+      expect(await anchors.json()).toMatchObject({ world: world.id, aantalVerankeringen: 0 });
+      expect((await SELF.fetch(`http://localhost:8788/dagboek/${world.id}/verankeringen/1.ots`)).status).toBe(404);
+    }
+    for (const suffix of ['.json', '/verankeringen.json', '/verankeringen/1.ots']) {
+      const res = await SELF.fetch(`http://localhost:8788/dagboek/onbekend${suffix}`);
+      expect(res.status).toBe(404);
+      expect((await res.json()).error).toContain("Onbekende World 'onbekend'");
+    }
+    const wifi = stubs[1];
+    const aanroep = { avatar: 'eigenaar', rol: 'eigenaar', transitieId: 'dagboekNotitie', notitie: 'Alleen wifi', hourlyLimit: 1 };
+    await wifi.verwerkAanroep(aanroep);
+    expect((await wifi.verwerkAanroep(aanroep)).rateLimited).toBe(true);
+    expect((await stubs[2].verwerkAanroep(aanroep)).ok).toBe(true);
+    await wifi.registreerOfHaalAvatar('123456');
+    await runInDurableObject(wifi, async (instance, state) => {
+      state.storage.sql.exec("INSERT INTO publieke_sleutels VALUES ('test', 'bron', 'sleutel', 'hash', 'nu', 'later')");
+      state.storage.sql.exec("INSERT INTO wachtrij VALUES ('ask-test', 'nu', 'eigenaar', 'eigenaar', 'test', '', 'wacht', NULL, NULL, NULL)");
+    });
+    const root = (await wifi.haalDagboek()).merkleRoot;
+    await wifi.slaVerankeringOp({ root, aantalBladen: 1, status: 'ingediend', bitcoinBlok: null, kalenderUrl: 'https://kalender.test', otsHex: '010203' });
+    const anchors = await (await SELF.fetch('http://localhost:8788/dagboek/wifi/verankeringen.json')).json();
+    expect(anchors.verankeringen[0].otsUrl).toContain('/dagboek/wifi/verankeringen/1.ots');
+    const ots = await SELF.fetch('http://localhost:8788/dagboek/wifi/verankeringen/1.ots');
+    expect(Buffer.from(await ots.arrayBuffer()).toString('hex')).toBe('010203');
+    expect(ots.headers.get('Content-Disposition')).toContain('wifi-root-');
+    for (const stub of [stubs[0], stubs[3]]) {
+      expect((await stub.haalDagboek()).aantalBladen).toBe(0);
+      await runInDurableObject(stub, async (instance, state) => {
+        for (const tabel of ['bladen', 'avatars', 'wachtrij', 'rate_limits', 'verankeringen', 'publieke_sleutels']) {
+          expect(state.storage.sql.exec(`SELECT COUNT(*) AS n FROM ${tabel}`).one().n).toBe(0);
+        }
+      });
+    }
+  });
+
+  it('laat cron elke World onafhankelijk bezoeken, ook als één World faalt', async () => {
+    const bezocht = [];
+    const testEnv = { ...env, STUDIO_WORLD: {
+      idFromName: (id) => id,
+      get: (id) => ({
+        haalOpenVerankeringenMetOts: async () => { bezocht.push(id); if (id === 'iridium') throw new Error('testfout'); return []; },
+        haalDagboek: async () => ({ aantalBladen: 0 })
+      })
+    } };
+    const ctx = createExecutionContext();
+    await worker.scheduled({}, testEnv, ctx);
+    await waitOnExecutionContext(ctx);
+    expect(bezocht).toEqual(WORLDS.map(({ world }) => world.id));
   });
 
   it('geeft 401 met WWW-Authenticate en discovery-metadata op /mcp zonder token', async () => {
@@ -383,12 +440,12 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
     expect(achteraf).toBe(vooraf + 2);
   });
 
-  it('verankert Merkle-root via OpenTimestamps en werkt status bij naar bevestigd Bitcoin-blok', async () => {
-    const stub = env.STUDIO_WORLD.get(env.STUDIO_WORLD.idFromName('iridium'));
+  it.each(WORLDS.map(({ world }) => world.id))('verankert %s onafhankelijk via OpenTimestamps en bevestigt het Bitcoin-blok', async (worldId) => {
+    const stub = env.STUDIO_WORLD.get(env.STUDIO_WORLD.idFromName(worldId));
     await stub.verwerkAanroep({
       avatar: 'eigenaar',
       rol: 'eigenaar',
-      transitieId: 'samplesNormaliseren'
+      transitieId: 'dagboekNotitie', notitie: 'Testverankering'
     });
     const dagboek = await stub.haalDagboek();
 
@@ -407,12 +464,12 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
       }
       return new Response('Not found', { status: 404 });
     };
-    const res1 = await verankerDagboek(env, { fetchFn: mockFetch1 });
+    const res1 = await verankerDagboek(env, { fetchFn: mockFetch1, worldId });
     expect(res1.ingediend).toBe(true);
     expect(res1.status).toBe('in_afwachting');
 
     // Controleer JSON en .ots-download
-    const lijstRes1 = await SELF.fetch('http://localhost:8788/dagboek/iridium/verankeringen.json');
+    const lijstRes1 = await SELF.fetch(`http://localhost:8788/dagboek/${worldId}/verankeringen.json`);
     expect(lijstRes1.status).toBe(200);
     const lijst1 = await lijstRes1.json();
     expect(lijst1.verankeringen.length).toBeGreaterThanOrEqual(1);
@@ -420,7 +477,7 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
     expect(latest1.root).toBe(dagboek.merkleRoot);
     expect(latest1.status).toBe('in_afwachting');
 
-    const otsDownload = await SELF.fetch(`http://localhost:8788/dagboek/iridium/verankeringen/${latest1.id}.ots`);
+    const otsDownload = await SELF.fetch(`http://localhost:8788/dagboek/${worldId}/verankeringen/${latest1.id}.ots`);
     expect(otsDownload.status).toBe(200);
     const otsParsed = parseOtsBestand(Buffer.from(await otsDownload.arrayBuffer()));
     expect(otsParsed.rootHex).toBe(dagboek.merkleRoot);
@@ -434,12 +491,12 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
       }
       return new Response('Not found', { status: 404 });
     };
-    const res2 = await verankerDagboek(env, { fetchFn: mockFetch2 });
+    const res2 = await verankerDagboek(env, { fetchFn: mockFetch2, worldId });
     expect(res2.geupgrade).toBe(1);
     expect(res2.ingediend).toBe(false);
 
     const lijst2 = await (
-      await SELF.fetch('http://localhost:8788/dagboek/iridium/verankeringen.json')
+      await SELF.fetch(`http://localhost:8788/dagboek/${worldId}/verankeringen.json`)
     ).json();
     expect(lijst2.verankeringen[0].status).toBe('bevestigd');
     expect(lijst2.verankeringen[0].bitcoinBlok).toBe(930123);
