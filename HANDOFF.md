@@ -1,3 +1,15 @@
+# Taak 3 — Tekenhulpmiddel (26 december 2026)
+
+- Af: lokale Ed25519 CLI, PEM/ruwe seed/base64, rechtencontrole, canonieke aanroep, JSON-uitvoer en publieke vingerafdruk.
+- Verificatie: `node wanderer/teken.js --help` en `node --test wanderer/teken.test.js`; 4/4 geslaagd, uitsluitend wegwerpsleutels. Geen pagina gewijzigd.
+- Nieuw: `wanderer/teken.js`, `wanderer/teken.test.js`, `verslagen/taak3-tekenhulpmiddel.md`.
+- Gewijzigd: `HANDOFF.md`.
+- Branch: `codex/taak3-tekenhulpmiddel`; lokale commit op expliciet verzoek van de eigenaar, geen push.
+- Half af: niets. Open: aangeleverd `opdrachten/taak3-tekenhulpmiddel.md` blijft ongewijzigd en buiten de commit.
+- Volgende stap: eigenaar beoordeelt de lokale commit; zie het verslag voor lokaal verifiëren.
+
+---
+
 # Handoff
 
 ## Taak 2 — Notitie-label (26 december 2026)
