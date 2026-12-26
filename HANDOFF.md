@@ -1,3 +1,13 @@
+# Handoff — bewijs per blad
+
+Afgerond op branch `codex/bewijs-per-blad`: RFC 6962-bewijzen, CLI, Studio-knop en uitleg. Implementatiecommit `ff79900`; niet gepusht. Tests: mcp 13/13, cloud 9/9; Chrome 1280/390 zonder consolefouten, bewijs/sabotage/herstel geslaagd met vaste live fixture. Mobiele horizontale overflow gemeten; zie verslag.
+
+Nieuwe bestanden: `core/bewijs.js`, `site/bewijs-pad.js`, `mcp/test/bewijs.test.js`, `verslagen/bewijs-per-blad.md`.
+Gewijzigd: `site/studio.html`, `site/uitleg.html`, `HANDOFF.md`.
+Geen half werk of open bestanden na commit. Volgende stap: dirigent beoordeelt en merge/pusht indien gewenst. Details en lokale verificatie: `verslagen/bewijs-per-blad.md`.
+
+---
+
 # Handoff
 
 ## Wat af is

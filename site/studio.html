@@ -794,6 +794,8 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
       const bewijsKnop = document.createElement('button');
       bewijsKnop.type = 'button';
       bewijsKnop.className = 'pill';
+      bewijsKnop.style.whiteSpace = 'normal';
+      bewijsKnop.style.minWidth = '0';
       bewijsKnop.textContent = 'Bewijs voor dit blad';
       const bewijsVak = document.createElement('div');
       bewijsVak.className = 'leaf-detail';
