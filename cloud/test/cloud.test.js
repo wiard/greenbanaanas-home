@@ -968,6 +968,7 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
     expect(notitieData.aanroep).toBe('greenbanaanas::eigenaar.iridium.dagboekNotitie()');
     expect(notitieData.niveau).toBe('ALLOW');
     expect(notitieData.uitkomst).toBe('uitgevoerd');
+    expect(notitieData.modus).toBe('notitie');
     expect(notitieData.grondwetHash).toBe(GRONDWET_HASH);
 
     // Een agent mag dagboekNotitie nooit uitvoeren -> BLOCK + blad in het dagboek (met grondwetHash)
@@ -991,6 +992,8 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
     expect(JSON.stringify(dagboek.bladen[1])).toBe(blad2VoorafJson);
     expect(dagboek.bladen[0].hash).toBe(liveBlad1.hash);
     expect(dagboek.bladen[1].hash).toBe(liveBlad2.hash);
+    expect(dagboek.bladen[1].modus).toBe('proef');
+    expect(dagboek.bladen[2].modus).toBe('notitie');
     expect(dagboek.bladen[2].vorigeHash).toBe(liveBlad2.hash);
     expect(dagboek.bladen[2].grondwetHash).toBe(GRONDWET_HASH);
     expect(dagboek.bladen[3].niveau).toBe('BLOCK');

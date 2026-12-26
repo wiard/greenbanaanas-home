@@ -380,6 +380,7 @@ export class StudioWorldDO extends DurableObject {
     const tijd = new Date().toISOString();
     const aanroep = maakAanroep(this.world.namespace, avatar, this.world.id, transitie);
 
+    const modus = transitie === 'dagboekNotitie' ? 'notitie' : 'proef';
     const bladZonderHash = {
       volgnummer,
       tijd,
@@ -393,7 +394,7 @@ export class StudioWorldDO extends DurableObject {
       aanroep,
       niveau,
       uitkomst,
-      modus: 'proef',
+      modus,
       toelichting,
       vorigeHash
     };
@@ -423,7 +424,7 @@ export class StudioWorldDO extends DurableObject {
       aanroep,
       niveau,
       uitkomst,
-      'proef',
+      modus,
       toelichting,
       vorigeHash,
       verzoekId,

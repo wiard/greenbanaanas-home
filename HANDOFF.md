@@ -1,5 +1,16 @@
 # Handoff
 
+## Taak 2 — Notitie-label (26 december 2026)
+
+- Af: nieuwe `dagboekNotitie`-bladen krijgen `modus: "notitie"` in hashinhoud en opslag; andere transities blijven `proef`. Studio toont het eigen notitielabel en licht het verschil toe.
+- Verificatie: MCP 13/13, cloud 17/17; historische live bladen #1/#2 byte-identiek, inclusief hash #2 `940bf2482fea…`. Browser op 1280 en 390 pixels: labels correct, geen fouten of overflow, tien lokale links werkend.
+- Gewijzigd: `cloud/src/studio-do.js`, `cloud/test/cloud.test.js`, `site/studio.html`, `HANDOFF.md`.
+- Nieuw: `verslagen/taak2-notitie-label.md`.
+- Geen halfaf werk. Branch: `codex/taak2-notitie-label`; commit op uitdrukkelijk verzoek van de eigenaar, niet pushen of deployen.
+- Open: vooraf aanwezig opdrachtbestand `opdrachten/taak2-notitie-label.md` blijft ongewijzigd en ongevolgd buiten de commit.
+- Volgende stap: eigenaar beoordeelt de commit; zie het verslag voor lokale verificatie.
+
+
 ## Fase 4: Verankering-status (taak 1)
 
 Verankering per World opgehaald op 26 december 2026:

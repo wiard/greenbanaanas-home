@@ -501,7 +501,7 @@ footer .mono{overflow-wrap:anywhere}
       <article class="honest-card">
         <p class="mono-label">Fase 2 · Gehaald (proefmodus)</p>
         <h3>Agent van buiten, mens en Wanderer gescheiden</h3>
-        <p>Een AI-agent van buiten heeft via <strong>OAuth 2.1</strong> ingelogd op <code>mcp.greenbanaanas.com</code> en de eerste getoetste transitie in het live dagboek vastgelegd. Sinds fase 2b zijn mens (<code>eigenaar</code>, zonder BANANA-nummer) en agent gescheiden: andere GitHub-gebruikers starten bij <code>BANANA-0002</code>, en <code>BANANA-0001</code> (The Wanderer) vereist een geldige Ed25519-handtekening tegen <code>001.json</code>. Sinds fase 2c staat de eigenaar-transitie <code>dagboekNotitie</code> in <code>grondwet.json</code> (versie 2) en bevatten nieuwe bladen naast <code>worldHash</code> ook <code>grondwetHash</code>; oudere bladen zonder <code>grondwetHash</code> blijven geldig. Alle transities draaien nog in <strong>proefmodus</strong>, zonder naar een fysieke synthesizer te schrijven.</p>
+        <p>Een AI-agent van buiten heeft via <strong>OAuth 2.1</strong> ingelogd op <code>mcp.greenbanaanas.com</code> en de eerste getoetste transitie in het live dagboek vastgelegd. Sinds fase 2b zijn mens (<code>eigenaar</code>, zonder BANANA-nummer) en agent gescheiden: andere GitHub-gebruikers starten bij <code>BANANA-0002</code>, en <code>BANANA-0001</code> (The Wanderer) vereist een geldige Ed25519-handtekening tegen <code>001.json</code>. Sinds fase 2c staat de eigenaar-transitie <code>dagboekNotitie</code> in <code>grondwet.json</code> (versie 2) en bevatten nieuwe bladen naast <code>worldHash</code> ook <code>grondwetHash</code>; oudere bladen zonder <code>grondwetHash</code> blijven geldig. Apparaattransities draaien nog in <strong>proefmodus</strong>, zonder naar een fysieke synthesizer te schrijven. Nieuwe eigenaarsnotities krijgen het label <strong>notitie</strong>: die worden daadwerkelijk in het dagboek vastgelegd.</p>
       </article>
       <article class="honest-card">
         <p class="mono-label">Fase 3 · Gehaald (proefmodus)</p>
@@ -760,8 +760,8 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
       bOut.textContent = b.uitkomst;
 
       const bMod = document.createElement('span');
-      bMod.className = 'badge ' + (b.modus === 'echt' ? 'lime' : '');
-      bMod.textContent = b.modus === 'echt' ? 'echt' : 'proef';
+      bMod.className = 'badge ' + (['notitie', 'echt'].includes(b.modus) ? 'lime' : '');
+      bMod.textContent = ['notitie', 'echt'].includes(b.modus) ? b.modus : 'proef';
 
       tags.append(bLvl, bOut, bMod);
       top.append(call, tags);
