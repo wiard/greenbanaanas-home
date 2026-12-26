@@ -4,9 +4,11 @@ Datum: 26 december 2026. Branch: `codex/taak4-e2e-test`. Niet gepusht of gedeplo
 
 ## Status
 
-**Gedeeltelijk afgerond.** De servercontroles en afwijzingstests zijn gereed. De gevraagde E2E-test die de echte `wanderer/teken.js` uitvoert en de uitvoer door het Durable Object stuurt, ontbreekt nog.
+**Afgerond.** Op expliciet verzoek van de eigenaar is ook `cloud/vitest.config.js` aangepast. De echte `wanderer/teken.js` wordt nu via een Node-subprocess uitgevoerd en de uitvoer wordt door het Durable Object verwerkt.
 
-De cloudtests draaien in workerd; de CLI vereist Node-bestandstoegang en een subprocess. Hiervoor is toestemming gevraagd om ook `cloud/vitest.config.js` uit te breiden met Node-voorbereiding die een wegwerpsleutel maakt, een tijdelijk bestand met mode 0600 schrijft, de CLI uitvoert, opruimt en uitsluitend de publieke sleutel en getekende uitvoer aan de Worker-test doorgeeft. Dit configuratiebestand staat buiten de expliciete lijst toegestane codebestanden. Het is daarom nog niet gewijzigd.
+De Node-voorbereiding genereert een wegwerp Ed25519-sleutelpaar, schrijft de privésleutel in een unieke map onder `/tmp` met mode 0600 en controleert die rechten. Het subprocess draait met een time-out van 10 seconden. Een `finally` verwijdert de map en sleutel bij succes en bij fouten, direct na het subprocess en dus vóór de Worker-test. Alleen publieke sleutel, vingerafdruk en getekende argumenten worden als testbinding doorgegeven; geen privésleutel.
+
+De Worker-test mockt `001.json` met deze publieke sleutel en stuurt de ongewijzigde getekende argumenten, aangevuld met `transitieId`, naar `verwerkAanroep`. Hij controleert succes, ALLOW, de volledige publieke-sleutelhash, de CLI-vingerafdruk, opslag van hetzelfde blad en geldigheid van de dagboekketen. Netwerktoegang is geblokkeerd en de paspoortmock moet gebruikt zijn.
 
 ## Implementatie
 
@@ -22,8 +24,8 @@ Een opnieuw aangeboden ondertekende aanroep kon opnieuw worden verwerkt. Nu krij
 ## Verificatie
 
 - `npm test --prefix mcp`: **13/13 geslaagd**.
-- `npm test --prefix cloud`: **28/28 geslaagd**.
-- `node --test wanderer/teken.test.js`: **4/4 geslaagd**. Dit is een afzonderlijke CLI-test, geen vervanging van de nog ontbrekende E2E-koppeling.
+- `npm test --prefix cloud`: **29/29 geslaagd**.
+- `node --test wanderer/teken.test.js`: **4/4 geslaagd**. De echte CLI → Durable Object-koppeling wordt daarnaast door de cloudtest gecontroleerd.
 - Bestaande regressietest bevestigt byte-identieke historische bladen #1/#2 en hun oorspronkelijke root.
 - `git diff --check`: geslaagd.
 
@@ -31,7 +33,8 @@ Alle nieuwe sleuteltests gebruiken lokaal gegenereerde wegwerpsleutels en een ge
 
 ## Bestanden
 
-Gewijzigd: `cloud/src/studio-do.js`, `cloud/test/cloud.test.js`, `HANDOFF.md`.
+Gewijzigd in deze aanvulling: `cloud/vitest.config.js`, `cloud/test/cloud.test.js`, `verslagen/taak4-e2e-test.md`, `HANDOFF.md`.
+Eerder in taak 4 gewijzigd: `cloud/src/studio-do.js`.
 Nieuw: `verslagen/taak4-e2e-test.md`.
 Het aangeleverde `opdrachten/taak4-e2e-test.md` blijft ongewijzigd en buiten de commit.
 
@@ -45,4 +48,4 @@ npm test --prefix mcp
 node --test wanderer/teken.test.js
 ```
 
-Volgende stap: na toestemming de Node-voorbereiding in de testconfiguratie toevoegen, de echte CLI-E2E-test toevoegen en dit verslag afronden.
+Na de testuitvoering zijn geen `/tmp/wanderer-e2e-*`-mappen achtergebleven. De aanvulling sluit het reviewgat: de operator kan nu vertrouwen op een geteste koppeling tussen het lokale tekenhulpmiddel en de servervalidatie. Geen productiecode of pagina gewijzigd in deze aanvulling.

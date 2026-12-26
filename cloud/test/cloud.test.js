@@ -116,6 +116,33 @@ function maakNepBitcoinAttestation(blokNummer) {
 }
 
 describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
+  it('verwerkt de echte wanderer/teken.js CLI-uitvoer als ALLOW met publiekeSleutelHash', async () => {
+    const { argumenten, vingerafdruk, publicKey } = JSON.parse(env.WANDERER_CLI_E2E);
+    const verwachteHash = hashPubliekeSleutel(Buffer.from(publicKey, 'base64'));
+    expect(vingerafdruk).toBe(verwachteHash.slice(0, 12));
+    fetchMock.activate();
+    fetchMock.disableNetConnect();
+    fetchMock.get('https://wanderer.greenbanaanas.com')
+      .intercept({ path: '/agents/001.json', method: 'GET' })
+      .reply(200, JSON.stringify({ name: 'BANANA-0001', publicKey }));
+    try {
+      const stub = env.STUDIO_WORLD.get(env.STUDIO_WORLD.idFromName('iridium'));
+      const result = await stub.verwerkAanroep({
+        ...argumenten, transitieId: 'samplesNormaliseren'
+      });
+      expect(result.ok).toBe(true);
+      expect(result.blad.niveau).toBe('ALLOW');
+      expect(result.blad.publiekeSleutelHash).toBe(verwachteHash);
+      const dagboek = await stub.haalDagboek();
+      expect(dagboek.bladen).toHaveLength(1);
+      expect(dagboek.bladen[0]).toEqual(result.blad);
+      expect(verifieerDagboek(dagboek.bladen, dagboek.merkleRoot).geldig).toBe(true);
+      fetchMock.assertNoPendingInterceptors();
+    } finally {
+      fetchMock.deactivate();
+    }
+  });
+
   it('weigert een na ondertekening gewijzigde notitie zonder de nonce te verbruiken', async () => {
     await metWegwerppaspoort(async ({ stub, teken }) => {
       const args = await teken();

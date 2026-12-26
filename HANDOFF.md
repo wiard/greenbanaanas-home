@@ -1,13 +1,13 @@
-# Taak 4 — E2E-test (26 december 2026) — gedeeltelijk afgerond
+# Taak 4 — E2E-test (26 december 2026) — afgerond
 
-- Af: servervenster (10 minuten oud / 1 minuut toekomst), SQLite-noncecontrole per World, opruiming na 24 uur en 11 extra afwijzings-/regressietestgevallen.
-- Verificatie: cloud 28/28, MCP 13/13, CLI 4/4; historische bladen blijven byte-identiek. Geen pagina gewijzigd.
-- Gewijzigd: `cloud/src/studio-do.js`, `cloud/test/cloud.test.js`, `HANDOFF.md`.
-- Nieuw: `verslagen/taak4-e2e-test.md`.
-- Nog open: echte CLI → Durable Object E2E-test. Toestemming gevraagd voor Node-voorbereiding in `cloud/vitest.config.js`, dat buiten de expliciet toegestane codebestanden valt. Nog geen antwoord; configuratie ongewijzigd.
-- Branch: `codex/taak4-e2e-test`. Lokale commit op expliciet verzoek van de eigenaar; niet pushen/deployen.
+- Af: echte `wanderer/teken.js` → Durable Object E2E-test, naast de eerder afgeronde tijdvenster- en noncecontroles.
+- Node-voorbereiding in Vitest genereert een wegwerp Ed25519-sleutelpaar, schrijft naar `/tmp` met gecontroleerde mode 0600, voert de CLI uit via subprocess en ruimt de sleutel in `finally` op. Alleen publieke gegevens en getekende argumenten gaan naar workerd.
+- Worker-test mockt het paspoort en controleert ALLOW, publiekeSleutelHash, CLI-vingerafdruk, opgeslagen blad en geldige dagboekketen.
+- Verificatie: cloud 29/29, MCP 13/13, CLI 4/4; `git diff --check` geslaagd; geen tijdelijke E2E-mappen over. Geen pagina gewijzigd.
+- Gewijzigd in deze aanvulling: `cloud/vitest.config.js`, `cloud/test/cloud.test.js`, `verslagen/taak4-e2e-test.md`, `HANDOFF.md`. Geen nieuwe bestanden.
+- Geen halfaf werk. Branch: `codex/taak4-e2e-test`. Lokale commit op expliciet verzoek van de eigenaar; niet pushen/deployen.
 - Aangeleverd opdrachtbestand `opdrachten/taak4-e2e-test.md` blijft ongewijzigd en buiten de commit.
-- Volgende stap: na toestemming CLI-E2E toevoegen, tests herhalen en verslag afronden. Lokale verificatie staat in het verslag.
+- Volgende stap: eigenaar beoordeelt de commit. Lokaal herhalen: `npm test --prefix cloud`, `npm test --prefix mcp`, `node --test wanderer/teken.test.js`.
 
 ---
 
