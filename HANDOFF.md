@@ -1,19 +1,20 @@
 # Handoff
 
-## Beslismoment B2 — Deploy naar Cloudflare
+## Fase 3, taak 6 — Deploy en live controle — Gehaald
 
-Taken 1 t/m 5 van fase 3 zijn voltooid en gemerged naar `main`. Taak 6 (deploy) en taak 7 (eerste bladen) wachten op de eigenaar.
+Eigenaar heeft gedeployd. Live controle uitgevoerd op 26 dec 2026:
 
-**Actie voor de eigenaar**:
-```bash
-cd cloud && npx wrangler login && npx wrangler deploy
-```
+| Eindpunt | Resultaat |
+|----------|-----------|
+| `POST /mcp` zonder token | **401** met OAuth-discovery |
+| `/dagboek/iridium.json` | 2 bladen, root `4f48df02579f`, worldHash `4b9135f4f7bc` |
+| `/dagboek/wifi.json` | 0 bladen, root `e3b0c44298fc`, worldHash `50587b897467` |
+| `/dagboek/tesla.json` | 0 bladen, root `e3b0c44298fc`, worldHash `f2e9f4101e3f` |
+| `/dagboek/bitmap.json` | 0 bladen, root `e3b0c44298fc`, worldHash `12f7577249a7` |
 
-Na deploy controleren:
-- `curl -sS -i -X POST https://mcp.greenbanaanas.com/mcp` → `401`
-- `curl -sS https://mcp.greenbanaanas.com/dagboek/iridium.json` → root `4f48df02579f`
-- `curl -sS https://mcp.greenbanaanas.com/dagboek/wifi.json` → 0 bladen
-- MCP-connector `tools/list` → 26 tools van vier Worlds
+Alle vier Worlds draaien in proefmodus met eigen dagboek en correcte grondwet (`6d97f853c9e9`).
+
+**Volgende stap**: taak 7 — eerste bladen in wifi, tesla en bitmap via de connector
 
 ## Fase 3, taak 5 — Pagina's fase 3 (agy) — Gemerged
 
