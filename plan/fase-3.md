@@ -42,8 +42,8 @@ Bij een beslismoment stopt de dirigent, schrijft de vraag en zijn voorstel in HA
 | 1 | **gehaald** | main | `a82179c` – mcp 13/13, cloud 9/9, bewijs blad #1/#2 geldig |
 | 2 | **gehaald** | main | `b665de2` – 4 Worlds, 26 tools, cloud 11/11, mcp 13/13 |
 | 3 | **gehaald** | main | `3e1327a` – per-World dagboek, cloud 16/16, mcp 13/13 |
-| 4 | bezig | | |
-| 5 | open | | |
+| 4 | **gehaald** | main | `1710d4d` – World-rollen, proefomschrijvingen, cloud 17/17, mcp 13/13 |
+| 5 | bezig | | |
 | 6 | wacht op eigenaar | | |
 | 7 | open | | |
 
