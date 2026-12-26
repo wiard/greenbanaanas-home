@@ -1,44 +1,52 @@
 # Handoff
 
-## Fase 3, taak 5 — Pagina's fase 3 (Antigravity)
+## Beslismoment B2 — Deploy naar Cloudflare
+
+Taken 1 t/m 5 van fase 3 zijn voltooid en gemerged naar `main`. Taak 6 (deploy) en taak 7 (eerste bladen) wachten op de eigenaar.
+
+**Actie voor de eigenaar**:
+```bash
+cd cloud && npx wrangler login && npx wrangler deploy
+```
+
+Na deploy controleren:
+- `curl -sS -i -X POST https://mcp.greenbanaanas.com/mcp` → `401`
+- `curl -sS https://mcp.greenbanaanas.com/dagboek/iridium.json` → root `4f48df02579f`
+- `curl -sS https://mcp.greenbanaanas.com/dagboek/wifi.json` → 0 bladen
+- MCP-connector `tools/list` → 26 tools van vier Worlds
+
+## Fase 3, taak 5 — Pagina's fase 3 (agy) — Gemerged
 
 - Af: World-keuze (`iridium`, `wifi`, `tesla`, `bitmap`, tabs + dropdown + `?world=`) op `site/studio.html` met live dagboek per World, behouden **Verifieer zelf**, sabotagetest en **Bewijs voor dit blad**; links naar alle vier live dagboeken op `site/worlds/index.html`; fase-3-uitleg in Nederlands (`site/uitleg.html`, `#fase3`) en Engels (`site/en.html`, `#phase-3`).
 - Codex-reviewfix (`site/studio.html`): bij `kiesWorld()` en bronwissel worden `origineelDagboek`, `actiefDagboek`, `sabotageInfo`, `laatsteVerificatie` en `#timelineList` direct leeggemaakt, de knoppen uitgeschakeld, een expliciete laadstatus getoond tot het nieuwe dagboek gereed of onbereikbaar is, en lopende verificaties (`AbortController` + volgnummer) en eerdere `fetch`-aanroepen direct geannuleerd.
 - Verificatie: headless Chrome (`1280×900` en `390×844`) op alle vier gewijzigde pagina's met **0** console-/runtime-fouten, werkende lokale links, geverifieerd live `iridium`-dagboek (2 bladen, root `4f48df02579f`, bewijs per blad geldig), lege fase-3 dagboeken voor `wifi`/`tesla`/`bitmap` (0 bladen, root `e3b0c44298fc`), directe leegmaak-/laadstatus tijdens pending World-wissel, annulering van lopende verificatie/sabotagetest, 404-foutstatus en snelle opeenvolgende World-wissel. Alle World- en grondwethashes ongewijzigd (`6d97f853c9e9`, `4b9135f4f7bc`, `50587b897467`, `f2e9f4101e3f`, `12f7577249a7`).
-- Gewijzigd: `site/studio.html`, `site/worlds/index.html`, `site/uitleg.html`, `site/en.html`, `HANDOFF.md`.
+- Gewijzigd: `site/studio.html`, `site/worlds/index.html`, `site/uitleg.html`, `site/en.html`.
 - Nieuw: `verslagen/fase3-5-paginas.md`.
-- Branch: `agy/fase3-5-paginas`; commit op uitdrukkelijk verzoek van eigenaar, geen push of deploy.
-- Geen half werk. Volgende stap: beoordeling taak 5 en daarna taak 6 (deploy naar Cloudflare door eigenaar via `wrangler login && wrangler deploy`) en taak 7 (eerste bladen in wifi, tesla en bitmap).
+- Commit: `7ffe3da`, gemerged naar `main`.
 
-## Fase 3, taak 4 — Proefaanroepen (Codex)
+## Fase 3, taak 4 — Proefaanroepen (Codex) — Gemerged
 
 - Af: World-specifieke MCP-rollen, alle gevraagde proefteksten en expliciete bitmap-proefmelding; ALLOW/ASK/BLOCK naar eigen World-dagboek en wachtrij.
 - Tests: cloud 17/17, MCP 13/13; bestaande iridium-bladen/root en alle World-hashes ongewijzigd.
-- Gewijzigd: `cloud/src/studio-do.js`, `cloud/src/mcp-handler.js`, `core/proef.js`, `cloud/test/cloud.test.js`, `HANDOFF.md`.
+- Gewijzigd: `cloud/src/studio-do.js`, `cloud/src/mcp-handler.js`, `core/proef.js`, `cloud/test/cloud.test.js`.
 - Nieuw: `verslagen/fase3-4-proefaanroepen.md`.
-- Branch: `codex/fase3-4-proefaanroepen`; commit op uitdrukkelijk verzoek van eigenaar, geen push of deploy.
-- Geen half werk. Volgende stap: taak 5 voegt World-keuze toe op `/goedkeuren`; wifi/tesla-verzoeken wachten al in hun eigen wachtrij.
-- Lokale verificatie: `npm test --prefix cloud` en `npm test --prefix mcp`. Geen sitepagina’s gewijzigd.
+- Commit: `1710d4d`, gemerged naar `main`.
 
-## Fase 3, taak 3 — Dagboek per World (Codex)
+## Fase 3, taak 3 — Dagboek per World (Codex) — Gemerged
 
 - Af: Durable Object selecteert zijn gevalideerde World via de stabiele id van `idFromName(world.id)`; eigen SQLite-opslag, MCP-stub, publieke dagboek-/verankeringsroutes en cron per World.
 - Tests: cloud 16/16, MCP 13/13; bestaande iridium-bladen #1/#2 byte-identiek met root `4f48df02579f`; World- en grondwethashes ongewijzigd.
-- Gewijzigd: `cloud/src/studio-do.js`, `cloud/src/mcp-handler.js`, `cloud/src/index.js`, `cloud/test/cloud.test.js`, `HANDOFF.md`.
+- Gewijzigd: `cloud/src/studio-do.js`, `cloud/src/mcp-handler.js`, `cloud/src/index.js`, `cloud/test/cloud.test.js`.
 - Nieuw: `verslagen/fase3-3-dagboek-per-world.md`.
-- Branch: `codex/fase3-3-dagboek-per-world`; commit op uitdrukkelijk verzoek van eigenaar, geen push of deploy.
-- Geen half werk. Volgende stap: beoordeling taak 3; taak 4 behandelt specifieke proefteksten en de World-keuze op `/goedkeuren` (nu nog iridium).
-- Lokale verificatie: `cd cloud && npm test` en `cd mcp && npm test`. Geen sitepagina's gewijzigd.
+- Commit: `3e1327a`, gemerged naar `main`.
 
-## Fase 3, taak 2 — World-lader (Codex)
+## Fase 3, taak 2 — World-lader (Codex) — Gemerged
 
 - Af: vier Worlds bij het laden gekeurd; compatibele iridium-exports; toolregistratie per World en namespace-transities per bevoegde rol via `/mcp`; servernaam `greenbanaanas-mcp`.
-- Nieuwe Worlds melden bij aanroepen voorlopig `niet-beschikbaar`, zonder iridium-stub of dagboek te raken. Taak 3 voegt eigen stubs/dagboeken toe.
-- Tests: cloud 11/11, mcp 13/13; vier World-hashes en grondwet-hash ongewijzigd. Geen pagina's gewijzigd.
-- Gewijzigd: `cloud/src/world.js`, `cloud/src/mcp-handler.js`, `cloud/test/cloud.test.js`, `HANDOFF.md`.
+- Tests: cloud 11/11, mcp 13/13; vier World-hashes en grondwet-hash ongewijzigd.
+- Gewijzigd: `cloud/src/world.js`, `cloud/src/mcp-handler.js`, `cloud/test/cloud.test.js`.
 - Nieuw: `verslagen/fase3-2-world-lader.md`.
-- Branch: `codex/fase3-2-world-lader`; commit op uitdrukkelijk verzoek van de eigenaar, niet pushen. Geen half werk of open bestanden na commit.
-- Volgende stap: beoordeling van taak 2, daarna taak 3. Zie het verslag voor lokale verificatie.
+- Commit: `b665de2`, gemerged naar `main`.
 
 ## Wat af is
 
