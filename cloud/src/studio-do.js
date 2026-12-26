@@ -582,6 +582,8 @@ export class StudioWorldDO extends DurableObject {
     // 1. BLOCK altijd geweigerd, ongeacht rol
     if (transitie.niveau === 'BLOCK') {
       const reden = transitie.reden || 'Verboden volgens het huisreglement van deze World.';
+      const proef = PROEF_OMSCHRIJVINGEN[transitie.id];
+      const toelichting = `Geweigerd (BLOCK): ${reden}${proef ? ` ${proef}` : ''}`;
       const blad = this.schrijfBlad({
         avatar: schoonAvatar,
         rol: schoonRol || 'agent',
@@ -589,17 +591,17 @@ export class StudioWorldDO extends DurableObject {
         niveau: 'BLOCK',
         uitkomst: 'geweigerd',
         publiekeSleutelHash,
-        toelichting: `Geweigerd (BLOCK): ${reden}`
+        toelichting
       });
       return {
         ok: false,
         uitkomst: 'geweigerd',
-        bericht: `Transitie .${transitie.id}() is verboden (BLOCK): ${reden}`,
+        bericht: toelichting,
         blad
       };
     }
 
-    // 2. Rolcontrole uit iridium.json en grondwet.json (namespace-transities)
+    // 2. Rolcontrole uit de eigen World en grondwet.json (namespace-transities)
     if (!transitie.rollen.includes(schoonRol)) {
       const toegestaan = transitie.rollen.join(', ') || '(geen)';
       const isGrondwetTransitie = transitie.bron === 'grondwet';

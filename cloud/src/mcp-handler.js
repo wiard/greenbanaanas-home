@@ -79,6 +79,8 @@ export function maakCloudMcpServer({ props, env }) {
   });
 
   for (const { world } of WORLDS) {
+    const worldRollen = world.rollen.map(({ id }) => id);
+    const menselijkeRol = worldRollen.find((id) => id !== 'agent');
     const stub = env.STUDIO_WORLD.get(env.STUDIO_WORLD.idFromName(world.id));
     for (const transitie of world.transities) {
       const toolNaam = `${world.id}.${transitie.id}`;
@@ -100,10 +102,10 @@ export function maakCloudMcpServer({ props, env }) {
               .optional()
               .describe('Optionele korte toelichting (max. 240 tekens, zonder persoonlijke gegevens).'),
             rol: z
-              .enum(['agent', 'eigenaar'])
+              .enum(worldRollen)
               .optional()
               .describe(
-                'Optioneel voor de eigenaar om bewust als "agent" te testen. Een agent kan nooit naar "eigenaar" opschalen.'
+                'Optioneel voor de eigenaar om bewust als "agent" te testen. Alleen de eigenaar krijgt de menselijke rol van deze World.'
               ),
             avatar: z
               .string()
@@ -158,12 +160,12 @@ export function maakCloudMcpServer({ props, env }) {
               ]
             };
           } else {
-            // Strikte rolbeveiliging: alleen de eigenaar mag als 'eigenaar' optreden (en mag optioneel downgraden naar 'agent').
+            // Alleen de eigenaar krijgt de menselijke World-rol en mag als agent testen.
             effectieveRol =
               ingelogdeRol === 'eigenaar'
                 ? gevraagdeRol === 'agent'
                   ? 'agent'
-                  : 'eigenaar'
+                  : menselijkeRol
                 : 'agent';
           }
 

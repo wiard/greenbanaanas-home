@@ -1,5 +1,15 @@
 # Handoff
 
+## Fase 3, taak 4 — Proefaanroepen (Codex)
+
+- Af: World-specifieke MCP-rollen, alle gevraagde proefteksten en expliciete bitmap-proefmelding; ALLOW/ASK/BLOCK naar eigen World-dagboek en wachtrij.
+- Tests: cloud 17/17, MCP 13/13; bestaande iridium-bladen/root en alle World-hashes ongewijzigd.
+- Gewijzigd: `cloud/src/studio-do.js`, `cloud/src/mcp-handler.js`, `core/proef.js`, `cloud/test/cloud.test.js`, `HANDOFF.md`.
+- Nieuw: `verslagen/fase3-4-proefaanroepen.md`.
+- Branch: `codex/fase3-4-proefaanroepen`; commit op uitdrukkelijk verzoek van eigenaar, geen push of deploy.
+- Geen half werk. Volgende stap: taak 5 voegt World-keuze toe op `/goedkeuren`; wifi/tesla-verzoeken wachten al in hun eigen wachtrij.
+- Lokale verificatie: `npm test --prefix cloud` en `npm test --prefix mcp`. Geen sitepagina’s gewijzigd.
+
 ## Fase 3, taak 3 — Dagboek per World (Codex)
 
 - Af: Durable Object selecteert zijn gevalideerde World via de stabiele id van `idFromName(world.id)`; eigen SQLite-opslag, MCP-stub, publieke dagboek-/verankeringsroutes en cron per World.

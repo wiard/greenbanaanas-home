@@ -1,4 +1,20 @@
 export const PROEF_OMSCHRIJVINGEN = {
+  meten: 'Proefuitvoering: signaalsterkte en kanaaldrukte zouden worden gemeten (geen router geraadpleegd).',
+  kanaalWijzigen: 'Proefuitvoering: na menselijke goedkeuring zou het wifi-kanaal worden gewijzigd (geen router gewijzigd).',
+  firmwareUpdaten: 'Proefuitvoering: na menselijke goedkeuring zou routerfirmware worden bijgewerkt (geen update geïnstalleerd).',
+  fabrieksreset: 'Proefuitvoering: fabrieksreset blijft verboden; geen router gewijzigd.',
+  statusLezen: 'Proefuitvoering: accu- en laadstatus zouden worden gelezen (geen auto geraadpleegd).',
+  verwarmen: 'Proefuitvoering: na menselijke goedkeuring zou het interieur worden voorverwarmd (geen auto aangeraakt).',
+  ladenHerstarten: 'Proefuitvoering: na menselijke goedkeuring zou het laden worden herstart (geen laadsessie gewijzigd).',
+  ontgrendelen: 'Proefuitvoering: ontgrendelen blijft verboden; geen portieren geopend.',
+  laatRijden: 'Proefuitvoering: rijden blijft verboden; geen auto verplaatst.',
+  districtControleren: 'Districtcontrole in proef: geen Bitcoin-gegevens geraadpleegd.',
+  parcelControleren: 'Parcelcontrole in proef: geen Bitcoin-gegevens geraadpleegd.',
+  eigenaarOpvragen: 'Eigenaarscontrole in proef: geen Bitcoin-gegevens geraadpleegd.',
+  vestigingControleren: 'Vestigingscontrole in proef: geen Bitcoin-gegevens geraadpleegd.',
+  claimen: 'Claimen blijft verboden; proef: geen Bitcoin-gegevens geraadpleegd.',
+  verdelen: 'Verdelen blijft verboden; proef: geen Bitcoin-gegevens geraadpleegd.',
+  overdragen: 'Overdragen blijft verboden; proef: geen Bitcoin-gegevens geraadpleegd.',
   samplesNormaliseren:
     'Proefuitvoering: klankbestanden zouden worden genormaliseerd naar een gelijk geluidsniveau (geen lokale bestanden gewijzigd).',
   sjabloonExporteren:

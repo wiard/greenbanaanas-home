@@ -154,6 +154,58 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
     expect(iridium.aantalBladen).toBe(0);
   });
 
+  it('verwerkt alle World-transities via MCP met eigen rollen, bladen en ASK-wachtrijen', async () => {
+    const owner = { props: { avatarId: 'eigenaar', rol: 'eigenaar' } };
+    const agent = { props: { avatarId: 'BANANA-0002', rol: 'agent' } };
+    const listing = await handleMcpRequest(mcpCallRequest('tools/list'), env, owner);
+    const tools = (await listing.json()).result.tools;
+    for (const { world, worldHash } of WORLDS) {
+      const menselijkeRol = world.rollen.find((r) => r.id !== 'agent').id;
+      const stub = env.STUDIO_WORLD.get(env.STUDIO_WORLD.idFromName(world.id));
+      let aantal = 0;
+      for (const transitie of world.transities) {
+        const tool = tools.find((t) => t.name === `${world.id}.${transitie.id}`);
+        expect(tool.inputSchema.properties.rol.enum).toEqual(world.rollen.map((r) => r.id));
+        const isAsk = transitie.niveau === 'ASK';
+        const mensNodig = isAsk || (transitie.niveau === 'ALLOW' && !transitie.rollen.includes('agent'));
+        const response = await handleMcpRequest(mcpCallRequest('tools/call', {
+          name: tool.name, arguments: { rol: mensNodig ? menselijkeRol : 'agent' }
+        }), env, mensNodig ? owner : agent);
+        const result = (await response.json()).result;
+        const data = JSON.parse(result.content[0].text);
+        const uitkomst = { ALLOW: 'uitgevoerd', ASK: 'wacht', BLOCK: 'geweigerd' }[transitie.niveau];
+        expect(data.uitkomst).toBe(uitkomst);
+        expect(result.isError).toBe(transitie.niveau === 'BLOCK');
+        expect(data.rol).toBe(mensNodig ? menselijkeRol : 'agent');
+        expect(data.modus).toBe('proef');
+        expect(data.worldHash).toBe(worldHash);
+        const dagboek = await (await SELF.fetch(`http://localhost:8788/dagboek/${world.id}.json`)).json();
+        expect(dagboek.aantalBladen).toBe(++aantal);
+        expect(dagboek.bladen.at(-1).uitkomst).toBe(uitkomst);
+        expect(dagboek.bladen.at(-1).world).toBe(world.id);
+        if (world.id === 'bitmap') {
+          expect(data.bericht).toContain('proef: geen Bitcoin-gegevens geraadpleegd');
+          expect(dagboek.bladen.at(-1).toelichting).toContain('proef: geen Bitcoin-gegevens geraadpleegd');
+        }
+        if (isAsk) {
+          expect((await stub.haalWachtrijOverzicht()).open.some((v) => v.id === data.verzoekId)).toBe(true);
+          const escalatie = await handleMcpRequest(mcpCallRequest('tools/call', {
+            name: tool.name, arguments: { rol: menselijkeRol }
+          }), env, agent);
+          const geweigerd = JSON.parse((await escalatie.json()).result.content[0].text);
+          expect(geweigerd.uitkomst).toBe('geweigerd');
+          expect(geweigerd.rol).toBe('agent');
+          aantal++;
+        }
+      }
+      const standaard = world.transities.find((t) => t.niveau === 'ALLOW');
+      const response = await handleMcpRequest(mcpCallRequest('tools/call', {
+        name: `${world.id}.${standaard.id}`, arguments: {}
+      }), env, owner);
+      expect(JSON.parse((await response.json()).result.content[0].text).rol).toBe(menselijkeRol);
+    }
+  });
+
   it('begint per World leeg, houdt alle SQLite-tabellen apart en routeert publieke bewijzen', async () => {
     const leeg = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
     const stubs = WORLDS.map(({ world }) => env.STUDIO_WORLD.get(env.STUDIO_WORLD.idFromName(world.id)));
