@@ -35,6 +35,38 @@ import {
   laadWorld
 } from '../src/world.js';
 
+// Uitsluitend in het testgeheugen gegenereerde wegwerpsleutels.
+async function metWegwerppaspoort(test) {
+  const paar = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);
+  const raw = new Uint8Array(await crypto.subtle.exportKey('raw', paar.publicKey));
+  fetchMock.activate();
+  fetchMock.disableNetConnect();
+  fetchMock.get('https://wanderer.greenbanaanas.com')
+    .intercept({ path: '/agents/001.json', method: 'GET' })
+    .reply(200, JSON.stringify({ name: 'BANANA-0001', publicKey: Buffer.from(raw).toString('base64') }));
+  const stub = env.STUDIO_WORLD.get(env.STUDIO_WORLD.idFromName('iridium'));
+  const teken = async (wijzigingen = {}) => {
+    const args = {
+      avatar: 'BANANA-0001', rol: 'agent', transitieId: 'samplesNormaliseren',
+      notitie: 'E2E wegwerptest', tijdstip: new Date().toISOString(),
+      nonce: crypto.randomUUID(), ...wijzigingen
+    };
+    const bericht = maakCanoniekeAanroep({
+      namespace: 'greenbanaanas', world: 'iridium', worldHash: VERWACHTE_IRIDIUM_HASH,
+      transitie: args.transitieId, ...args
+    });
+    args.handtekening = Buffer.from(await crypto.subtle.sign(
+      'Ed25519', paar.privateKey, new TextEncoder().encode(bericht)
+    )).toString('base64');
+    return args;
+  };
+  try {
+    await stub.haalOfCacheWandererSleutel();
+    await test({ stub, teken, publiekeSleutelHash: hashPubliekeSleutel(raw), publicKey: Buffer.from(raw).toString('base64') });
+  }
+  finally { fetchMock.deactivate(); }
+}
+
 function mcpCallRequest(method, params = {}, id = 1) {
   return new Request('http://localhost:8788/mcp', {
     method: 'POST',
@@ -84,6 +116,89 @@ function maakNepBitcoinAttestation(blokNummer) {
 }
 
 describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
+  it('weigert een na ondertekening gewijzigde notitie zonder de nonce te verbruiken', async () => {
+    await metWegwerppaspoort(async ({ stub, teken }) => {
+      const args = await teken();
+      const fout = await stub.verwerkAanroep({ ...args, notitie: 'Gewijzigd' });
+      expect(fout.blad.niveau).toBe('BLOCK');
+      expect(fout.bericht).toContain('handtekening');
+      expect((await stub.verwerkAanroep(args)).blad.niveau).toBe('ALLOW');
+    });
+  });
+
+  it.each([
+    ['oud', -600001, 'ouder dan 10 minuten'],
+    ['toekomst', 120000, 'meer dan 1 minuut'],
+    ['ontbrekend', null, 'ontbreekt of is ongeldig'],
+    ['ongeldig', 'geen-datum', 'ontbreekt of is ongeldig']
+  ])('weigert een geldig ondertekend %s tijdstip', async (_, offset, reden) => {
+    await metWegwerppaspoort(async ({ stub, teken }) => {
+      const tijdstip = typeof offset === 'number' ? new Date(Date.now() + offset).toISOString() : offset || '';
+      const result = await stub.verwerkAanroep(await teken({ tijdstip }));
+      expect(result.ok).toBe(false);
+      expect(result.blad.niveau).toBe('BLOCK');
+      expect(result.bericht).toContain(reden);
+    });
+  });
+
+  it.each([-599000, 59000])('accepteert een tijdstip binnen het venster (%i ms)', async offset => {
+    await metWegwerppaspoort(async ({ stub, teken }) => {
+      const args = await teken({ tijdstip: new Date(Date.now() + offset).toISOString() });
+      expect((await stub.verwerkAanroep(args)).blad.niveau).toBe('ALLOW');
+    });
+  });
+
+  it('weigert een handtekening voor de verkeerde World', async () => {
+    await metWegwerppaspoort(async ({ stub, teken, publicKey }) => {
+      // Zelfde geldige transitie in beide Worlds, uitsluitend World-context wijkt af.
+      const args = await teken({ transitieId: 'dagboekNotitie' });
+      const wifi = env.STUDIO_WORLD.get(env.STUDIO_WORLD.idFromName('wifi'));
+      fetchMock.get('https://wanderer.greenbanaanas.com')
+        .intercept({ path: '/agents/001.json', method: 'GET' })
+        .reply(200, JSON.stringify({ name: 'BANANA-0001', publicKey }));
+      const result = await wifi.verwerkAanroep(args);
+      expect(result.blad.niveau).toBe('BLOCK');
+      expect(result.bericht).toContain('handtekening');
+      expect(result.blad.world).toBe('wifi');
+      const dagboek = await stub.haalDagboek();
+      expect(dagboek.bladen).toHaveLength(0);
+    });
+  });
+
+  it('weigert een ontbrekende nonce', async () => {
+    await metWegwerppaspoort(async ({ stub, teken }) => {
+      const result = await stub.verwerkAanroep(await teken({ nonce: '' }));
+      expect(result.blad.niveau).toBe('BLOCK');
+      expect(result.bericht).toContain('Nonce ontbreekt');
+    });
+  });
+
+  it('verbruikt een nonce eenmaal, ook bij gelijktijdige aanroepen en schema-herinitialisatie', async () => {
+    await metWegwerppaspoort(async ({ stub, teken }) => {
+      const args = await teken();
+      const resultaten = await Promise.all([stub.verwerkAanroep(args), stub.verwerkAanroep(args)]);
+      expect(resultaten.filter(r => r.blad.niveau === 'ALLOW')).toHaveLength(1);
+      expect(resultaten.find(r => !r.ok).bericht).toContain('Nonce is al gebruikt');
+      await runInDurableObject(stub, async instance => { instance.initSchema(); });
+      expect((await stub.verwerkAanroep(await teken({ nonce: args.nonce }))).bericht).toContain('Nonce is al gebruikt');
+    });
+  });
+
+  it('verwijdert alleen nonces ouder dan 24 uur zonder dagboekbladen te wijzigen', async () => {
+    await metWegwerppaspoort(async ({ stub, teken }) => {
+      const args = await teken();
+      await stub.verwerkAanroep(args);
+      const vooraf = await stub.haalDagboek();
+      await runInDurableObject(stub, async (_, state) => {
+        state.storage.sql.exec('INSERT INTO gebruikte_nonces VALUES (?, ?)', 'verlopen', Date.now() - 86400001);
+      });
+      expect((await stub.verwerkAanroep(await teken({ nonce: 'verlopen' }))).blad.niveau).toBe('ALLOW');
+      const achteraf = await stub.haalDagboek();
+      expect(achteraf.bladen.slice(0, vooraf.bladen.length)).toEqual(vooraf.bladen);
+      expect((await stub.verwerkAanroep(args)).bericht).toContain('Nonce is al gebruikt');
+    });
+  });
+
   it('berekent exact de World-hashes (iridium, wifi, tesla) ongewijzigd en laadt dagboekNotitie uit grondwet versie 2', () => {
     expect(WORLD_HASH).toBe(VERWACHTE_IRIDIUM_HASH);
     expect(WORLD_HASH.slice(0, 12)).toBe('4b9135f4f7bc');
@@ -730,7 +845,7 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
 
       // 3. BANANA-0001 met geldige Ed25519-handtekening over de canonieke aanroep -> ALLOW / uitgevoerd
       const notitie = 'Meting door The Wanderer';
-      const tijdstip = '2026-12-25T15:30:00.000Z';
+      const tijdstip = new Date().toISOString();
       const nonce = 'test-nonce-001';
       const canoniekeAanroep = maakCanoniekeAanroep({
         namespace: 'greenbanaanas',
@@ -788,7 +903,9 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
         worldHash: VERWACHTE_IRIDIUM_HASH,
         transitie: 'importeren',
         rol: 'agent',
-        notitie: ''
+        notitie: '',
+        tijdstip,
+        nonce: 'rolcontrole-nonce'
       });
       const sigImporteren = Buffer.from(
         await crypto.subtle.sign(
@@ -805,6 +922,8 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
             arguments: {
               avatar: 'BANANA-0001',
               rol: 'eigenaar',
+              tijdstip,
+              nonce: 'rolcontrole-nonce',
               handtekening: sigImporteren
             }
           },
@@ -817,6 +936,7 @@ describe('Greenbanaanas Cloud MCP-server (iridium)', () => {
       expect(rolWeigerRes.isError).toBe(true);
       const rolWeigerData = JSON.parse(rolWeigerRes.content[0].text);
       expect(rolWeigerData.rol).toBe('agent');
+      expect(rolWeigerData.bericht).toContain('Rol');
       expect(rolWeigerData.uitkomst).toBe('geweigerd');
       expect(rolWeigerData.publiekeSleutelHash).toBe(verwachteSleutelHash);
 

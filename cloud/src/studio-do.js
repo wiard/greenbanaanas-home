@@ -110,6 +110,13 @@ export class StudioWorldDO extends DurableObject {
         bijgewerkt_op TEXT NOT NULL
       );
 
+      CREATE TABLE IF NOT EXISTS gebruikte_nonces (
+        nonce TEXT PRIMARY KEY,
+        ontvangen_op INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS gebruikte_nonces_ontvangen_op
+        ON gebruikte_nonces (ontvangen_op);
+
       CREATE TABLE IF NOT EXISTS publieke_sleutels (
         avatar_id TEXT PRIMARY KEY,
         bron_url TEXT NOT NULL,
@@ -578,6 +585,42 @@ export class StudioWorldDO extends DurableObject {
           blad
         };
       }
+
+      // Geen await tussen controle en INSERT: gelijktijdige aanroepen kunnen
+      // dezelfde nonce binnen dit World-object niet allebei verbruiken.
+      const nu = Date.now();
+      const tijd = typeof tijdstip === 'string' ? Date.parse(tijdstip) : NaN;
+      this.sql.exec(
+        'DELETE FROM gebruikte_nonces WHERE ontvangen_op < ?',
+        nu - 24 * 60 * 60 * 1000
+      );
+      let reden;
+      if (!Number.isFinite(tijd)) {
+        reden = 'Tijdstip ontbreekt of is ongeldig.';
+      } else if (tijd < nu - 10 * 60 * 1000) {
+        reden = 'Tijdstip is ouder dan 10 minuten.';
+      } else if (tijd > nu + 60 * 1000) {
+        reden = 'Tijdstip ligt meer dan 1 minuut in de toekomst.';
+      } else if (typeof nonce !== 'string' || !nonce.trim()) {
+        reden = 'Nonce ontbreekt of is ongeldig.';
+      } else if (
+        this.sql.exec('SELECT nonce FROM gebruikte_nonces WHERE nonce = ?', nonce).toArray().length
+      ) {
+        reden = 'Nonce is al gebruikt in deze World.';
+      }
+      if (reden) {
+        const blad = this.schrijfBlad({
+          avatar: WANDERER_AVATAR_ID,
+          rol: 'agent',
+          transitie: transitie.id,
+          niveau: 'BLOCK',
+          uitkomst: 'geweigerd',
+          publiekeSleutelHash,
+          toelichting: `Geweigerd (BLOCK): ${reden}`
+        });
+        return { ok: false, uitkomst: 'geweigerd', bericht: reden, blad };
+      }
+      this.sql.exec('INSERT INTO gebruikte_nonces (nonce, ontvangen_op) VALUES (?, ?)', nonce, nu);
     }
 
     // 1. BLOCK altijd geweigerd, ongeacht rol

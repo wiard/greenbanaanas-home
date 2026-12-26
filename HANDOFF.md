@@ -1,3 +1,16 @@
+# Taak 4 — E2E-test (26 december 2026) — gedeeltelijk afgerond
+
+- Af: servervenster (10 minuten oud / 1 minuut toekomst), SQLite-noncecontrole per World, opruiming na 24 uur en 11 extra afwijzings-/regressietestgevallen.
+- Verificatie: cloud 28/28, MCP 13/13, CLI 4/4; historische bladen blijven byte-identiek. Geen pagina gewijzigd.
+- Gewijzigd: `cloud/src/studio-do.js`, `cloud/test/cloud.test.js`, `HANDOFF.md`.
+- Nieuw: `verslagen/taak4-e2e-test.md`.
+- Nog open: echte CLI → Durable Object E2E-test. Toestemming gevraagd voor Node-voorbereiding in `cloud/vitest.config.js`, dat buiten de expliciet toegestane codebestanden valt. Nog geen antwoord; configuratie ongewijzigd.
+- Branch: `codex/taak4-e2e-test`. Lokale commit op expliciet verzoek van de eigenaar; niet pushen/deployen.
+- Aangeleverd opdrachtbestand `opdrachten/taak4-e2e-test.md` blijft ongewijzigd en buiten de commit.
+- Volgende stap: na toestemming CLI-E2E toevoegen, tests herhalen en verslag afronden. Lokale verificatie staat in het verslag.
+
+---
+
 # Taak 3 — Tekenhulpmiddel (26 december 2026)
 
 - Af: lokale Ed25519 CLI, PEM/ruwe seed/base64, rechtencontrole, canonieke aanroep, JSON-uitvoer en publieke vingerafdruk.
