@@ -1,3 +1,17 @@
+# Taak 5 — Handleiding voor de eigenaar (26 december 2026) — afgerond
+
+- Af: `wanderer/LEESMIJ.md` geschreven met alle vijf gevraagde onderdelen (sleutelpad buiten repo + `chmod 600` + nooit delen/committen, exact commando voor `iridium.samplesNormaliseren`, invoer voor Claude in `claude.ai`, verwacht dagboekblad + controle op `studio.html`, en foutopsporing bij geweigerde handtekening), zonder enig sleutelmateriaal.
+- Af: `site/uitleg.html` uitgebreid met sectie `#ondertekende-bladen` (wat ondertekende bladen zijn, herkenning via `publiekeSleutelHash` en vindplaats van de publieke sleutel in `https://wanderer.greenbanaanas.com/agents/001.json`) en nette code-afbreking op mobiel.
+- Af: `site/studio.html` uitgebreid met korte uitleg (`#ondertekendeUitleg`) en visuele Ed25519-indicator (cyaan badge `Ondertekend · Ed25519` + balk met eerste 12 tekens van `publiekeSleutelHash`, volledige hash in `<details>`, en eerlijke rode weergave bij een geweigerde handtekening).
+- Verificatie: headless Chrome (`1280×900` en `390×844`) op `site/uitleg.html` en `site/studio.html` (live én met synthetische ondertekende-bladen-fixture incl. **Verifieer zelf** en **Bewijs voor dit blad**) met **0** console-/runtime-fouten, werkende lokale links/ankers en zonder overflow; `node --test wanderer/teken.test.js` 4/4 geslaagd; World- en grondwethashes ongewijzigd (`iridium 4b9135f4f7bc`, `wifi 50587b897467`, `tesla f2e9f4101e3f`, `bitmap 12f7577249a7`, `grondwet 6d97f853c9e9`); `git diff --check` geslaagd.
+- Nieuw: `wanderer/LEESMIJ.md`, `verslagen/taak5-handleiding.md`.
+- Gewijzigd: `site/uitleg.html`, `site/studio.html`, `HANDOFF.md`.
+- Geen halfaf werk. Branch: `agy/taak5-handleiding`. Lokale commit op expliciet verzoek van de eigenaar; niet gepusht.
+- Aangeleverd opdrachtbestand `opdrachten/taak5-handleiding.md` blijft ongewijzigd en buiten de commit.
+- Volgende stap: review door Codex en daarna taak 6 (afronding van fase 4 door de dirigent).
+
+---
+
 # Taak 4 — E2E-test (26 december 2026) — afgerond
 
 - Af: echte `wanderer/teken.js` → Durable Object E2E-test, naast de eerder afgeronde tijdvenster- en noncecontroles.

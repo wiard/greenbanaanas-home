@@ -159,6 +159,16 @@ section{padding:clamp(30px,4vw,54px) 0;border-top:1px solid var(--line)}
 .leaf-history-note strong{color:var(--ask)}
 .leaf-error{background:var(--block-bg);border:1px solid var(--block-bd);border-radius:10px;padding:10px 12px;font-size:13.5px;color:#ffd5d0}
 .leaf-ask-link{font:500 12px ui-monospace,Menlo,monospace;color:var(--ask);display:inline-flex;align-items:center;gap:6px}
+.leaf-signed{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;background:#0f2428;border:1px solid #2a6069;border-radius:10px;padding:8px 12px;font-size:13px;color:#cdeef2}
+.leaf-signed.rejected{background:var(--block-bg);border-color:var(--block-bd);color:#ffd5d0}
+.leaf-signed-label{display:inline-flex;align-items:center;gap:7px;font-weight:600;color:var(--cyan)}
+.leaf-signed.rejected .leaf-signed-label{color:var(--block)}
+.leaf-signed-hash{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12.5px;color:#b6d9de}
+.leaf-signed.rejected .leaf-signed-hash{color:#f5beb8}
+.leaf-signed code{font-family:ui-monospace,Menlo,monospace;color:var(--fg);background:#0b110f99;border:1px solid #2a6069;border-radius:6px;padding:2px 7px;font-size:12px}
+.leaf-signed.rejected code{border-color:var(--block-bd)}
+.signed-explainer{margin-bottom:18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+.signed-explainer p{font-size:14.5px;max-width:68ch}
 
 details{border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
 summary{cursor:pointer;font-size:13px;color:var(--mut);min-height:28px;display:inline-flex;align-items:center;gap:8px}
@@ -453,6 +463,14 @@ footer .mono{overflow-wrap:anywhere}
         <h2 id="tijdTitel">Tijdlijn van de Studio<em>.</em></h2>
       </div>
       <p id="timelineIntro">Alle bladen die de MCP-server heeft vastgelegd. Een ASK-stap met goedkeuring verschijnt als afzonderlijke, aan elkaar gekoppelde bladen.</p>
+    </div>
+
+    <div class="panel-soft signed-explainer" id="ondertekendeUitleg">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div><span class="badge cyan">Ondertekende bladen · Ed25519</span></div>
+        <p>Bladen die door The Wanderer (<code>BANANA-0001</code>) zelf zijn ondertekend, krijgen een cyaan markering met de eerste 12 tekens van <code>publiekeSleutelHash</code> — de SHA-256-vingerafdruk van de publieke sleutel in <a href="https://wanderer.greenbanaanas.com/agents/001.json"><code>001.json</code></a>. De volledige 64-tekens hash staat onder <em>Volledige bladhash en ketenverwijzing</em>.</p>
+      </div>
+      <a class="pill" style="min-height:40px;padding:0 16px;font-size:13.5px" href="/uitleg.html#ondertekende-bladen">Uitleg ondertekende bladen →</a>
     </div>
 
     <div id="loadError" class="panel-soft" hidden style="border-color:var(--block-bd);color:var(--block)"></div>
@@ -763,7 +781,23 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
       bMod.className = 'badge ' + (['notitie', 'echt'].includes(b.modus) ? 'lime' : '');
       bMod.textContent = ['notitie', 'echt'].includes(b.modus) ? b.modus : 'proef';
 
+      const volleSleutelHash = b.publiekeSleutelHash ? String(b.publiekeSleutelHash).trim() : '';
+      const korteSleutelHash = volleSleutelHash ? volleSleutelHash.slice(0, 12) : '';
+      const handtekeningGeweigerd =
+        Boolean(volleSleutelHash) &&
+        b.uitkomst === 'geweigerd' &&
+        /handtekening ontbreekt|Ongeldige Ed25519-handtekening/i.test(String(b.toelichting || ''));
+
       tags.append(bLvl, bOut, bMod);
+      if (volleSleutelHash) {
+        const bSig = document.createElement('span');
+        bSig.className = 'badge ' + (handtekeningGeweigerd ? 'block' : 'cyan');
+        bSig.textContent = handtekeningGeweigerd ? 'Handtekening geweigerd' : 'Ondertekend · Ed25519';
+        bSig.title = handtekeningGeweigerd
+          ? `Ed25519-handtekening geweigerd tegen publiekeSleutelHash ${volleSleutelHash}`
+          : `Cryptografisch ondertekend (Ed25519) · publiekeSleutelHash ${volleSleutelHash}`;
+        tags.append(bSig);
+      }
       top.append(call, tags);
 
       // Verbinding bij ASK-verzoek (wacht -> goedgekeurd -> uitgevoerd)
@@ -782,6 +816,54 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
         card.append(top, askInfo);
       } else {
         card.append(top);
+      }
+
+      // Visuele indicator voor cryptografisch ondertekende bladen (Ed25519)
+      if (volleSleutelHash) {
+        const sigBar = document.createElement('div');
+        sigBar.className = 'leaf-signed' + (handtekeningGeweigerd ? ' rejected' : '');
+
+        const sigLabel = document.createElement('span');
+        sigLabel.className = 'leaf-signed-label';
+        const sigIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        sigIcon.setAttribute('width', '15');
+        sigIcon.setAttribute('height', '15');
+        sigIcon.setAttribute('viewBox', '0 0 16 16');
+        sigIcon.setAttribute('fill', 'none');
+        sigIcon.setAttribute('aria-hidden', 'true');
+        const sigPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        sigPath.setAttribute(
+          'd',
+          handtekeningGeweigerd
+            ? 'M8 1.5L13.5 3.8V7.7C13.5 11.1 11.1 13.7 8 14.7C4.9 13.7 2.5 11.1 2.5 7.7V3.8L8 1.5ZM5.7 5.7L10.3 10.3M10.3 5.7L5.7 10.3'
+            : 'M8 1.5L13.5 3.8V7.7C13.5 11.1 11.1 13.7 8 14.7C4.9 13.7 2.5 11.1 2.5 7.7V3.8L8 1.5ZM5.6 8.1L7.2 9.7L10.6 6.2'
+        );
+        sigPath.setAttribute('stroke', 'currentColor');
+        sigPath.setAttribute('stroke-width', '1.5');
+        sigPath.setAttribute('stroke-linecap', 'round');
+        sigPath.setAttribute('stroke-linejoin', 'round');
+        sigIcon.append(sigPath);
+        sigLabel.append(
+          sigIcon,
+          document.createTextNode(
+            handtekeningGeweigerd
+              ? 'Ed25519-handtekening geweigerd'
+              : 'Cryptografisch ondertekend (Ed25519)'
+          )
+        );
+
+        const sigHashWrap = document.createElement('span');
+        sigHashWrap.className = 'leaf-signed-hash';
+        const sigHashLabel = document.createTextNode(
+          handtekeningGeweigerd ? 'Getoetst tegen publiekeSleutelHash: ' : 'publiekeSleutelHash: '
+        );
+        const sigCode = document.createElement('code');
+        sigCode.textContent = korteSleutelHash;
+        sigCode.title = volleSleutelHash;
+        sigHashWrap.append(sigHashLabel, sigCode);
+
+        sigBar.append(sigLabel, sigHashWrap);
+        card.append(sigBar);
       }
 
       // Toelichting
@@ -821,14 +903,21 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
       const grondwetLabel = b.grondwetHash
         ? String(b.grondwetHash).slice(0, 12)
         : 'van vóór grondwetHash';
-      meta.innerHTML =
-        `<span>Tijd: <strong>${formatTijd(b.tijd)}</strong></span>` +
-        `<span>Rol: <code>${b.rol}</code></span>` +
-        `<span>Bladhash: <code>${String(b.hash || '').slice(0, 12)}</code></span>` +
-        `<span>Grondwet: <code>${grondwetLabel}</code></span>` +
-        (b.publiekeSleutelHash
-          ? `<span>Ed25519-sleutel: <code>${String(b.publiekeSleutelHash).slice(0, 12)}</code></span>`
-          : '');
+      const voegMetaToe = (label, waarde, tag = 'code') => {
+        const span = document.createElement('span');
+        span.append(document.createTextNode(`${label}: `));
+        const val = document.createElement(tag);
+        val.textContent = waarde;
+        span.append(val);
+        meta.append(span);
+      };
+      voegMetaToe('Tijd', formatTijd(b.tijd), 'strong');
+      voegMetaToe('Rol', String(b.rol || ''));
+      voegMetaToe('Bladhash', String(b.hash || '').slice(0, 12));
+      voegMetaToe('Grondwet', grondwetLabel);
+      if (volleSleutelHash) {
+        voegMetaToe('publiekeSleutelHash', korteSleutelHash);
+      }
       card.append(meta);
 
       // Uitklapbare hashes
