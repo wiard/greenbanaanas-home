@@ -49,14 +49,33 @@ Actief plan: `plan/fase-4.md` (fase 3 is gehaald).
 
 ## agy aanroepen
 
-Controleer eerst met `agy --help` of agy een niet-interactieve modus heeft (bijv. `-p` of `--prompt`).
-- Zo ja: `cd ../gb-agy && agy --dangerously-skip-permissions -p "<opdracht>"`.
-- Zo nee: schrijf de opdracht klaar en vraag de eigenaar agy zelf te starten in `../gb-agy` met `Voer opdrachten/<naam>.md uit`. Wacht op `verslagen/<naam>.md`.
-Leg de uitkomst van deze controle vast in deze sectie.
+agy heeft een niet-interactieve modus via `-p` / `--print`. Aanroep:
+
+```bash
+cd ../gb-agy && agy --dangerously-skip-permissions -p "<opdracht>"
+```
+
+Tijdslimiet: standaard geen (`--print-timeout 0s`). Zet een limiet met `--print-timeout 10m` voor taken die lang kunnen duren.
+
+Bewaar elke beoordeling in `verslagen/<taak>-review.md`.
 
 ## Codex aanroepen
 
-Controleer eerst met `codex exec --help` welke vlaggen deze versie kent. Gebruik bij voorkeur de sandbox (`--full-auto`, schrijft alleen in de werkmap). Gebruik `--dangerously-bypass-approvals-and-sandbox` alleen als de eigenaar daar in deze sessie om vraagt.
+Standaardaanroep met sandbox (schrijft alleen in de werkmap):
+
+```bash
+cd ../gb-codex && codex exec --approve-for-me -s workspace-write "<opdracht>"
+```
+
+Of korter, maar alleen als de eigenaar het toestaat:
+
+```bash
+cd ../gb-codex && codex exec --dangerously-bypass-approvals-and-sandbox "<opdracht>"
+```
+
+Tijdslimiet: geen standaard. Codex draait tot de taak af is of vastloopt.
+
+Bewaar elke beoordeling in `verslagen/<taak>-review.md`.
 
 ## Stijl van rapporteren
 

@@ -1,5 +1,20 @@
 # Handoff
 
+## Fase 4: Verankering-status (taak 1)
+
+Verankering per World opgehaald op 26 december 2026:
+
+| World | Verankeringen | Root | Status |
+|-------|---------------|------|--------|
+| iridium | 1 | `4f48df02579f` | `in_afwachting` — ingediend 04:00 UTC, wacht op Bitcoin-bevestiging |
+| wifi | 0 | — | geen bladen, cron slaat over |
+| tesla | 0 | — | geen bladen, cron slaat over |
+| bitmap | 0 | — | geen bladen, cron slaat over |
+
+De cron van vanochtend (04:00 UTC) heeft de Merkle-root van iridium (2 bladen) ingediend bij OpenTimestamps. De andere drie Worlds hebben geen bladen, dus de cron dient daar niets in. Dit is correct gedrag.
+
+---
+
 ## Fase 3 — Gehaald (26 december 2026)
 
 Alle zeven taken voltooid. Vier Worlds draaien live op mcp.greenbanaanas.com:
