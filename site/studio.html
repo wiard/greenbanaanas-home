@@ -403,9 +403,9 @@ footer .mono{overflow-wrap:anywhere}
 
     <div class="panel">
       <div class="verify-actions">
-        <button type="button" class="pill primary" id="verifyBtn">Verifieer zelf</button>
-        <button type="button" class="pill danger" id="sabotageBtn">Sabotagetest: verander 1 letter</button>
-        <button type="button" class="pill" id="restoreBtn" hidden>Herstel origineel dagboek</button>
+        <button type="button" class="pill primary" id="verifyBtn" disabled>Verifieer zelf</button>
+        <button type="button" class="pill danger" id="sabotageBtn" disabled>Sabotagetest: verander 1 letter</button>
+        <button type="button" class="pill" id="restoreBtn" hidden disabled>Herstel origineel dagboek</button>
       </div>
 
       <div class="verify-banner" id="verifyBanner" aria-live="polite">
@@ -609,7 +609,14 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
     return { bytes, hex: bytesNaarHex(bytes) };
   }
 
-  async function verifieerDagboek(dagboek) {
+  async function verifieerDagboek(dagboek, { signal } = {}) {
+    const checkAborted = () => {
+      if (signal && signal.aborted) {
+        throw new DOMException('Verificatie geannuleerd', 'AbortError');
+      }
+    };
+    checkAborted();
+
     const bladen = Array.isArray(dagboek.bladen) ? dagboek.bladen : [];
     const foutenPerIndex = new Map();
     const leafByteList = [];
@@ -625,6 +632,7 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
     };
 
     for (let i = 0; i < bladen.length; i++) {
+      checkAborted();
       const b = bladen[i];
       if (b.volgnummer !== i + 1) {
         addErr(i, `Volgnummer is ${b.volgnummer} in plaats van ${i + 1}.`);
@@ -639,6 +647,7 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
         addErr(i, `Blad #${i + 1} heeft een ongeldige grondwetHash.`);
       }
       const { bytes, hex } = await hashBlad(b);
+      checkAborted();
       leafByteList.push(bytes);
       if (hex !== b.hash) {
         addErr(
@@ -649,6 +658,7 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
     }
 
     const rootBytes = await rfc6962MerkleRootBytes(leafByteList);
+    checkAborted();
     const berekendeRoot = bytesNaarHex(rootBytes);
     const rootKlopt = berekendeRoot === dagboek.merkleRoot;
     if (!rootKlopt) {
@@ -855,18 +865,33 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
         bewijsVak.hidden = !bewijsVak.hidden;
         bewijsKnop.setAttribute('aria-expanded', String(!bewijsVak.hidden));
         if (bewijsVak.hidden) return;
+        const snapshot = actiefDagboek;
+        if (!snapshot) return;
+        const mijnLaadNr = laadVolgnummer;
+        const mijnVerNr = verificatieVolgnummer;
+        const isGeannuleerd = () =>
+          mijnLaadNr !== laadVolgnummer ||
+          mijnVerNr !== verificatieVolgnummer ||
+          actiefDagboek !== snapshot;
         bewijsVak.textContent = 'Bewijs berekenen…';
         try {
-          const snapshot = actiefDagboek;
-          const hashes = await Promise.all(snapshot.bladen.map(async (blad) => (await hashBlad(blad)).hex));
+          const hashes = [];
+          for (const blad of snapshot.bladen) {
+            if (isGeannuleerd()) return;
+            hashes.push((await hashBlad(blad)).hex);
+          }
+          if (isGeannuleerd()) return;
           const knoop = async (l, r) => bytesNaarHex(await rfc6962NodeBytes(hexNaarBytes(l), hexNaarBytes(r)));
           const bewijs = await maakBewijsMet(hashes, idx, knoop);
+          if (isGeannuleerd()) return;
           const geldig = await controleerBewijsMet(hashes[idx], idx, hashes.length, bewijs, snapshot.merkleRoot, knoop);
+          if (isGeannuleerd()) return;
           bewijsVak.style.color = geldig ? '#caf880' : '#ff8585';
           bewijsVak.textContent = (geldig ? 'Geldig: dit blad zit in de gepubliceerde Merkle-root.' : 'Ongeldig: dit blad en bewijs passen niet bij de gepubliceerde root.') +
             '\nDit bewijst opname van deze inhoud in deze boom, niet dat de inhoud waar is of dat een handeling echt is uitgevoerd.' +
             '\n' + JSON.stringify({ bladhash: hashes[idx], index: idx, aantal: hashes.length, bewijs, root: snapshot.merkleRoot }, null, 2);
         } catch (error) {
+          if (isGeannuleerd()) return;
           bewijsVak.style.color = '#ff8585';
           bewijsVak.textContent = `Bewijs kon niet worden gecontroleerd: ${error.message}`;
         }
@@ -918,6 +943,7 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
     }
 
     $('restoreBtn').hidden = !sabotageInfo;
+    $('restoreBtn').disabled = !sabotageInfo;
     renderTijdlijn();
   }
 
@@ -965,10 +991,46 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
   }
 
   /* --- Knoppen: Verifieer zelf, Sabotagetest, Herstel --- */
+  function annuleerLopendeVerificaties() {
+    verificatieVolgnummer += 1;
+    if (verificatieAbortController) {
+      verificatieAbortController.abort();
+      verificatieAbortController = null;
+    }
+  }
+
+  async function voerVerificatieUit(dagboek) {
+    if (!dagboek) return null;
+    annuleerLopendeVerificaties();
+    const mijnLaadNr = laadVolgnummer;
+    const mijnVerNr = verificatieVolgnummer;
+    const controller = new AbortController();
+    verificatieAbortController = controller;
+    try {
+      const res = await verifieerDagboek(dagboek, { signal: controller.signal });
+      if (
+        controller.signal.aborted ||
+        mijnLaadNr !== laadVolgnummer ||
+        mijnVerNr !== verificatieVolgnummer ||
+        actiefDagboek !== dagboek
+      ) {
+        return null;
+      }
+      renderVerificatie(res);
+      return res;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return null;
+      throw err;
+    } finally {
+      if (verificatieAbortController === controller) {
+        verificatieAbortController = null;
+      }
+    }
+  }
+
   $('verifyBtn').addEventListener('click', async () => {
     if (!actiefDagboek) return;
-    const res = await verifieerDagboek(actiefDagboek);
-    renderVerificatie(res);
+    await voerVerificatieUit(actiefDagboek);
   });
 
   $('sabotageBtn').addEventListener('click', async () => {
@@ -988,16 +1050,14 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
       beschrijving: `eerste letter van toelichting '${oud.slice(0, 1)}' → 'X'`
     };
 
-    const res = await verifieerDagboek(actiefDagboek);
-    renderVerificatie(res);
+    await voerVerificatieUit(actiefDagboek);
   });
 
   $('restoreBtn').addEventListener('click', async () => {
     if (!origineelDagboek) return;
     actiefDagboek = JSON.parse(JSON.stringify(origineelDagboek));
     sabotageInfo = null;
-    const res = await verifieerDagboek(actiefDagboek);
-    renderVerificatie(res);
+    await voerVerificatieUit(actiefDagboek);
   });
 
   /* --- Subtiele sci-fi achtergrond in hero --- */
@@ -1071,6 +1131,9 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
   let huidigeWorld = 'iridium';
   let huidigeBron = 'live';
   let laadVolgnummer = 0;
+  let verificatieVolgnummer = 0;
+  let laadAbortController = null;
+  let verificatieAbortController = null;
 
   function bronVoor(worldId, bronSleutel) {
     if (bronSleutel === 'fase1' && WORLDS[worldId]?.heeftFase1) {
@@ -1097,10 +1160,47 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
     return bytesNaarHex(await sha256Bytes(data));
   }
 
+  function resetVoorLaden(worldId) {
+    const cfg = WORLDS[worldId];
+    annuleerLopendeVerificaties();
+    if (laadAbortController) {
+      laadAbortController.abort();
+      laadAbortController = null;
+    }
+    origineelDagboek = null;
+    actiefDagboek = null;
+    sabotageInfo = null;
+    laatsteVerificatie = null;
+
+    $('timelineList').replaceChildren();
+    $('loadError').hidden = true;
+    $('verifyBtn').disabled = true;
+    $('sabotageBtn').disabled = true;
+    $('sabotageBtn').title = '';
+    $('restoreBtn').hidden = true;
+    $('restoreBtn').disabled = true;
+
+    $('heroCount').textContent = `${cfg.naam}: laden…`;
+    $('heroRoot').textContent = 'Merkle-root: …';
+    $('timelineIntro').textContent = `Dagboek van World ${cfg.id} wordt geladen…`;
+
+    $('verifyBanner').className = 'verify-banner';
+    $('verifyHeadline').textContent = `Dagboek van World ${cfg.id} laden…`;
+    $('verifySub').textContent =
+      'Even geduld: het nieuwe dagboek wordt opgehaald voordat verificatie beschikbaar is.';
+    $('verifyBadge').className = 'badge';
+    $('verifyBadge').textContent = 'Laden…';
+    $('pubRootBox').className = 'hash-box';
+    $('pubRootVal').textContent = 'Laden…';
+    $('calcRootBox').className = 'hash-box';
+    $('calcRootVal').textContent = 'Wacht op nieuw dagboek…';
+  }
+
   function resetVerificatieUI() {
     laatsteVerificatie = null;
     sabotageInfo = null;
     $('restoreBtn').hidden = true;
+    $('restoreBtn').disabled = true;
     $('verifyBanner').className = 'verify-banner';
     $('verifyHeadline').textContent = 'Klaar om te verifiëren';
     $('verifySub').textContent =
@@ -1112,7 +1212,7 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
     $('calcRootVal').textContent = 'Klik op “Verifieer zelf”';
   }
 
-  async function laadVerankeringen(url, volgnummer) {
+  async function laadVerankeringen(url, volgnummer, signal) {
     const panel = $('anchorsPanel');
     const status = $('anchorsStatus');
     const list = $('anchorsList');
@@ -1127,7 +1227,7 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
     list.replaceChildren();
 
     try {
-      const res = await fetch(url, { cache: 'no-cache' });
+      const res = await fetch(url, { cache: 'no-cache', signal });
       if (volgnummer !== laadVolgnummer) return;
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
@@ -1171,12 +1271,12 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
         list.append(li);
       }
     } catch (err) {
-      if (volgnummer !== laadVolgnummer) return;
+      if (volgnummer !== laadVolgnummer || (err && err.name === 'AbortError')) return;
       status.textContent = `Verankeringen voor World ${huidigeWorld} zijn nog niet beschikbaar (${err.message}).`;
     }
   }
 
-  async function laadWorldDefinitie(worldId, volgnummer) {
+  async function laadWorldDefinitie(worldId, volgnummer, signal) {
     const cfg = WORLDS[worldId];
     const worldLink = $('worldJsonLink');
     if (worldLink) {
@@ -1184,7 +1284,7 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
       worldLink.textContent = `Open /worlds/${worldId}.json ↗`;
     }
     try {
-      const worldRes = await fetch(`worlds/${worldId}.json`, { cache: 'no-cache' });
+      const worldRes = await fetch(`worlds/${worldId}.json`, { cache: 'no-cache', signal });
       if (volgnummer !== laadVolgnummer) return;
       if (worldRes.ok) {
         const parsed = await worldRes.json();
@@ -1210,6 +1310,11 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
     $('flowWorldFile').textContent = `${cfg.id}.json`;
     $('tijdTitel').innerHTML = `${cfg.tijdlijnTitel}<em>.</em>`;
     $('worldTitel').innerHTML = `De World ${cfg.id}<em>.</em>`;
+    $('worldDistrict').textContent = `District: ${cfg.districtLabel.toLowerCase()}`;
+    $('worldName').textContent = cfg.naam;
+    $('worldDesc').textContent = 'World-regels laden…';
+    $('worldHashShort').textContent = '…';
+    $('worldRules').replaceChildren();
     $('footerNotation').textContent = `greenbanaanas::BANANA-0001.${cfg.id}.* · RFC 6962`;
     $('tabFase1').hidden = !cfg.heeftFase1;
   }
@@ -1219,7 +1324,11 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
     const gekozenBron = bronSleutel === 'fase1' && cfg.heeftFase1 ? 'fase1' : 'live';
     huidigeBron = gekozenBron;
     const bron = bronVoor(huidigeWorld, gekozenBron);
+
+    resetVoorLaden(huidigeWorld);
     const volgnummer = ++laadVolgnummer;
+    const controller = new AbortController();
+    laadAbortController = controller;
 
     $('tabLive').setAttribute('aria-selected', String(gekozenBron === 'live'));
     $('tabFase1').setAttribute('aria-selected', String(gekozenBron === 'fase1'));
@@ -1228,25 +1337,23 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
     srcLink.href = bron.url;
     srcLink.textContent = bron.displayUrl;
     $('timelineTag').textContent = bron.tag;
-    $('loadError').hidden = true;
-    $('heroCount').textContent = `${cfg.naam}: laden…`;
-    $('heroRoot').textContent = 'Merkle-root: …';
-    $('pubRootVal').textContent = 'Laden…';
-    resetVerificatieUI();
-    laadVerankeringen(bron.verankeringenUrl, volgnummer);
-    const worldDefPromise = laadWorldDefinitie(huidigeWorld, volgnummer);
+    laadVerankeringen(bron.verankeringenUrl, volgnummer, controller.signal);
+    const worldDefPromise = laadWorldDefinitie(huidigeWorld, volgnummer, controller.signal);
 
     try {
-      const dagRes = await fetch(bron.url, { cache: 'no-cache' });
+      const dagRes = await fetch(bron.url, { cache: 'no-cache', signal: controller.signal });
       if (volgnummer !== laadVolgnummer) return;
       if (!dagRes.ok) throw new Error(`HTTP ${dagRes.status}`);
-      origineelDagboek = await dagRes.json();
+      const geladenDagboek = await dagRes.json();
       if (volgnummer !== laadVolgnummer) return;
+
+      origineelDagboek = geladenDagboek;
       actiefDagboek = JSON.parse(JSON.stringify(origineelDagboek));
 
       const n = origineelDagboek.aantalBladen;
       $('heroCount').textContent = `${cfg.naam} (${bron.naam}): ${n} ${n === 1 ? 'blad' : 'bladen'}`;
       $('heroRoot').textContent = `Merkle-root: ${origineelDagboek.merkleRoot.slice(0, 12)}`;
+      resetVerificatieUI();
       $('pubRootVal').textContent = `${origineelDagboek.merkleRoot} (kort: ${origineelDagboek.merkleRoot.slice(0, 12)})`;
       $('verifyBtn').disabled = false;
       $('sabotageBtn').disabled = n === 0;
@@ -1267,15 +1374,31 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
         renderWorld(wereldData, origineelDagboek.worldHash);
       }
     } catch (err) {
-      if (volgnummer !== laadVolgnummer) return;
+      if (volgnummer !== laadVolgnummer || (err && err.name === 'AbortError')) return;
       origineelDagboek = null;
       actiefDagboek = null;
+      sabotageInfo = null;
+      laatsteVerificatie = null;
       $('timelineList').replaceChildren();
       $('verifyBtn').disabled = true;
       $('sabotageBtn').disabled = true;
+      $('sabotageBtn').title = '';
+      $('restoreBtn').hidden = true;
+      $('restoreBtn').disabled = true;
       $('heroCount').textContent = `${cfg.naam}: nog geen live dagboek`;
       $('heroRoot').textContent = 'Merkle-root: —';
+      $('verifyBanner').className = 'verify-banner';
+      $('verifyHeadline').textContent = `Dagboek van World ${huidigeWorld} niet beschikbaar`;
+      $('verifySub').textContent =
+        gekozenBron === 'live' && cfg.heeftFase1
+          ? 'Het live cloud-dagboek kon nu niet worden geladen. Kies eventueel “Fase 1 (lokaal gepubliceerd)”.'
+          : 'Er is nog geen dagboek geladen om te verifiëren.';
+      $('verifyBadge').className = 'badge';
+      $('verifyBadge').textContent = 'Niet geladen';
+      $('pubRootBox').className = 'hash-box';
       $('pubRootVal').textContent = 'Niet bereikbaar';
+      $('calcRootBox').className = 'hash-box';
+      $('calcRootVal').textContent = 'Niet beschikbaar';
       $('timelineIntro').textContent =
         `Het live dagboek van World ${huidigeWorld} kon nu niet worden opgehaald.`;
       const box = $('loadError');
@@ -1287,13 +1410,19 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
             : `Het live cloud-dagboek van World ${huidigeWorld} (${bron.url}) is nog niet beschikbaar of begint nog met 0 bladen (${err.message}). Zodra de MCP-server voor fase 3 live staat, verschijnt het dagboek hier direct.`)
           : `Kon het dagboek niet laden (${err.message}).`;
       await worldDefPromise;
+    } finally {
+      if (laadAbortController === controller) {
+        laadAbortController = null;
+      }
     }
   }
 
   async function kiesWorld(worldId, { updateUrl = true } = {}) {
     const veiligId = WORLDS[worldId] ? worldId : 'iridium';
     huidigeWorld = veiligId;
+    wereldData = null;
     werkWorldKoppenBij(veiligId);
+    resetVoorLaden(veiligId);
     if (updateUrl) {
       try {
         const url = new URL(window.location.href);
@@ -1336,7 +1465,7 @@ import { maakBewijsMet, controleerBewijsMet } from './bewijs-pad.js';
     verifieerDagboek,
     laadBron,
     kiesWorld,
-    getState: () => ({ huidigeWorld, huidigeBron, actiefDagboek, sabotageInfo, laatsteVerificatie })
+    getState: () => ({ huidigeWorld, huidigeBron, origineelDagboek, actiefDagboek, sabotageInfo, laatsteVerificatie })
   };
 
   init();
