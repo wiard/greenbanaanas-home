@@ -36,7 +36,7 @@ Grote doelen staan in `plan/<naam>.md` met taken, afhankelijkheden, een machinaa
 6. Na twee afgekeurde pogingen op een taak: stop met die taak en noteer waarom.
 7. Wat niet in het plan staat, doe je niet; nieuwe ideeën gaan als voorstel naar HANDOFF.md.
 
-Actief plan: `plan/fase-3.md`.
+Actief plan: `plan/fase-4.md` (fase 3 is gehaald).
 
 ## Wat voor iedereen verboden blijft
 
