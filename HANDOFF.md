@@ -2,6 +2,39 @@
 
 ## Wat af is
 
+### Bitmap wordt een World in Greenbanaanas (`opdrachten/bitmap-world.md`) — Afgerond, getest en gepusht naar `main`
+
+- **Commit (inhoud, overzichten & opdracht)**: `ed67dee13b8d3f0f39d938d0c136221dfa973d23` (`ed67dee`)
+- **Nieuwe World (`site/worlds/bitmap.json`)**:
+  - Formaat `world/0.1` binnen de enige Namespace `greenbanaanas`, `id: "bitmap"`, `naam: "Bitmap"`, `district: "archief"`, `versie: 1`, `grondwet: "greenbanaanas/grondwet/2"`.
+  - Alleen velden uit `toegestaneVelden` van `grondwet.json` (geen veld `"auteur"`; naamsvermelding van Bitoshi Blockamoto staat in `"beschrijving"`).
+  - Rollen: `eigenaar` en `agent`.
+  - Zeven transities: vier leescontroles (`districtControleren`, `parcelControleren`, `eigenaarOpvragen`, `vestigingControleren` op `ALLOW`, rollen `["agent", "eigenaar"]`, raakt `["lezen"]`) en drie Bitcoin-stappen (`claimen`, `verdelen`, `overdragen` op `BLOCK`, rollen `[]`, raakt `["geld"]`, met reden dat dit alleen op Bitcoin gebeurt, geld kost en uitsluitend door de eigenaar met de hand wordt gedaan).
+  - **Canonieke SHA-256 World-hash van `bitmap.json`**: **`12f7577249a71f455c7d4b88c92b0b7d06ffdc83fa1c987d65e65806de453bdd`** (kort: **`12f7577249a7`**).
+  - Goedgekeurd door zowel `core/grondwet.js` (`valideerEnHashWorld`) als `site/bouw.html` (`window.Bouwgrond.keurWorld`).
+- **Ontwerpteksten en pagina's**:
+  - `ontwerp/bitmap-kadaster.md` & `ontwerp/bitmap-land-registry.md` (versie 0.2): kop gewijzigd naar *World `bitmap`: het kadaster als gebouw* / *World `bitmap`: the registry as a building* (regels komen van Bitcoin, de World leest en controleert ze alleen; von Neumann-analogie behouden); Avatar-sectie uitgebreid met waarom Bitoshi Blockamoto de auteur is en geen Avatar; transitietabel vervangen door de 7 transities van `bitmap.json`; notatie bijgewerkt naar `greenbanaanas::BANANA-0002.bitmap.parcelControleren("800.736113.bitmap")` met leesregel; veld `"perceel"` en voorstel `736113` behouden; open vraag over veld `auteur` (grondwet v3 + deploy) en korte sectie *Later* toegevoegd.
+  - `site/kadaster.html` (NL) & `site/bitmap.html` (EN): inhoud volledig gelijkgetrokken met de ontwerpteksten, met live berekende World-hash van `bitmap.json` (`12f7577249a7`) en directe links naar `/worlds/bitmap.json`. Parcelkaart van `736113.bitmap`, pixelavatar van Bitoshi Blockamoto (`/img/bitoshi-blockamoto.png`) en taallinks (`English` / `Nederlands`) zijn behouden.
+- **Overzichten en documentatie**:
+  - `site/worlds/index.html`: `bitmap.json` toegevoegd als vierde World (`12f7577249a7`, district Archief, 7 transities, link naar `/kadaster.html`).
+  - `site/bouw.html`: knop `Bitmap (archief)` toegevoegd bij de voorbeeld-Worlds (`data-preset="bitmap"`), tekst aangepast naar vier voorbeeld-Worlds.
+  - `README.md`: één regel bij *Stand van zaken* toegevoegd over de vier Worlds (`iridium`, `wifi`, `tesla`, `bitmap`); von Neumann-sectie onaangeroerd.
+- **Voorzichtige keuzes**:
+  - `site/worlds/grondwet.json`, `iridium.json`, `wifi.json`, `tesla.json`, `core/`, `mcp/`, `cloud/` en `CLAUDE.md` zijn niet aangeraakt.
+  - Geen deploy uitgevoerd, geen geheimen of sleutels geraakt.
+- **Testuitslagen**:
+  - **`core/grondwet.js` + `core/crypto.js`**: `bitmap.json` goedgekeurd (`12f7577249a7`); alle bestaande hashes ongewijzigd: `iridium` **`4b9135f4f7bc`**, `wifi` **`50587b897467`**, `tesla` **`f2e9f4101e3f`**, `grondwet` **`6d97f853c9e9`**.
+  - **`cd mcp && npm test`**: **10 / 10** geslaagd.
+  - **`cd cloud && npm test`**: **9 / 9** geslaagd.
+  - **Headless Chrome (`1280×900` en `390×844` tegen lokale HTTP-server op `site/`)**:
+    - `site/kadaster.html` (`1280/1280`, `390/390`): **0** console-, runtime- of netwerkfouten, alle lokale links en ankers werkend, live World-hash van `bitmap.json` (`12f7577249a7`) en overige Worlds berekend, avatar geladen, parcelkaart en taallink werkend.
+    - `site/bitmap.html` (`1280/1280`, `390/390`): **0** fouten, alle lokale links en ankers werkend, live World-hash (`12f7577249a7`) en overige Worlds berekend, avatar geladen, parcelkaart en taallink werkend.
+    - `site/worlds/index.html` (`1280/1280`, `390/390`): **0** fouten, alle lokale links werkend, alle vier Worlds + grondwet en hashes aanwezig.
+    - `site/bouw.html` (`1280/1280`, `390/390`): **0** fouten, klik op preset `Bitmap` laadt `worlds/bitmap.json` (7 transities), `keurWorld` geeft `geslaagd: true` (0 fouten) en hash `12f7577249a7`.
+- **Nieuwe en gewijzigde bestanden (`opdrachten/bitmap-world.md`)**:
+  - Nieuw: `site/worlds/bitmap.json`, `opdrachten/bitmap-world.md`
+  - Gewijzigd: `ontwerp/bitmap-kadaster.md`, `ontwerp/bitmap-land-registry.md`, `site/kadaster.html`, `site/bitmap.html`, `site/worlds/index.html`, `site/bouw.html`, `README.md`, `HANDOFF.md`
+
 ### Engelse Bitmap-pagina: Bitmap as land registry (`opdrachten/bitmap-en.md`) — Afgerond, getest en gepusht naar `main`
 
 - **URL**: https://greenbanaanas.com/bitmap.html
