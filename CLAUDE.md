@@ -24,6 +24,20 @@ Je bent Claude Code en in deze repo de **dirigent**. Je bouwt niet zelf als het 
 6. **Pushen.** Alleen jij pusht, en alleen na stap 5. Bouwers pushen nooit.
 7. **Opruimen.** `git worktree remove ../gb-codex` en de branch verwijderen na de merge. Werk HANDOFF.md bij.
 
+## Plannen voor langere taken
+
+Grote doelen staan in `plan/<naam>.md` met taken, afhankelijkheden, een machinaal controleerbare "klaar als" per taak en beslismomenten voor de eigenaar. Werkwijze:
+
+1. Lees het plan, HANDOFF.md en de statustabel.
+2. Kies de volgende taak waarvan alle afhankelijkheden klaar zijn en die niet op een beslismoment wacht. Onafhankelijke taken mogen tegelijk, elk in een eigen worktree.
+3. Schrijf de opdracht in `opdrachten/`, laat bouwen, laat de andere AI beoordelen, test zelf tegen "klaar als", en merge pas dan.
+4. Werk na elke taak de statustabel in het plan en HANDOFF.md bij.
+5. Bij een beslismoment: stop met die taak, zet vraag en voorstel in HANDOFF.md, ga door met wat er niet van afhangt.
+6. Na twee afgekeurde pogingen op een taak: stop met die taak en noteer waarom.
+7. Wat niet in het plan staat, doe je niet; nieuwe ideeën gaan als voorstel naar HANDOFF.md.
+
+Actief plan: `plan/fase-3.md`.
+
 ## Wat voor iedereen verboden blijft
 
 - Geen geheimen of sleutels in repo, logs of berichten.
